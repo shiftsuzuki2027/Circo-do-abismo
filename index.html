@@ -2222,10 +2222,10 @@ const ChibiArt = (() => {
   const cache = new Map();
   const BOX = { cape: [50, 250, 260, 220], legL: [40, 380, 160, 100], legR: [160, 380, 160, 100], torso: [56, 250, 250, 210], collar: [70, 240, 220, 170], armL: [50, 260, 140, 180], armR: [170, 260, 140, 180], prop: [80, 60, 320, 430], hairB: [20, 0, 320, 320], face: [60, 56, 240, 250], hairF: [0, 0, 360, 260], hat: [0, -10, 360, 250], hback: [60, 370, 250, 110], hbody: [0, 290, 310, 140], hfront: [40, 370, 250, 110], hhead: [240, 170, 190, 210] };
   function part(id, name, state = "") {
-    const novo = Skins.on(), key = (novo ? Skins.art() : "") + id + name + state; // aqui "state" é a expressão do rosto
+    const novo = Skins.on(), key = (novo ? Skins.art() : "") + id + name + state + Roupa.tag(); // aqui "state" é a expressão do rosto
     let c = cache.get(key);
     if (c !== undefined) return c;
-    const s = novo ? Skins.ficha(SPEC[id - 1], id) : SPEC[id - 1], [x, y, w, h] = BOX[name];
+    const s = Roupa.de(novo ? Skins.ficha(SPEC[id - 1], id) : SPEC[id - 1]), [x, y, w, h] = BOX[name];
     const empty = (name === "cape" && !s.cape) || (name === "prop" && !s.prop) || (name === "collar" && s.col[0] === "none") || (name === "hat" && s.hat[0] === "none");
     if (empty) c = null;
     else {
@@ -2583,7 +2583,7 @@ const PixArt = (() => {
   }
 
   function draw(id, anim, f) {
-    const s = SPEC[id] || SPEC[1], P = pose(anim, f), base = Layer();
+    const s = Roupa.pix(SPEC[id] || SPEC[1]), P = pose(anim, f), base = Layer();
     if (s.mime && anim === "idle") { P.lh = [-14, 1 + P.bob]; P.rh = [14, 1 + P.bob]; P.mouth = "flat"; }
     const bx = CX + Math.round(P.lean * 0.5), hx = CX + Math.round(P.lean) + P.hx + (s.hunch ? 4 : 0);
     const by = P.bob + (s.hunch ? 3 : 0);
@@ -2765,7 +2765,7 @@ const PixArt = (() => {
   const frames = new Map();
   function frame(id, anim, f) {
     f = ((f % FRAMES[anim]) + FRAMES[anim]) % FRAMES[anim];
-    const k = `${id}:${anim}:${f}`;
+    const k = `${id}:${anim}:${f}${Roupa.tag()}`;
     let c = frames.get(k);
     if (!c) { const card = D.CARDS[id - 1]; c = finish(draw(id, anim, f), RIM[card.rarity]); frames.set(k, c); }
     return c;
@@ -2868,7 +2868,7 @@ const Art = (() => {
   function raw(ctx, id, anim, t, x, y, scale, flip, opt) {
     if (!BASE()) return PaintArt.blit(ctx, id, anim, t, x, y, scale, flip, opt);
     const H = height(id), wear = opt.wear || wearOf(id);
-    const head = Tres.on() ? Tres.cabeca(id, H) : { x: 0, y: -H * (state.art === "cartas" ? 0.72 : 0.7), u: H * (state.art === "cartas" ? 0.16 : 0.27), rot: 0, w: H * 0.6, h: H };
+    const head = Tres.on() ? Roupa.usar(wear, () => Tres.cabeca(id, H, anim, t)) : { x: 0, y: -H * (state.art === "cartas" ? 0.72 : 0.7), u: H * (state.art === "cartas" ? 0.16 : 0.27), rot: 0, w: H * 0.6, h: H };
     ctx.save(); ctx.translate(x, y);
     ctx.scale(scale, scale);
     const inner = { rot: opt.rot, sx: opt.sx, sy: opt.sy, alpha: opt.alpha };
@@ -2876,12 +2876,12 @@ const Art = (() => {
     // roupa e chapéu giram junto com o corpo no mortal
     const gira = () => { if (opt.rot) { ctx.translate(0, -H / 2); ctx.rotate(opt.rot); ctx.translate(0, H / 2); } };
     ctx.save(); gira(); Loja.drawWear(ctx, wear, "back", head, t, H); ctx.restore();
-    if (Tres.on()) Tres.desenha(ctx, id, anim, t, H, flip, Object.assign({ who: opt.who }, inner), x, y);
+    if (Tres.on()) Roupa.usar(wear, () => Tres.desenha(ctx, id, anim, t, H, flip, Object.assign({ who: opt.who }, inner), x, y));
     else if (state.art === "cartas") { ctx.scale(flip ? -1 : 1, 1); if (anim === "sleep") { ctx.translate(H * 0.4, -10); ctx.rotate(-1.5); } if (opt.rot) { ctx.translate(0, -H / 2); ctx.rotate(opt.rot); ctx.translate(0, H / 2); } ctx.scale(opt.sx || 1, opt.sy || 1); card(ctx, id, anim, t, H, wear); }
     else {
       delete inner.alpha;
       const vetor = state.art === "chibi" || NOVO(), sheet = vetor ? ChibiArt : PixArt;
-      sheet.blit(ctx, id, anim, t, 0, 0, vetor ? H / 73 : H / 56, flip, inner);
+      Roupa.usar(wear, () => sheet.blit(ctx, id, anim, t, 0, 0, vetor ? H / 73 : H / 56, flip, inner));
     }
     if (flip) ctx.scale(-1, 1);
     gira();
@@ -2974,7 +2974,7 @@ const Tres = (() => {
   const on = () => NOMES.includes(state.art);
   const ALT = { mini: 64, travesso: 76, chefe: 112 };
   const height = id => ALT[state.art] * (id >= 33 && id <= 36 ? 1.16 : 1);
-  const ficha = id => ChibiArt.SPEC[id - 1];
+  const ficha = id => Roupa.de(ChibiArt.SPEC[id - 1]);
   const tom = (c, f) => { c = c || "#8a7890"; if (c.length === 4) c = "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; const n = parseInt(c.slice(1, 7), 16), m = v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(v => m(v).toString(16).padStart(2, "0")).join(""); };
   const tela = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
   const guardar = (mapa, k, v) => { if (mapa.size > 2600) mapa.clear(); mapa.set(k, v); return v; };
@@ -3002,7 +3002,7 @@ const Tres = (() => {
   /* ---------- 1. MINIATURAS 16-BIT: cada palhaço em poucos pontos, de frente, de lado e de costas ---------- */
   const MW = 44, MH = 52, MCX = 20, MPE = 48, cMini = new Map();
   function mini(id, dir, pose, q, pisca) {
-    const key = `${id}:${dir}:${pose}:${q}:${pisca}`; let c = cMini.get(key); if (c) return c;
+    const key = `${id}:${dir}:${pose}:${q}:${pisca}${Roupa.tag()}`; let c = cMini.get(key); if (c) return c;
     const s = ficha(id); c = tela(MW, MH); const g = c.getContext("2d", { willReadFrequently: true });
     const r = (x, y, w, h, cor) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
     const pele = s.skin, [hk, hc] = s.hair, [ck, cc, cc2] = s.hat, [tk, t1, t2] = s.top, [sl1, sl2] = s.sleeve, [p1, p2] = s.pants, sapato = s.shoe[1];
@@ -3157,7 +3157,7 @@ const Tres = (() => {
   /* ---------- 2. CHEFÕES SOMBRIOS: bobos altos e cadavéricos, em pixel art detalhada ---------- */
   const BW = 132, BH = 178, BCX = 64, BPE = 170, cBoss = new Map(), QB = { idle: 8, walk: 8, attack: 6, cast: 6, cheer: 6, hurt: 3, sleep: 4, sit: 4 };
   /* o desenho realista mora em 10g_abismo.js */
-  const chefe = (id, anim, q, pisca) => Abismo.chefe(ficha(id), id, anim, q, QB[anim] || 4, pisca);
+  const chefe = (id, anim, q, pisca) => Abismo.chefe(ficha(id), id, anim, q, QB[anim] || 4, pisca, Roupa.tag());
 
   /* ---------- 3. MALVADINHOS: desenho vetorial cabeçudo, contorno grosso e sorriso torto ---------- */
   function travesso(g, id, anim, t) { // unidades: pés em (0,0), altura ~100
@@ -3344,9 +3344,15 @@ const Tres = (() => {
     ctx.restore();
   }
   /* onde fica a cabeça (para as roupas compradas na loja) */
-  function cabeca(id, H) {
+  function cabeca(id, H, anim = "idle", t = 0) {
     const m = ficha(id).mount ? 0.06 : 0;
-    const y = { mini: 0.68, travesso: 0.66, chefe: 0.84 }[state.art], u = { mini: 0.23, travesso: 0.26, chefe: 0.11 }[state.art];
+    if (state.art === "chefe") { // o desenho diz onde ficou o rosto
+      const n = QB[anim] || 4, fase = t + id * 0.73;
+      const q = anim === "attack" ? Math.min(n - 1, Math.floor((t % 0.6) / 0.6 * n)) : anim === "hurt" ? Math.min(n - 1, Math.floor(t * 8)) : anim === "cast" ? Math.min(n - 1, Math.floor(Math.min(1, t / 0.65) * n)) : Math.floor(anim === "walk" ? t * 11 : anim === "cheer" ? t * 12 : fase * 5) % n;
+      const r = chefe(id, anim, q, anim === "sleep" ? 0 : (fase % 3.7) < 0.13 ? 1 : 0).rosto;
+      if (r) { const k = H / 128; return { x: (r.x - BCX) * k, y: (r.y - BPE) * k, u: 22.5 * k, rot: r.rot, w: H * 0.6, h: H }; }
+    }
+    const y = { mini: 0.68, travesso: 0.66, chefe: 0.84 }[state.art], u = { mini: 0.23, travesso: 0.26, chefe: 0.17 }[state.art];
     return { x: 0, y: -H * (y + m), u: H * u, rot: 0, w: H * 0.6, h: H };
   }
 
@@ -3386,7 +3392,7 @@ const Abismo = (() => {
     g.scale(E, E); g.lineJoin = g.lineCap = "round";
     const f = q / n, onda = Math.sin(f * TAU), demonio = id === 37, mont = !!s.mount;
     const [hk, hc0] = s.hair, [ck, cc0, cc20] = s.hat, tk = s.top[0];
-    const pano = velho(s.top[1]), pano2 = velho(s.top[2] || "#a89878"), calca = velho(s.pants[0]), calca2 = velho(s.pants[1]), manga = velho(s.sleeve[0]), chapeu = velho(cc0 || "#2c2830", 0.3), chapeu2 = velho(cc20 || s.top[2] || "#8c7048", 0.3), cabelo = velho(hc0 || "#5c4c50", 0.35);
+    const veste = s.vivo ? c => mix(c, "#140818", 0.08) : velho, pano = veste(s.top[1]), pano2 = veste(s.top[2] || "#a89878"), calca = veste(s.pants[0]), calca2 = veste(s.pants[1]), manga = veste(s.sleeve[0]), chapeu = velho(cc0 || "#2c2830", 0.3), chapeu2 = velho(cc20 || s.top[2] || "#8c7048", 0.3), cabelo = velho(hc0 || "#5c4c50", 0.35);
     const olho = /^#(fff|f7|3c2c30|2c1c18|dfe8ff)/i.test(s.eye[1]) ? "#ff3828" : s.eye[1];
     const mulher = ["long", "bob", "twin", "bun"].includes(hk) && !demonio;
     const traje = mont ? "gibao" : s.skirt || mulher && id % 3 === 0 ? "vestido" : tk === "armor" || ck === "helm" ? "armadura" : s.fat ? "pança" : tk === "coat" ? "casaca" : tk === "diamonds" || id === 4 ? "ossada" : "gibao";
@@ -3396,11 +3402,22 @@ const Abismo = (() => {
     /* ---- pinceladas ---- */
     const caminho = pts => { const p = new Path2D(); pts.forEach((v, i) => i ? p.lineTo(v[0], v[1]) : p.moveTo(v[0], v[1])); p.closePath(); return p; };
     const caixa = pts => { const xs = pts.map(v => v[0]), ys = pts.map(v => v[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    const panos = s.estampa ? new Set([pano, calca, calca2, manga, sombra(manga, 0.2)]) : null;
+    function estampa(p, [x0, y0, x1, y1]) {
+      const c2 = s.detalhe; g.save(); g.clip(p); g.fillStyle = g.strokeStyle = c2;
+      if (s.estampa === "bolas" || s.estampa === "estrelas") for (let j = Math.floor(y0 / 6); j * 6 < y1; j++) for (let i = Math.floor(x0 / 7); i * 7 < x1 + 4; i++) { const px = i * 7 + (j & 1) * 3.5, py = j * 6; g.beginPath(); if (s.estampa === "bolas") g.arc(px, py, 1.9, 0, TAU); else for (let k = 0; k < 10; k++) { const a = k * TAU / 10 - 1.57, r = k % 2 ? 0.9 : 2.3; g.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } g.fill(); }
+      else if (s.estampa === "listras") { g.lineWidth = 2.8; for (let i = Math.floor((x0 - (y1 - y0)) / 7) * 7; i < x1 + 8; i += 7) { g.beginPath(); g.moveTo(i, y0); g.lineTo(i + (y1 - y0) * 0.25, y1); g.stroke(); } }
+      else if (s.estampa === "losangos") for (let j = Math.floor(y0 / 5); j * 5 < y1 + 5; j++) for (let i = Math.floor(x0 / 10); i * 10 < x1 + 10; i++) { const px = i * 10 + (j & 1) * 5, py = j * 5; g.beginPath(); g.moveTo(px, py - 5); g.lineTo(px + 5, py); g.lineTo(px, py + 5); g.lineTo(px - 5, py); g.fill(); }
+      else if (s.estampa === "teias") { g.lineWidth = 0.6; for (let i = 0; i < 7; i++) { const a = i * 0.9; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(a % 1.57) * (x1 - x0) * 1.6, y0 + Math.sin(a % 1.57) * (y1 - y0) * 1.4); g.stroke(); } for (let r = 5; r < Math.max(x1 - x0, y1 - y0) * 1.4; r += 6) { g.beginPath(); g.arc(x0, y0, r, 0, 1.6); g.stroke(); } }
+      else if (s.estampa === "chamas") { const h = y1 - y0; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(x0 - 2, y1 + 2); for (let i = 0, n = 6; i <= n; i++) g.lineTo(x0 + (x1 - x0) * i / n, y1 - h * (i % 2 ? 0.75 : 0.25) - ruido(i, x0) * 4); g.lineTo(x1 + 2, y1 + 2); g.fill(); }
+      g.restore();
+    }
     // massa com luz de cima à esquerda, miolo na sombra e um fio de luz fria atrás
     function massa(p, cor, [x0, y0, x1, y1], { borda = true, frio = true } = {}) {
       const gr = g.createLinearGradient(x0, y0, x1, y1 * 0.4 + y0 * 0.6 + (x1 - x0) * 0.4);
       gr.addColorStop(0, luz(cor, 0.22)); gr.addColorStop(0.32, cor); gr.addColorStop(0.72, sombra(cor, 0.5)); gr.addColorStop(1, sombra(cor, 0.72));
       g.fillStyle = gr; g.fill(p);
+      if (panos?.has(cor)) estampa(p, [x0, y0, x1, y1]);
       if (frio) { g.save(); g.clip(p); g.translate(-1.5, -0.4); g.strokeStyle = "rgba(120,150,210,.4)"; g.lineWidth = 2; g.stroke(p); g.restore(); }
       if (borda) { g.strokeStyle = TINTA; g.lineWidth = 0.9; g.stroke(p); }
       return p;
@@ -3413,7 +3430,7 @@ const Abismo = (() => {
       const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], barriga = (r0 + r1) * 0.62;
       const p = new Path2D(); p.moveTo(a[0] + nx * r0, a[1] + ny * r0); p.quadraticCurveTo(m[0] + nx * barriga, m[1] + ny * barriga, b[0] + nx * r1, b[1] + ny * r1); p.arc(b[0], b[1], r1, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true); p.quadraticCurveTo(m[0] - nx * barriga, m[1] - ny * barriga, a[0] - nx * r0, a[1] - ny * r0); p.arc(a[0], a[1], r0, Math.atan2(-ny, -nx), Math.atan2(ny, nx), true); p.closePath();
       const s2 = nx + ny < 0 ? 1 : -1, r = Math.max(r0, r1), gr = g.createLinearGradient(m[0] + nx * r * s2, m[1] + ny * r * s2, m[0] - nx * r * s2, m[1] - ny * r * s2);
-      gr.addColorStop(0, luz(cor, 0.2)); gr.addColorStop(0.4, cor); gr.addColorStop(1, sombra(cor, 0.68)); g.fillStyle = gr; g.fill(p); g.strokeStyle = "rgba(16,5,12,.6)"; g.lineWidth = 0.5; g.stroke(p);
+      gr.addColorStop(0, luz(cor, 0.2)); gr.addColorStop(0.4, cor); gr.addColorStop(1, sombra(cor, 0.68)); g.fillStyle = gr; g.fill(p); if (panos?.has(cor)) estampa(p, [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r]); g.strokeStyle = "rgba(16,5,12,.6)"; g.lineWidth = 0.5; g.stroke(p);
       if (d > 9) { g.save(); g.clip(p); for (let i = 0; i < d / 3; i++) { const k = ruido(a[0] + i, b[1]), j = (ruido(b[0], i) - 0.5) * r * 1.8, px = a[0] + dx * k + nx * j, py = a[1] + dy * k + ny * j; g.fillStyle = i % 3 ? "rgba(30,10,24,.3)" : "rgba(110,40,36,.28)"; g.beginPath(); g.ellipse(px, py, 0.8 + ruido(i, k) * 1.6, 1 + ruido(k, i) * 2, 0, 0, TAU); g.fill(); } risco([[a[0] + dx * 0.1, a[1] + dy * 0.1], [m[0] + nx * s2 * r * 0.25, m[1] + ny * s2 * r * 0.25], [b[0] - dx * 0.12, b[1] - dy * 0.12]], 0.45, "rgba(12,2,8,.45)"); g.restore(); }
     }
     // dois ossos lado a lado, como num antebraço de verdade
@@ -3690,6 +3707,8 @@ const Abismo = (() => {
       // mechas soltas por cima da testa
       if (hk !== "none" && ck !== "helm" && cabeca !== "caveira") for (let i = 0; i < 9; i++) { const d = i % 2 ? 1 : -1, bx = x + d * (5 + ruido(i, id) * 5); risco([[bx, y - 11], [bx + d * (2 + ruido(id, i) * 4), y - 3], [bx + d * ruido(i, 3) * 5, y + 5 + ruido(i, 8) * 9 + onda]], 0.6, i % 3 ? sombra(cabelo, 0.2) : luz(cabelo, 0.15)); }
     }
+    // onde o rosto ficou na tela (para chapéus e máscaras comprados)
+    { const m = g.getTransform(); c.rosto = { x: (m.a * x + m.c * y + m.e) / E, y: (m.b * x + m.d * y + m.f) / E, rot: Math.atan2(m.b, m.a) }; }
     g.restore();
 
     acabamento(c, g);
@@ -3711,8 +3730,8 @@ const Abismo = (() => {
   }
 
   return {
-    chefe(s, id, anim, q, n, pisca) {
-      const key = `${id}:${anim}:${q}:${pisca}`; let c = cache.get(key);
+    chefe(s, id, anim, q, n, pisca, tag = "") {
+      const key = `${id}:${anim}:${q}:${pisca}${tag}`; let c = cache.get(key);
       if (c) { cache.delete(key); cache.set(key, c); return c; }
       c = desenha(s, id, anim, q, n, pisca); cache.set(key, c);
       if (cache.size > 420) cache.delete(cache.keys().next().value); // guarda só o que foi usado há pouco
@@ -4430,12 +4449,29 @@ const Moveis = (() => {
   /* ---- desenho: cada móvel numa caixa 96x96, chão em y=88, centro em x=48 ---- */
   let g;
   const INK = "#160a14", WOOD = "#7a4a28", WOODL = "#a8703c", GOLD = "#e8b83c", RED = "#b02844", PURP = "#5a2c8c", BONE = "#e8dcc4", STEEL = "#9aa0b4", DARK = "#2a1830";
-  const fin = (fill, lw) => { if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.strokeStyle = INK; g.lineWidth = lw; g.stroke(); } };
-  const P = (pts, fill, lw = 3) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); fin(fill, lw); };
-  const B = (x, y, w, h, fill, lw = 3) => { g.beginPath(); g.rect(x, y, w, h); fin(fill, lw); };
-  const O = (x, y, rx, ry, fill, lw = 3) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); fin(fill, lw); };
+  /* cada cor vira um material: luz de cima, sombra embaixo, veio na madeira, reflexo no metal, dobra no pano */
+  const tom = (f, k) => { const n = parseInt(f.slice(1), 16); return "rgb(" + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))).join(",") + ")"; };
+  const GASTO = { "#7a4a28": "#5c3420", "#a8703c": "#87522c", "#e8b83c": "#c89430", "#b02844": "#8c1830", "#5a2c8c": "#442070", "#e8dcc4": "#d4c4a4", "#9aa0b4": "#7c8298" };
+  const acaso = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3) * 43758.5; return s - Math.floor(s); };
+  function material(fill, x, y, w, h) {
+    const cor = GASTO[fill] || fill, gr = g.createLinearGradient(x, y, x + w * 0.7, y + h);
+    const metal = fill === "#e8b83c" || fill === "#9aa0b4";
+    if (metal) [[0, 0.6], [0.22, 0], [0.4, -0.4], [0.55, 0.45], [0.75, -0.15], [1, -0.6]].forEach(([p, k]) => gr.addColorStop(p, tom(cor, k)));
+    else { gr.addColorStop(0, tom(cor, 0.3)); gr.addColorStop(0.4, cor); gr.addColorStop(1, tom(cor, -0.55)); }
+    g.fillStyle = gr; g.fill();
+    if (w < 7 || h < 7) return;
+    g.save(); g.clip();
+    if (fill === "#7a4a28" || fill === "#a8703c") { const deitado = w >= h; for (let i = 0, n = (deitado ? h : w) / 3.2; i < n; i++) { g.fillStyle = i % 3 ? "rgba(30,10,4,.38)" : "rgba(255,200,130,.18)"; const o = i * 3.2 + acaso(i, x) * 2; if (deitado) for (let j = 0; j < w; j += 9) g.fillRect(x + j, y + o + Math.sin(j * 0.2 + i) * 0.8, 9, 0.8); else for (let j = 0; j < h; j += 9) g.fillRect(x + o + Math.sin(j * 0.2 + i) * 0.8, y + j, 0.8, 9); } g.fillStyle = "rgba(20,6,2,.5)"; g.fillRect(x + w * acaso(x, y), y + h * acaso(y, x), 3.5, 2); }
+    else if (fill === "#b02844" || fill === "#5a2c8c" || fill === "#8c1c38" || fill === "#c83854") { for (let i = x + 4; i < x + w; i += 7 + acaso(i, y) * 4) { g.fillStyle = "rgba(10,0,12,.34)"; g.fillRect(i, y, 2.4, h); g.fillStyle = "rgba(255,220,210,.14)"; g.fillRect(i + 2.4, y, 1.2, h); } }
+    else for (let i = 0, n = Math.min(60, w * h / 40); i < n; i++) { g.fillStyle = i % 4 ? "rgba(20,8,16,.22)" : "rgba(255,245,220,.25)"; g.fillRect(x + acaso(i, w) * w, y + acaso(h, i) * h, 1 + acaso(i, 3), 1); }
+    g.restore();
+  }
+  const fin = (fill, lw, box) => { if (fill) { if (box && fill.length === 7 && fill[0] === "#" && fill !== INK) material(fill, ...box); else { g.fillStyle = fill; g.fill(); } } if (lw) { g.strokeStyle = INK; g.lineWidth = lw * 0.62; g.stroke(); } };
+  const P = (pts, fill, lw = 3) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); const X = pts.map(p => p[0]), Y = pts.map(p => p[1]), x = Math.min(...X), y = Math.min(...Y); fin(fill, lw, [x, y, Math.max(...X) - x, Math.max(...Y) - y]); };
+  const B = (x, y, w, h, fill, lw = 3) => { g.beginPath(); g.rect(x, y, w, h); fin(fill, lw, [x, y, w, h]); };
+  const O = (x, y, rx, ry, fill, lw = 3) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); fin(fill, lw, [x - rx, y - ry, rx * 2, ry * 2]); };
   const L = (pts, c = INK, w = 3) => { g.lineCap = g.lineJoin = "round"; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
-  const T = (pts, c, w = 5) => { L(pts, INK, w + 4); L(pts, c, w); };
+  const T = (pts, c, w = 5) => { const k = GASTO[c] || c; L(pts, INK, w + 2.4); L(pts, k, w); if (k.length === 7) { g.save(); g.translate(w * 0.22, w * 0.12); L(pts, tom(k, -0.4), w * 0.4); g.translate(-w * 0.44, -w * 0.24); L(pts, tom(k, 0.35), w * 0.22); g.restore(); } };
   const eye = (x, y, c = "#ffe860") => { O(x, y, 3, 3, INK, 0); O(x, y, 1.6, 1.6, c, 0); };
   const smile = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0.25, 2.9); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); };
 
@@ -4502,8 +4538,8 @@ const Moveis = (() => {
     const key = `${front ? "f" : "a"}:${id}:${state.art}`;
     let c = cache.get(key);
     if (c) return c;
-    const big = document.createElement("canvas"); big.width = big.height = 96; g = big.getContext("2d"); paint();
-    if (!isPix()) c = big;
+    const big = document.createElement("canvas"); big.width = big.height = isPix() ? 96 : 288; g = big.getContext("2d"); if (!isPix()) g.scale(3, 3); paint();
+    if (!isPix()) c = acabar(big);
     else { // meia resolução, cores duras e contorno: combina com os palhaços
       c = document.createElement("canvas"); c.width = c.height = 48;
       const k = c.getContext("2d", { willReadFrequently: true }); k.drawImage(big, 0, 0, 48, 48);
@@ -4515,17 +4551,70 @@ const Moveis = (() => {
     cache.set(key, c);
     return c;
   }
+  /* luz de borda, chão escurecido e grão de pintura */
+  function acabar(c) {
+    const w = c.width, out = document.createElement("canvas"); out.width = out.height = w;
+    const k = out.getContext("2d"), luz = document.createElement("canvas"); luz.width = luz.height = w; const q = luz.getContext("2d");
+    const borda = (dx, dy, cor, a) => { q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, w, w); q.drawImage(c, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = cor; q.fillRect(0, 0, w, w); q.globalCompositeOperation = "destination-out"; q.drawImage(c, dx, dy); k.globalAlpha = a; k.drawImage(luz, 0, 0); k.globalAlpha = 1; };
+    k.drawImage(c, 0, 0); k.globalCompositeOperation = "source-atop";
+    borda(4, 5, "#ffdcae", 0.55); borda(-5, -2, "#8c9cff", 0.5);
+    const chao = k.createLinearGradient(0, w * 0.55, 0, w * 0.94); chao.addColorStop(0, "rgba(8,2,14,0)"); chao.addColorStop(1, "rgba(8,2,14,.55)"); k.fillStyle = chao; k.fillRect(0, 0, w, w);
+    for (let i = 0; i < 2600; i++) { k.fillStyle = i % 3 ? "rgba(12,4,12,.3)" : "rgba(255,236,200,.2)"; k.fillRect(acaso(i, 1) * w, acaso(2, i) * w, 2, 2); }
+    k.globalCompositeOperation = "source-over";
+    const fim = document.createElement("canvas"); fim.width = fim.height = w; const f = fim.getContext("2d"), sil = document.createElement("canvas"); sil.width = sil.height = w; const s = sil.getContext("2d");
+    s.drawImage(c, 0, 0); s.globalCompositeOperation = "source-in"; s.fillStyle = INK; s.fillRect(0, 0, w, w);
+    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, -2], [-2, 2], [2, 2]]) f.drawImage(sil, dx, dy);
+    f.drawImage(out, 0, 0);
+    return fim;
+  }
+
+  /* o que se mexe e brilha por cima: fogo, velas, bolhas, olhos */
+  const vivo = (c, x, y, r, cor, a = 1) => Scenery.glow(c, x, y, r, cor, a);
+  const chama = (c, x, y, s, t, i = 0) => { const v = Math.sin(t * 11 + i * 2.3), u = Math.sin(t * 7 + i); vivo(c, x, y - s, s * 4, "rgba(255,160,50,.5)"); for (const [k, cor] of [[1, "#e84c10"], [0.66, "#ffb020"], [0.34, "#fff4b0"]]) { c.fillStyle = cor; c.beginPath(); c.moveTo(x - s * k, y); c.quadraticCurveTo(x - s * k, y - s * k * 1.4, x + u * s * 0.35, y - s * k * (2.7 + v * 0.35)); c.quadraticCurveTo(x + s * k, y - s * k * 1.4, x + s * k, y); c.quadraticCurveTo(x, y + s * k * 0.8, x - s * k, y); c.fill(); } };
+  const sobe = (c, x, y, larg, alt, cor, n, t, r = 1.2, v = 0.5) => { for (let i = 0; i < n; i++) { const k = (t * v + i / n) % 1; c.globalAlpha = (1 - k) * 0.9; c.fillStyle = cor; c.beginPath(); c.arc(x + Math.sin(i * 4.7 + t * 2) * larg * (0.4 + k * 0.6), y - k * alt, r * (1 - k * 0.5), 0, 6.3); c.fill(); } c.globalAlpha = 1; };
+  const olhos = (c, t, pts, cor) => { if ((t % 4.3) < 0.14) return; for (const [x, y] of pts) { vivo(c, x, y, 7, cor); c.fillStyle = "#fff"; c.fillRect(x - 0.7, y - 0.7, 1.4, 1.4); } };
+  const brilho = (c, x, y, t, i = 0) => { const k = Math.max(0, Math.sin(t * 2.2 + i * 2.1)) ** 8; if (k < 0.05) return; c.strokeStyle = `rgba(255,250,220,${k})`; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 5 * k, y); c.lineTo(x + 5 * k, y); c.moveTo(x, y - 5 * k); c.lineTo(x, y + 5 * k); c.stroke(); };
+  const notas = (c, x, y, t) => { c.font = "11px serif"; c.textAlign = "center"; for (let i = 0; i < 3; i++) { const k = (t * 0.3 + i / 3) % 1; c.globalAlpha = Math.sin(k * 3.14); c.fillStyle = "#ffe8a0"; c.fillText(i % 2 ? "♪" : "♫", x + Math.sin(k * 7 + i) * 9, y - k * 26); } c.globalAlpha = 1; };
+  const FX = {
+    fogueira(c, t) { vivo(c, 48, 72, 46, "rgba(255,120,30,.45)", 0.8 + Math.sin(t * 9) * 0.2); chama(c, 40, 78, 6, t, 1); chama(c, 57, 78, 5.5, t, 2); chama(c, 49, 79, 10, t, 3); sobe(c, 48, 60, 16, 46, "#ffc850", 7, t, 1.3, 0.55); },
+    lampiao(c, t) { vivo(c, 48, 31, 38, "rgba(100,230,255,.55)", 0.75 + Math.sin(t * 13) * 0.12 + Math.sin(t * 3.1) * 0.13); sobe(c, 48, 26, 8, 20, "#d0ffff", 3, t, 1, 0.35); olhos(c, t, [[45, 30], [52, 30]], "rgba(255,255,255,.8)"); },
+    bola_cristal(c, t) { vivo(c, 48, 40, 36, "rgba(170,110,255,.6)", 0.7 + Math.sin(t * 2) * 0.3); for (let i = 0; i < 5; i++) { const a = t * (0.9 + i * 0.13) + i * 1.3; vivo(c, 48 + Math.cos(a) * 15, 38 + Math.sin(a * 1.4) * 13, 4, "rgba(230,210,255,.9)"); } olhos(c, t, [[44, 40], [54, 40]], "rgba(255,255,255,.7)"); },
+    poco(c, t) { vivo(c, 48, 62, 30, "rgba(90,255,130,.4)", 0.7 + Math.sin(t * 2.4) * 0.3); sobe(c, 48, 66, 18, 26, "#a0ffb0", 5, t, 1.4, 0.3); olhos(c, t, [[43, 66], [53, 66]], "rgba(120,255,140,.9)"); },
+    aquario(c, t) { vivo(c, 48, 46, 38, "rgba(90,200,255,.35)"); sobe(c, 62, 60, 6, 32, "#e8ffff", 5, t, 1.6, 0.4); sobe(c, 32, 62, 4, 26, "#e8ffff", 3, t + 0.4, 1.1, 0.33); },
+    caldeirao(c, t) { vivo(c, 50, 46, 30, "rgba(255,110,190,.4)"); sobe(c, 50, 42, 20, 34, "#ffc0e0", 7, t, 3, 0.3); chama(c, 40, 88, 3.5, t, 4); chama(c, 55, 88, 3, t, 5); },
+    mesa(c, t) { chama(c, 26, 53, 2.2, t, 1); chama(c, 68, 53, 2.2, t, 2); sobe(c, 60, 40, 4, 22, "#e8e0f0", 3, t, 2.4, 0.25); },
+    piano(c, t) { chama(c, 70.5, 20, 2.4, t, 3); notas(c, 34, 30, t); },
+    fonte(c, t) { vivo(c, 48, 60, 30, "rgba(120,190,255,.35)"); for (let i = 0; i < 10; i++) { const k = (t * 1.1 + i / 10) % 1, d = i % 2 ? 1 : -1; c.fillStyle = "#d0f0ff"; c.fillRect(48 + d * (17 + k * 9), 45 + k * k * 30, 1.4, 3); } },
+    gramofone(c, t) { notas(c, 22, 12, t); },
+    caixinha(c, t) { notas(c, 48, 52, t); brilho(c, 28, 78, t); brilho(c, 68, 78, t, 2); },
+    orgao(c, t) { sobe(c, 20, 20, 6, 24, "#f0ecf8", 4, t, 3.5, 0.35); sobe(c, 76, 20, 6, 24, "#f0ecf8", 4, t + 0.5, 3.5, 0.35); notas(c, 48, 10, t); },
+    penteadeira(c, t) { for (let a = 0, i = 0; a < 6.2; a += 0.78, i++) vivo(c, 48 + Math.cos(a) * 20, 34 + Math.sin(a) * 24, 7, "rgba(255,240,150,.8)", Math.sin(t * 3 + i) > -0.6 ? 1 : 0.2); },
+    porta(c, t) { vivo(c, 50, 52, 30, "rgba(255,30,60,.35)", 0.6 + Math.sin(t * 1.7) * 0.4); sobe(c, 44, 84, 8, 50, "#ff8090", 4, t, 1, 0.22); olhos(c, t, [[57, 40], [63, 40]], "rgba(255,220,80,.9)"); },
+    estatua(c, t) { olhos(c, t * 0.6, [[42, 26], [54, 26]], "rgba(255,40,50,.9)"); chama(c, 27, 72, 2.4, t, 1); chama(c, 69, 72, 2.4, t, 2); },
+    trono(c, t) { for (const [x, y, i] of [[30, 4, 0], [48, 2, 1], [66, 4, 2], [20, 46, 3], [76, 46, 4]]) brilho(c, x, y, t, i); },
+    espelho(c, t) { olhos(c, t * 0.8, [[44, 40], [54, 39]], "rgba(255,50,80,.9)"); const k = (t * 0.25) % 1; c.save(); c.beginPath(); c.ellipse(48, 44, 18, 31, 0, 0, 6.3); c.clip(); c.fillStyle = "rgba(255,255,255,.3)"; c.beginPath(); const x = 10 + k * 90; c.moveTo(x, 10); c.lineTo(x + 8, 10); c.lineTo(x - 18, 80); c.lineTo(x - 26, 80); c.fill(); c.restore(); },
+    jackbox(c, t) { olhos(c, t, [[45, 22], [56, 22]], "rgba(255,40,80,.9)"); },
+    marionetes(c, t) { vivo(c, 48, 52, 30, "rgba(255,200,100,.35)", 0.8 + Math.sin(t * 6) * 0.2); olhos(c, t, [[37, 50], [57, 50]], "rgba(255,240,120,.8)"); },
+    bau(c, t) { vivo(c, 48, 50, 22, "rgba(255,210,80,.35)"); olhos(c, t, [[40, 48], [52, 48]], "rgba(255,230,90,.9)"); },
+    canhao(c, t) { vivo(c, 18, 32, 10, "rgba(255,190,60,.9)"); sobe(c, 18, 32, 7, 14, "#ffd060", 5, t, 1, 1.3); },
+    pipoqueira(c, t) { vivo(c, 48, 58, 32, "rgba(255,210,110,.4)"); for (let i = 0; i < 4; i++) { const k = (t * 0.8 + i / 4) % 1; c.fillStyle = "#fff4d0"; c.beginPath(); c.arc(34 + i * 9 + Math.sin(i * 7) * 3, 62 - Math.sin(k * 3.14) * 16, 2.2, 0, 6.3); c.fill(); } },
+    cartas(c, t) { brilho(c, 70, 58, t); },
+    carrossel(c, t) { brilho(c, 48, 10, t); },
+    relogio(c, t) { c.strokeStyle = "#f0c450"; c.lineWidth = 1.6; const a = Math.sin(t * 2.6) * 0.32, x = 48 + Math.sin(a) * 22, y = 48 + Math.cos(a) * 22; c.fillStyle = "#1c0c20"; c.fillRect(40, 50, 16, 26); c.beginPath(); c.moveTo(48, 48); c.lineTo(x, y); c.stroke(); c.fillStyle = "#f0c450"; c.beginPath(); c.arc(x, y, 5, 0, 6.3); c.fill(); }
+  };
+  function animar(ctx, id) { const f = FX[id]; if (!f) return; ctx.save(); ctx.translate(-48, -88); f(ctx, clock); ctx.restore(); }
+
   /* desenha com a base em (x, y); scale = mesma escala dos palhaços */
   function draw(ctx, id, x, y, scale, front = false, rot = 0) {
     const c = img(id, front);
     if (!c) return;
     ctx.save(); ctx.imageSmoothingEnabled = !isPix();
     ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(scale * 0.74, scale * 0.74);
-    ctx.drawImage(c, -48, -88, 96, 96); ctx.restore();
+    ctx.drawImage(c, -48, -88, 96, 96); if (!front) animar(ctx, id); ctx.restore();
   }
   function preview(id, px = 60) {
     const c = document.createElement("canvas"); c.width = c.height = 96; c.style.width = c.style.height = px + "px"; c.className = "portrait";
-    const k = c.getContext("2d"); k.imageSmoothingEnabled = !isPix();
+    const k = c.getContext("2d"); k.imageSmoothingEnabled = !isPix(); k.imageSmoothingQuality = "high";
     for (const f of [false, true]) { const i = img(id, f); if (i) k.drawImage(i, 0, 0, 96, 96); }
     return c;
   }
@@ -4536,7 +4625,8 @@ const Moveis = (() => {
 const Loja = (() => {
   const INK = "#12060f", TAU = Math.PI * 2;
   let g;
-  const fin = (fill, lw) => { if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.strokeStyle = INK; g.lineWidth = lw; g.stroke(); } };
+  const luzir = f => { if (typeof f !== "string" || f.length !== 7 || f[0] !== "#") return f; const gr = g.createLinearGradient(-26, -60, 30, 70), n = parseInt(f.slice(1), 16), c = k => "rgb(" + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))).join(",") + ")"; gr.addColorStop(0, c(0.35)); gr.addColorStop(0.45, f); gr.addColorStop(1, c(-0.5)); return gr; };
+  const fin = (fill, lw) => { if (fill) { g.fillStyle = luzir(fill); g.fill(); } if (lw) { g.strokeStyle = INK; g.lineWidth = lw; g.stroke(); } };
   const P = (pts, fill, lw = 1.8) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); fin(fill, lw); };
   const O = (x, y, rx, ry, fill, lw = 1.8, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); fin(fill, lw); };
   const B = (x, y, w, h, fill, lw = 1.8) => { g.beginPath(); g.rect(x, y, w, h); fin(fill, lw); };
@@ -4563,6 +4653,10 @@ const Loja = (() => {
   const wingBat = s => { P([[s * 12, 36], [s * 44, 8], [s * 68, 18], [s * 60, 30], [s * 72, 44], [s * 56, 46], [s * 58, 64], [s * 42, 54], [s * 30, 68], [s * 20, 52]], "#2a1230"); L([[s * 12, 38], [s * 60, 30]], "#5c3468", 1.5); L([[s * 14, 44], [s * 56, 46]], "#5c3468", 1.5); };
   const wingAngel = (s, dead) => { for (let i = 0; i < 6; i++) O(s * (26 + i * 7), 30 + i * 4 - (i < 3 ? i * 6 : 12), 7, 20 - i * 1.6, dead ? (i % 2 ? "#3c3448" : "#56506a") : (i % 2 ? "#d8d4e4" : "#f2f0f8"), 1.3, s * (0.5 + i * 0.16)); };
   const PAINT = {
+    ossos() { P([[-17, -22], [-14, -58], [14, -58], [17, -22]], shade(0, -40, 26, "#3a2c44", "#0c0610")); O(0, -22, 28, 6, "#140c1c"); B(-16, -33, 32, 7, "#7c1028", 1); O(0, -46, 8, 9, "#e8dcc0", 1.4); for (const s of [-3, 3]) O(s, -47, 2.2, 2.8, INK, 0); L([[-3, -39], [3, -39]], INK, 1); for (const s of [-1, 1]) T([[s * 9, -36], [s * 16, -50]], "#e8dcc0", 2); },
+    peste(t) { g.beginPath(); g.moveTo(-15, -12); g.quadraticCurveTo(0, -18, 15, -12); g.quadraticCurveTo(16, 6, 8, 12); g.quadraticCurveTo(6, 30, -10, 40); g.quadraticCurveTo(-2, 24, -8, 12); g.quadraticCurveTo(-17, 6, -15, -12); fin(shade(-4, 0, 30, "#e0d0a8", "#5c4830"), 1.8); L([[-1, 6], [1, 18], [-7, 34]], INK, 1); for (const s of [-1, 1]) { O(s * 8, -4, 6, 6, "#c89c40", 1.6); O(s * 8, -4, 3.8, 3.8, "#180408", 0); O(s * 8, -4, 1.6 + Math.sin(t * 3) * 0.5, 1.6 + Math.sin(t * 3) * 0.5, "#ff3030", 0); } for (let i = 0; i < 5; i++) L([[-7 + i, 13 + i * 4], [6 - i, 11 + i * 4]], "#3c2418", 1); },
+    medalhao(t) { Q([-18, 22], [0, 46], [18, 22], "#d8a840", 2); O(0, 36, 8, 9, shade(0, 36, 10, "#ffe890", "#8c6014")); O(0, 36, 4.5, 5.5, "#1c0828", 1); const b = 1 + Math.sin(t * 3) * 0.25; O(0, 36, 2.4 * b, 3 * b, "#a0f0ff", 0); },
+    mariposa(t) { const f = Math.sin(t * 2.6) * 0.1; for (const s of [-1, 1]) { g.save(); g.rotate(s * f); P([[s * 10, 30], [s * 34, -8], [s * 66, -12], [s * 70, 10], [s * 54, 32], [s * 30, 40]], shade(s * 40, 10, 44, "#d8c8a0", "#5c3c50")); P([[s * 10, 40], [s * 40, 44], [s * 56, 62], [s * 44, 82], [s * 26, 70], [s * 14, 54]], shade(s * 32, 60, 30, "#c0a888", "#483048")); O(s * 47, 8, 10, 12, "#180818", 1.4); O(s * 47, 8, 5, 6, "#ffb040", 0); O(s * 47, 8, 2, 3, "#180818", 0); O(s * 36, 62, 5, 5, "#a03050", 1); for (const y of [-4, 20]) L([[s * 14, 32], [s * 58, y]], "#6c4c58", 1); g.restore(); } },
     cartola() { P([[-16, -22], [-13, -54], [13, -54], [16, -22]], shade(0, -38, 22, "#4c3c5c", "#17101e")); O(0, -22, 26, 5.5, "#1c1426"); B(-15, -32, 30, 6, "#a01c3c", 1); },
     cocoR() { g.beginPath(); g.arc(0, -24, 17, Math.PI, 0); g.closePath(); fin(shade(0, -32, 18, "#b83850", "#4c0c20"), 1.8); O(0, -23, 24, 4.5, "#5c1428"); O(12, -36, 5, 5, "#f0c040", 1.2); },
     coroa() { P([[-18, -22], [-20, -46], [-9, -32], [0, -52], [9, -32], [20, -46], [18, -22]], shade(0, -34, 24, "#ffe480", "#a0701c")); for (const [x, c] of [[-10, "#c02848"], [0, "#48c080"], [10, "#3c80c8"]]) O(x, -27, 3, 3, c, 1); },
@@ -4607,13 +4701,13 @@ const Loja = (() => {
     I("cartola", "head", "Cartola de Veludo", 220), I("cocoR", "head", "Coco Escarlate", 180), I("cone", "head", "Cone de Aniversário", 120), I("laco", "head", "Laço Gigante", 160),
     I("chef", "head", "Touca do Banquete", 200), I("lata", "head", "Elmo de Lata", 240), I("vela", "head", "Vela Acesa", 300), I("chifres", "head", "Chifres Vermelhos", 350),
     I("coelho", "head", "Orelhas de Coelho", 280), I("bruxa", "head", "Chapéu de Bruxa", 420), I("pirata", "head", "Tricórnio Pirata", 400), I("veu", "head", "Véu de Noiva", 480),
-    I("aureola", "head", "Auréola Amassada", 600), I("coroa", "head", "Coroa Roubada", 900),
+    I("aureola", "head", "Auréola Amassada", 600), I("coroa", "head", "Coroa Roubada", 900), I("ossos", "head", "Cartola de Ossos", 1200),
     I("nariz", "face", "Nariz Vermelho", 100), I("bigode", "face", "Bigode Falso", 130), I("tapaolho", "face", "Tapa-olho", 180), I("oculos", "face", "Óculos Redondos", 200),
-    I("monoculo", "face", "Monóculo de Ouro", 450), I("porco", "face", "Focinho de Porco", 220), I("presas", "face", "Presas de Vampiro", 320), I("baile", "face", "Máscara de Baile", 500),
+    I("monoculo", "face", "Monóculo de Ouro", 450), I("porco", "face", "Focinho de Porco", 220), I("presas", "face", "Presas de Vampiro", 320), I("baile", "face", "Máscara de Baile", 500), I("peste", "face", "Bico da Peste", 800),
     I("golarufo", "neck", "Rufo Branco", 200), I("golanegra", "neck", "Rufo de Luto", 260), I("borboleta", "neck", "Gravata Borboleta", 150), I("cachecol", "neck", "Cachecol Listrado", 180),
-    I("sino", "neck", "Guizo de Gato", 240), I("gravata", "neck", "Gravata de Velório", 220), I("dentes", "neck", "Colar de Dentes", 380),
+    I("sino", "neck", "Guizo de Gato", 240), I("gravata", "neck", "Gravata de Velório", 220), I("dentes", "neck", "Colar de Dentes", 380), I("medalhao", "neck", "Medalhão da Lia", 700),
     I("baloes", "back", "Buquê de Balões", 250), I("mochila", "back", "Caixão de Costas", 420), I("capa", "back", "Capa Escarlate", 500), I("morcego", "back", "Asas de Morcego", 700),
-    I("anjo", "back", "Asas de Anjo", 800), I("caido", "back", "Asas Caídas", 850), I("foice", "back", "Foice Emprestada", 950),
+    I("anjo", "back", "Asas de Anjo", 800), I("caido", "back", "Asas Caídas", 850), I("foice", "back", "Foice Emprestada", 950), I("mariposa", "back", "Asas de Mariposa", 1300),
     I("escarlate", "outfit", "Traje Escarlate", 400, null, tint("#c01830")), I("veludo", "outfit", "Veludo Roxo", 400, null, tint("#6c28b0")),
     I("veneno", "outfit", "Verde Veneno", 400, null, tint("#30a050")), I("azul", "outfit", "Azul Afogado", 400, null, tint("#2860c0")),
     I("luto", "outfit", "Luto Fechado", 500, null, tint("#302838", "#807888")), I("dourado", "outfit", "Ouro de Feira", 900, null, tint("#d89c18")),
@@ -4636,6 +4730,9 @@ const Loja = (() => {
     S("s_festa", "Aniversariante Eterno", 600, { head: "cone", face: "nariz", back: "baloes", outfit: "poa" }, "É meu aniversário. Todo dia. Ninguém aguenta mais."),
     S("s_coelho", "Coelho da Cartola Errada", 800, { head: "coelho", neck: "borboleta", outfit: "listras" }, "O mágico sumiu. Eu fiquei. Não faça perguntas."),
     S("s_ceifa", "Estagiário da Morte", 1800, { back: "foice", neck: "gravata", outfit: "luto" }, "Sou novo no ramo. Posso treinar em você?"),
+    S("s_peste", "Doutor Sem Paciente", 1900, { head: "ossos", face: "peste", neck: "golanegra", outfit: "luto" }, "Receito três gargalhadas ao dia. Se piorar, é o esperado."),
+    S("s_mariposa", "Mãe das Lanternas", 2200, { back: "mariposa", neck: "medalhao", outfit: "veludo" }, "Não me aproxime da vela. Eu não respondo por mim."),
+    S("s_mestre", "Mestre de Cerimônias", 2600, { head: "ossos", face: "monoculo", neck: "medalhao", back: "capa", outfit: "escarlate" }, "Respeitável público. O resto também pode entrar."),
     S("s_inferno", "Diabo de Terceira", 1500, { head: "chifres", face: "bigode", outfit: "chamas" }, "Fechamos negócio? Aceito alma, vale e pipoca.")
   ];
   const outfitOf = w => w && w.outfit ? BY[w.outfit] : null;
@@ -4652,7 +4749,7 @@ const Loja = (() => {
     const it = BY[id]; g = c.getContext("2d");
     if (it.slot === "outfit") { const m = Art.meta(1), img = Art.img(1), k = 116 / m.h, w = m.w * k; const o = document.createElement("canvas"); o.width = 120; o.height = 120; const q = o.getContext("2d"); q.drawImage(img, 60 - w / 2, 2, w, 116); const p = document.createElement("canvas"); p.width = p.height = 120; p.getContext("2d").drawImage(o, 0, 0); it.paint(q, 120, 120); q.globalCompositeOperation = "destination-in"; q.drawImage(p, 0, 0); g.drawImage(o, 0, 0); return c; }
     const view = { head: [60, 92, 1.4], face: [60, 56, 2.4], neck: [60, 6, 1.8], back: [60, 30, 0.8] }[it.slot];
-    const fix = { baloes: [24, 70, 1.1], foice: [68, 62, 0.72], mochila: [28, 8, 1.2], capa: [60, 8, 0.9], veu: [60, 52, 1.2], cachecol: [48, -10, 1.6] }[id] || view;
+    const fix = { mariposa: [60, 40, 0.75], medalhao: [60, -10, 1.6], ossos: [60, 96, 1.35], peste: [60, 50, 2.2], baloes: [24, 70, 1.1], foice: [68, 62, 0.72], mochila: [28, 8, 1.2], capa: [60, 8, 0.9], veu: [60, 52, 1.2], cachecol: [48, -10, 1.6] }[id] || view;
     g.translate(fix[0], fix[1]); g.scale(fix[2], fix[2]); PAINT[it.art](1);
     return c;
   }
@@ -4756,6 +4853,54 @@ const Pets = (() => {
     return c;
   }
   return { LIST, BY, draw, preview };
+})();
+
+/* ===== ROUPA NO CORPO: as fantasias compradas mudam o desenho em todos os estilos ===== */
+const Roupa = (() => {
+  let atual = null;
+  //          corpo     detalhe    calça     calça2    manga     manga2    estampa
+  const P = {
+    escarlate: ["#c01c34", "#f0c860", "#8c1228", "#c01c34", "#c01c34", "#f0c860"],
+    veludo: ["#6c28b0", "#d8a8ff", "#48187c", "#6c28b0", "#6c28b0", "#d8a8ff"],
+    veneno: ["#2c9c48", "#c8f060", "#1c6c34", "#2c9c48", "#2c9c48", "#c8f060"],
+    azul: ["#2460c0", "#a0e0ff", "#183c84", "#2460c0", "#2460c0", "#a0e0ff"],
+    luto: ["#231e2a", "#6c6478", "#17121c", "#231e2a", "#231e2a", "#6c6478"],
+    dourado: ["#d89c18", "#fff0a0", "#9c6c08", "#d89c18", "#d89c18", "#fff0a0"],
+    poa: ["#ece4d4", "#c81c34", "#ece4d4", "#c81c34", "#ece4d4", "#c81c34", "bolas"],
+    listras: ["#ece4d4", "#b0223a", "#ece4d4", "#b0223a", "#ece4d4", "#b0223a", "listras"],
+    arlequim: ["#c03048", "#3450a0", "#3450a0", "#c03048", "#c03048", "#3450a0", "losangos"],
+    estrelas: ["#222c74", "#ffd860", "#181e50", "#222c74", "#222c74", "#ffd860", "estrelas"],
+    teias: ["#3c3448", "#e8f0ff", "#2c2638", "#3c3448", "#3c3448", "#e8f0ff", "teias"],
+    chamas: ["#c03410", "#ffd030", "#701000", "#e85010", "#c03410", "#ffd030", "chamas"],
+    espectro: ["#90e8f8", "#e8ffff", "#48a8c0", "#90e8f8", "#90e8f8", "#e8ffff"]
+  };
+  const TK = { bolas: "dots", listras: "stripes", losangos: "diamonds", estrelas: "dots" };
+  const roupa = () => atual && P[atual.outfit];
+  const semChapeu = () => !!(atual && atual.head);
+  const tag = () => (roupa() ? "|" + atual.outfit : "") + (semChapeu() ? "|h" : "");
+  /* ficha dos desenhos vetoriais e realista */
+  function de(s) {
+    const r = roupa(); if (!r && !semChapeu()) return s;
+    const o = Object.assign({}, s);
+    if (semChapeu()) o.hat = ["none"];
+    if (r) {
+      const [c1, c2, p1, p2, m1, m2, est] = r;
+      Object.assign(o, { top: [TK[est] || (s.top[0] === "armor" ? "armor" : s.top[0] === "coat" ? "coat" : "vest"), c1, c2], pants: [p1, p2], sleeve: [m1, m2], vivo: true, estampa: est || "", detalhe: c2 });
+      if (s.cape) o.cape = p1;
+      if (s.col && s.col[0] !== "none") o.col = [s.col[0], c2, c1];
+    }
+    return o;
+  }
+  /* ficha do pixel art chibi */
+  function pix(s) {
+    const r = roupa(); if (!r && !semChapeu()) return s;
+    const o = Object.assign({}, s);
+    if (semChapeu()) o.hat = "none";
+    if (r) Object.assign(o, { c1: r[0], c2: r[2], ruff: r[1], pat: { listras: "vstripe", losangos: "diamond", bolas: "check", estrelas: "check" }[r[6]] || "solid" });
+    return o;
+  }
+  function usar(w, fn) { const antes = atual; atual = w || null; try { return fn(); } finally { atual = antes; } }
+  return { usar, de, pix, tag };
 })();
 
 /* ===== núcleo: estado, interface, cenas e loop ===== */
