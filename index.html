@@ -93,6 +93,18 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .hint.warn{color:#ff9aa8}
 .efeitos p{display:flex;gap:6px;align-items:baseline;margin:3px 0;font-size:12.5px;line-height:1.3;color:#eadfd2}.efeitos p.hint{color:#ffd978;font-weight:700}.efeitos i{font-style:normal;flex:0 0 18px;text-align:center}.efeitos b{color:#ffd978;white-space:nowrap}
 .cell .efeito-ic{font-size:14px;line-height:1.2}
+/* tela limpa: um botão de ajustes, cinco abas, o resto em gavetas */
+header #ritmo,header #style,header #mute,header #ajuda,header #reset{display:none}
+#nav{grid-template-columns:repeat(5,1fr)}#nav button[data-go=noite]{display:none}
+#app[data-scene=noite] #nav button[data-go=games]{color:#f0d090;background:linear-gradient(#3c0f20,#1c0812);box-shadow:inset 0 2px #c89c50}
+.mais{margin:6px 0}.mais>div[hidden]{display:none}.btn.dobra{opacity:.85;font-size:13px;padding:7px;min-height:0;background:#1c0c18;border-color:#5c4430}
+.hub .tile>span{display:none}
+#passos{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#f2e6cc;color:#241028;border-top:2px solid #e8b83c}#passos[hidden]{display:none}
+#passos p{flex:1;margin:0;display:flex;flex-direction:column;line-height:1.25}#passos small{font-size:10px;font-weight:700;opacity:.65}#passos b{font-size:15px}#passos span{font-size:12px}
+#passos button{background:none;border:1px solid #6c4c38;border-radius:8px;color:#4c2c30;font-size:12px;padding:6px 10px}
+#app.guiando .mais,#app.guiando .desafios{display:none}#app.guiando .hub .tile:not(.aqui){opacity:.4}
+.aqui{outline:3px solid #ffe27a!important;outline-offset:1px;animation:aqui .9s ease-in-out infinite alternate;opacity:1!important;position:relative;z-index:2}
+@keyframes aqui{from{box-shadow:0 0 4px 1px #ffe27a}to{box-shadow:0 0 20px 7px #ffd030}}
 .falamarcha{display:flex;align-items:center;gap:8px;height:42px;margin:0 0 6px;padding:2px 8px;border-radius:8px;background:#f2e6cc;color:#241028;overflow:hidden}.falamarcha p{margin:0;font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.falamarcha canvas{flex:0 0 auto;max-height:38px;width:auto}.falamarcha.calada{visibility:hidden}
 .cell span.funcao{font-size:8.5px;color:#9fe0c0;font-weight:700}.vaga .fnic{position:absolute;top:1px;left:2px;font-style:normal;font-size:10px}
 .who{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-height:50px}
@@ -5727,6 +5739,14 @@ const UI = {
     proximo();
   },
   panel(...nodes) { const p = $("panel"); p.replaceChildren(...nodes); p.scrollTop = 0; },
+  /* gaveta: o que não é essencial fica guardado atrás de um botão (e lembra se estava aberta) */
+  abertos: {},
+  mais(chave, rotulo, ...kids) {
+    const box = el("div", "mais"), corpo = el("div"); corpo.append(...kids.filter(Boolean)); corpo.hidden = !this.abertos[chave];
+    const txt = () => `${rotulo} ${corpo.hidden ? "▾" : "▴"}`;
+    const b = this.button(txt(), () => { this.abertos[chave] = !this.abertos[chave]; corpo.hidden = !this.abertos[chave]; b.textContent = txt(); }, "wide dobra");
+    box.append(b, corpo); return box;
+  },
   button(label, onClick, cls = "") { const b = el("button", "btn " + cls, label); b.type = "button"; b.addEventListener("click", e => { Sound.init(); Sound.sfx("click"); onClick(b, e); }); return b; },
   row(...kids) { const r = el("div", "row"); r.append(...kids); return r; },
   modal(...nodes) { Sound.sfx("cortina"); const m = $("modal"), box = m.firstElementChild; box.replaceChildren(...nodes); box.scrollTop = 0; m.classList.add("on"); },
@@ -7506,13 +7526,13 @@ scenes.stage = (() => {
     } else who.append(el("p", "hint", "Toque num palhaço para conversar. Um ❗ significa que ele quer contar algo."));
     const needs = el("div", "meters"); needs.append(meter("🍿 Fome", "hunger"), meter("🎈 Humor", "fun"), meter("🌙 Energia", "energy"));
     const scenes_ = Grupos.active(actors.map(a => a.id)).map(g => UI.button(`${g.icon} Cena: ${g.name}`, () => { if (!sleeping && !show) playScene(g); }, "big red wide"));
-    const modes = UI.row(UI.button("👥 Meu time", chooseCast, "big purple"), UI.button("📜 Tarefas", showQuests, "big"), UI.button("🛒 Loja", () => go("shop"), "big gold"));
+    const modes = UI.row(UI.button("👥 Meu time", chooseCast, "big purple"), UI.button("📜 Tarefas", showQuests, "big"));
     UI.panel(who, tools, needs, ...scenes_, modes);
   }
 
   function daily() {
     const d = new Date(), today = d.toDateString(), yesterday = new Date(Date.now() - 864e5).toDateString();
-    if (state.daily === today) return false;
+    if (state.daily === today || typeof Passos !== "undefined" && Passos.ativo()) return false;
     const streak = state.daily === yesterday ? state.streak + 1 : 1, prize = 150 + Math.min(streak, 7) * 50;
     UI.modal(el("h2", "", "🎁 Presente do Abismo"), el("p", "", `Dia ${streak} seguido no circo. Há ${prize} 💧 lágrimas na caixa.`),
       UI.button("Abrir a caixa", () => { if (state.daily === today) return; state.daily = today; state.streak = streak; gain(prize); save(); UI.close(); Sound.sfx("win"); for (let i = 0; i < 60; i++) FX.add({ x: view.w / 2, y: view.h * 0.45, vx: rand(-180, 180), vy: rand(-260, -40), g: 320, color: pick(["#ffd860", "#ff6090", "#70e0ff", "#a0ff80"]), life: rand(0.8, 1.6), size: rand(3, 6) }); }, "big gold wide"));
@@ -7956,7 +7976,7 @@ scenes.summon = (() => {
     const a = UI.button(`Invocar 1x · ${COST[1]} 💧`, () => pull(1), "big purple");
     const b = UI.button(`Invocar 10x · ${COST[10]} 💧`, () => pull(10), "big gold");
     a.disabled = b.disabled = busy;
-    const info = el("p", "hint", `Lendária garantida em ${40 - state.pity} invocações e Alfa em ${ALFA - state.pityA}. 10x garante pelo menos uma Rara. Repetidos viram fragmentos ✦ para subir estrelas.`);
+    const info = el("p", "hint", `Lendária garantida em ${40 - state.pity} invocações.`);
     const nodes = [UI.row(a, b), info];
     if (busy) nodes.unshift(UI.button("⏭ Pular animação", skip, "big wide"));
     if (seq && seq.phase === "done") {
@@ -8088,17 +8108,18 @@ scenes.book = (() => {
     const o = state.owned[sel], c = card(sel), lore = D.CLOWN_LORE[sel] || {}, sk = D.CLOWN_SKILLS[sel], st = stats(sel);
     const head = el("div", "info");
     const title = el("h3", "", o ? c.name : "???"); title.style.color = RAR[c.rarity].color;
-    head.append(title, el("small", "", `${c.rarity} · ${job(sel).icon} ${job(sel).job}${o ? ` · Nv.${o.lvl} · ${o.stars}★ · ✦${o.frags}` : ""}`), el("p", "hint ok", `${funcao(sel).icone} ${funcao(sel).nome}: ${funcao(sel).faz} (Batalha e Marcha)`));
+    head.append(title, el("small", "", `${c.rarity} · ${job(sel).icon} ${job(sel).job}${o ? ` · Nv.${o.lvl} · ${o.stars}★ · ✦${o.frags}` : ""}`), el("p", "hint ok", `${funcao(sel).icone} ${funcao(sel).nome}`));
     if (o) {
-      head.append(el("p", "", `⚔️ ${st.atk}  ❤️ ${st.hp}  💫 ${sk.aName}`), el("p", "hint", lore.text || c.skill));
-      if (lore.quote) head.append(el("p", "quote", `“${lore.quote}”`));
+      head.append(el("p", "", `⚔️ ${st.atk}  ❤️ ${st.hp}`));
       const ch = story(sel).ch;
-      head.append(el("p", "hint", `${"♥".repeat(ch)}${"♡".repeat(6 - ch)} Confidências: ${ch ? VOZ[sel].c.slice(0, ch).map(x => x[0]).join(" · ") : "nenhuma ainda"}`),
-        UI.row(UI.button(chapterReady(sel) ? "📖 Quer te contar algo" : "💬 Conversar", () => Talk.menu(sel), "gold")));
       const lv = UI.button(o.lvl >= 50 ? "Nível máximo" : `⬆ Nível · ${levelCost(sel)} 🎟️`, () => upgrade("lvl"), "gold");
       const sr = UI.button(o.stars >= 10 ? "10★ máximo" : `★ Estrela · ${starCost(sel)} ✦`, () => upgrade("star"), "purple"); sr.disabled = o.stars >= 10 || o.frags < starCost(sel);
-      head.append(UI.row(lv, sr), UI.row(UI.button("👥 Meu time", () => chooseSquad(() => build(true)), squad().includes(sel) ? "green" : ""), UI.button("🃏 Ver carta", showCard)));
-    } else head.append(el("p", "hint", "Ainda escondido no abismo. Invoque para descobrir."));
+      const falar = () => UI.row(UI.button(chapterReady(sel) ? "📖 Quer te contar algo" : "💬 Conversar", () => Talk.menu(sel), "gold"));
+      head.append(UI.row(lv, sr), UI.row(UI.button("👥 Meu time", () => chooseSquad(() => build(true)), squad().includes(sel) ? "green" : "")), chapterReady(sel) ? falar() : "",
+        UI.mais("historia", "📖 História e mais", el("p", "", `💫 Habilidade: ${sk.aName}`), el("p", "hint", lore.text || c.skill), lore.quote ? el("p", "quote", `“${lore.quote}”`) : "",
+          el("p", "hint", `${"♥".repeat(ch)}${"♡".repeat(6 - ch)} Confidências: ${ch ? VOZ[sel].c.slice(0, ch).map(x => x[0]).join(" · ") : "nenhuma ainda"}`),
+          chapterReady(sel) ? "" : falar(), UI.row(UI.button("🃏 Ver carta", showCard))));
+    } else head.append(el("p", "hint", "Invoque para descobrir."));
     const chips = el("div", "chips");
     for (const f of ["Todas", ...Object.keys(RAR)]) chips.append(UI.button(f, () => { filter = f; build(true); }, "chip" + (filter === f ? " on" : "")));
     const grid = el("div", "grid");
@@ -8112,7 +8133,7 @@ scenes.book = (() => {
       cell.addEventListener("click", () => { Sound.sfx("click"); select(x.id); build(); });
       grid.append(cell);
     }
-    UI.panel(head, el("p", "hint", `Coleção ${Object.keys(state.owned).length}/${D.CARDS.length - SECRETOS.filter(s => !state.owned[s.id]).length}`), UI.button("🗝️ Camarim Secreto", () => Secreto.abrir(() => build(true)), "big purple wide"), chips, grid);
+    UI.panel(head, el("p", "hint", `Coleção ${Object.keys(state.owned).length}/${D.CARDS.length - SECRETOS.filter(s => !state.owned[s.id]).length}`), grid, UI.mais("filtros", "🔎 Filtrar e segredos", chips, UI.button("🗝️ Camarim Secreto", () => Secreto.abrir(() => build(true)), "big purple wide")));
     if (keep) p.scrollTop = top;
   }
   return {
@@ -8131,7 +8152,7 @@ scenes.book = (() => {
       if (has) Art.blit(g, sel, anim, at, x, y, s);
       else { g.save(); g.filter = "brightness(0)"; Art.blit(g, sel, "idle", at, x, y, s, false, { alpha: 0.85 }); g.restore(); }
       FX.draw(g);
-      g.font = "700 11px system-ui"; g.textAlign = "center"; g.fillStyle = "#d8c8f0"; if (has) g.fillText("👆 toque para trocar a animação", w / 2, h - 8);
+      g.font = "700 11px system-ui"; g.textAlign = "center"; g.fillStyle = "#d8c8f0"; 
     }
   };
 })();
@@ -8140,9 +8161,10 @@ scenes.book = (() => {
 const curtain = (g, w, h, t) => { Scenery.tent(g, w, h, t, 0); g.fillStyle = "rgba(10,2,24,.5)"; g.fillRect(0, 0, w, h); };
 
 scenes.games = (() => {
-  const LIST = [["hell", "🔥", "Inferno de Lona", "Visite o submundo dos seus palhaços"], ["atr", "👁️", "Atrações em 1ª Pessoa", "Trem-fantasma, vigia e mais"], ["camp", "🎪", "A Caravana do Abismo", "Campanha: 10 capítulos e 10 chefes"], ["battle", "⚔️", "Batalha", "Ondas de monstros"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
+  const LIST = [["battle", "⚔️", "Batalha", "Ondas de monstros"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["noite", "🎪", "Show e Viagens", "Ganhe ingressos"], ["hell", "🔥", "Inferno de Lona", "Visite o submundo dos seus palhaços"], ["atr", "👁️", "Atrações em 1ª Pessoa", "Trem-fantasma, vigia e mais"], ["camp", "🎪", "A Caravana do Abismo", "Campanha: 10 capítulos e 10 chefes"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
   /* cada mesa de jogo com sua cor, o seu recorde e o selo de quem roda a noite toda */
   const EXTRA = {
+    noite: ["#a86018", () => "🎟️"],
     hell: ["#b8341c", () => state.inferno.visto ? `📜 ${state.inferno.pag.length}/15` : "NOVO"],
     atr: ["#8c2c8c", () => Object.keys(state.atr).length ? "5 atrações" : "NOVO"],
     camp: ["#b8902c", () => { const n = Object.keys(state.camp?.feito || {}).length; return n ? `História ${Math.round(n / 60 * 100)}%` : "NOVO"; }],
@@ -8155,13 +8177,12 @@ scenes.games = (() => {
     for (const [id, icon, name, sub] of LIST) {
       if (!scenes[id]) continue;
       const [cor, info, noite] = EXTRA[id] || ["#6c3cb0", () => ""];
-      const b = UI.button("", () => go(id), "tile"); b.style.setProperty("--cor", cor); b.append(el("em", "", icon), el("b", "", name), el("span", "", sub), el("small", "", info()));
-      if (id === "camp" || id === "atr" || id === "hell") b.classList.add("destaque");
-      if (noite) b.append(el("i", "selo", "🌙 noite toda"));
+      const b = UI.button("", () => go(id), "tile"); b.style.setProperty("--cor", cor); b.dataset.id = id; b.append(el("em", "", icon), el("b", "", name), el("span", "", sub), el("small", "", info()));
       if (Guia.falta(id)) { b.classList.add("trancado"); b.querySelector("small").textContent = `🔒 faltam ${Guia.falta(id)} vitórias`; }
       grid.append(b);
     }
-    UI.panel(Desafios.painel(), grid);
+    const d = Desafios.hoje(), feitos = d.lista.filter(x => x.ok).length;
+    UI.panel(grid, UI.mais("desafios", `🎯 Desafios de hoje (${feitos}/${d.lista.length})`, Desafios.painel()));
   }
   return {
     music: "tent", enter: build, update() {},
@@ -8216,7 +8237,7 @@ scenes.shop = (() => {
     const fxs = Object.entries(it.e).map(([k, v]) => ({ fun: `+${v} humor`, energy: `+${v} energia`, hunger: `+${v} fome`, bond: `+${v} afeto`, souls: `+${v} 🎟️` })[k]).join(" · ");
     head.append(el("p", "hint", `${fxs}${it.u.n ? " · cabem dois" : ""}`));
     head.append(UI.row(own ? UI.button(out ? "📦 Guardar" : "🎪 Pôr no circo", () => out ? store(mi) : place(mi), "big " + (out ? "" : "green")) : UI.button(it.base ? `🔒 Capítulo ${it.cap} da campanha` : `Comprar · ${it.price} 🎟️`, () => buyMove(it), "big gold"), UI.button("Ver picadeiro", () => go("stage"))));
-    nodes.push(head, el("p", "hint", `🎟️ ${state.saque} ingressos · ${Object.keys(state.furn).length}/${Moveis.LIST.length} móveis · ${state.placed.length}/${Moveis.MAX} na lona. No picadeiro, arraste para mudar de lugar.`));
+    nodes.push(head, el("p", "hint", `${Object.keys(state.furn).length}/${Moveis.LIST.length} móveis`));
     const grid = el("div", "grid");
     for (const x of Moveis.LIST) {
       const c = el("button", "cell" + (x.id === mi ? " on" : ""));
@@ -8562,7 +8583,7 @@ scenes.battle = (() => {
       const fill = el("b"); fill.style.cssText = "display:block;height:100%;width:0"; bar.append(fill);
       const sk = D.CLOWN_SKILLS[id], [ic, rotulo, explica] = efeito(sk);
       b.title = explica(Math.round(sk.aMult * 100)); b.setAttribute("aria-label", `${short(id)}: ${b.title}`);
-      b.append(el("span", "funcao", `${funcao(id).icone} ${funcao(id).nome}`), UI.portrait(id, 1.5), el("span", "efeito-ic", ic), el("span", "", rotulo), bar);
+      b.append(UI.portrait(id, 1.5), el("span", "efeito-ic", ic), el("span", "", rotulo), bar);
       b.addEventListener("click", () => { Sound.init(); const a = allies.find(a => a.id === id); if (a) cast(a); });
       row.append(b); btns.push({ id, b, fill, u });
     }
@@ -8571,18 +8592,18 @@ scenes.battle = (() => {
     crowdBtn = UI.button("🎪 PLATEIA", encore, "wide gold crowd"); crowdBar = el("b"); crowdBtn.append(crowdBar);
     const relics = state.relics.length ? "Relíquias: " + RELICS.filter(r => rel(r.id)).map(r => r.icon + (rel(r.id) > 1 ? "×" + rel(r.id) : "")).join(" ") : "Vença ondas pares e chefes para juntar relíquias (até 3 de cada).";
     const m = mod();
-    const auto = UI.button(`Habilidade auto: ${state.auto ? "ON" : "OFF"}`, () => { state.auto = !state.auto; save(); build(); }, state.auto ? "green" : "");
+    const auto = UI.button(state.auto ? "Auto: sim" : "Auto: não", () => { state.auto = !state.auto; save(); build(); }, state.auto ? "green" : "");
     const speed = UI.button(`Velocidade ${state.speed === 2 ? "2x" : "1x"}`, () => { state.speed = state.speed === 2 ? 1 : 2; build(); });
     const guia = el("div", "efeitos");
     guia.append(el("p", "hint", "Barra amarela cheia = toque no palhaço para usar."));
     for (const id of state.team) { const sk = D.CLOWN_SKILLS[id], [ic, , explica] = efeito(sk), p = el("p"); const fn = funcao(id); p.append(el("i", "", fn.icone), el("b", "", `${short(id)} · ${fn.nome}`), document.createTextNode(` — ${fn.faz}. ${ic} ${explica(Math.round(sk.aMult * 100))}`)); guia.append(p); }
     const plat = el("p"); plat.append(el("i", "", "🎪"), el("b", "", "PLATEIA"), document.createTextNode(" cheia: cura o time e todos usam a habilidade")); guia.append(plat);
-    UI.panel(row, phase === "fight" ? crowdBtn : UI.row(go1), guia, UI.row(auto, speed, UI.button("Mudar time", () => go("book"))),
+    UI.panel(row, phase === "fight" ? crowdBtn : UI.row(go1), UI.row(auto, speed, UI.button("Mudar time", () => go("book"))),
       m && phase !== "fight" ? el("p", "hint warn", `${m.name}: ${m.desc}`) : "",
-      el("p", "hint", syn.list.length ? "✦ Bônus do time: " + syn.list.join("  ✦ ") : "Dica: 2 palhaços da mesma função dão bônus ao time."),
       trick && phase !== "fight" ? el("p", "hint ok", "Truque pronto: " + TRICKS.find(x => x[0] === trick)[2]) : "",
-      el("p", "hint", relics),
-      el("p", "hint", `Toque num inimigo para atacar ele primeiro. Chefe vai pisar? Toque nele! Recorde: onda ${state.bestWave}.`));
+      UI.mais("batalha", "❓ Ajuda e bônus", guia,
+        el("p", "hint", syn.list.length ? "✦ Bônus do time: " + syn.list.join("  ✦ ") : "Dica: 2 palhaços da mesma função dão bônus ao time."),
+        el("p", "hint", relics), el("p", "hint", `Toque num inimigo para atacar ele primeiro. Chefe vai pisar? Toque nele! Recorde: onda ${state.bestWave}.`)));
     paintBars();
   }
   function paintBars() {
@@ -9023,7 +9044,7 @@ scenes.rpg = (() => {
   function panel() {
     if (run && !run.over) {
       ui.dash = UI.button("💨 Salto", dash, "big purple cd"); ui.sig = UI.button(`✨ ${POW[heroId].r.n}`, ability, "big gold cd");
-      UI.panel(UI.row(ui.dash, ui.sig), el("p", "hint", "Arraste para andar: as armas atacam sozinhas. Quebre castiçais, abra baús e sobreviva 10 minutos até amanhecer."), UI.row(UI.button(run.auto ? "🤖 Piloto: ligado" : "🤖 Piloto automático", () => setAuto(!run.auto), run.auto ? "on" : ""), UI.button("🌙 Vigília", vigiar, "purple"), UI.button("🏳️ Sair com o prêmio", () => end(true), "red")));
+      UI.panel(UI.row(ui.dash, ui.sig), el("p", "hint", "Arraste para andar."), UI.mais("rpgOp", "⚙️ Opções", UI.row(UI.button(run.auto ? "🤖 Piloto: ligado" : "🤖 Piloto automático", () => setAuto(!run.auto), run.auto ? "on" : ""), UI.button("🌙 Vigília", vigiar, "purple"), UI.button("🏳️ Sair com o prêmio", () => end(true), "red"))));
       return;
     }
     if (!squad().includes(heroId)) heroId = squad()[0];
@@ -9039,7 +9060,8 @@ scenes.rpg = (() => {
     if (state.rpgBest < MAPAS[mapaSel].need) mapaSel = 0;
     const mapas = el("div", "row mapas");
     MAPAS.forEach((M, i) => { const aberto = state.rpgBest >= M.need, b = UI.button(aberto ? `${M.icon} ${M.nome}` : `🔒 ${M.nome}`, () => { if (!aberto) return UI.toast(`Sobreviva ${M.need / 60} minutos numa noite para abrir.`); mapaSel = i; panel(); }, i === mapaSel ? "on" : ""); mapas.append(b); });
-    UI.panel(mapas, el("p", "hint", `Chefe deste lugar: ${MAPAS[mapaSel].dono}.`), UI.row(UI.button(`🗺️ Entrar na noite com ${short(heroId)}`, () => start(heroId), "big red"), UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), UI.row(UI.button("🔮 Poderes permanentes", lojaMeta, "big gold")), info, el("p", "hint", `Escolha o herói: só ele entra na noite. Recorde: ${Math.floor(state.rpgBest / 60)}m${state.rpgBest % 60}s.`), grid);
+    UI.panel(UI.row(UI.button(`🗺️ Jogar com ${short(heroId)}`, () => start(heroId), "big red"), UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), el("p", "hint", "Toque num palhaço para escolher o herói."), grid,
+      UI.mais("rpgMais", "⚙️ Lugares e poderes", mapas, el("p", "hint", `Chefe deste lugar: ${MAPAS[mapaSel].dono}. Recorde: ${Math.floor(state.rpgBest / 60)}m${state.rpgBest % 60}s.`), UI.row(UI.button("🔮 Poderes permanentes", lojaMeta, "big gold")), info));
   }
 
   function damage(e, dmg) {
@@ -10074,7 +10096,8 @@ scenes.inv = (() => {
     const deals = el("div", "deals");
     for (const c of offers) deals.append(UI.button(`📜 ${c.text} · +${c.prize} 🎟️`, () => { contract = c; const y = $("panel").scrollTop; panel(); $("panel").scrollTop = y; }, "wide" + (c === contract ? " on" : "")));
     const go_ = UI.button(`😈 Soltar o circo (${chosen.length})`, start, "big green"); go_.id = "invStart"; go_.disabled = !chosen.length;
-    UI.panel(UI.row(go_, UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), UI.button("🌙 Noites sem fim (uma vila atrás da outra)", () => { corrente = { n: 0, almas: 0, saque: 0, t0: Date.now() }; start(); }, "wide purple"), maps, el("p", "hint", "Contrato da noite:"), deals, el("p", "hint", "Os palhaços agem sozinhos. Vai o elenco do Circo (até 7). Assista."), grid);
+    UI.panel(UI.row(go_, UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), el("p", "hint", "Escolha a vila. Os palhaços agem sozinhos."), maps,
+      UI.mais("invMais", "📜 Contratos e mais", el("p", "hint", "Contrato da noite (prêmio extra):"), deals, UI.button("🌙 Noites sem fim", () => { corrente = { n: 0, almas: 0, saque: 0, t0: Date.now() }; start(); }, "wide purple"), grid));
   }
   function panel() {
     if (!run || (run.over && !corrente)) return setup();
@@ -10093,7 +10116,7 @@ scenes.inv = (() => {
     if (!cam.pov) { cam.pilot = false; stick = null; }
     const piloto = UI.button(cam.pilot ? "🤖 Deixar agir sozinho" : "🎮 Assumir o controle", () => { cam.pilot = !cam.pilot; stick = null; if (cam.pilot) { cam.pov = true; cam.overview = false; InvPOV.cam.olhar = 0; UI.toast("Arraste para andar. Toque para jogar torta."); } panel(); refresh(); }, cam.pilot ? "on" : "purple");
     if (cam.pilot) { UI.panel(chips, ordens, UI.row(pov, piloto)); return; } // jogando com as próprias mãos: tela maior
-    UI.panel(chips, ordens, UI.row(pov, piloto), speech, toys, UI.row(speed, view_, UI.button("🌙 Vigília", vigiar), UI.button("📣 Recolher", () => { if (run?.over) { run = null; offer(map); panel(); resumo(); } else end(true); })), feed);
+    UI.panel(chips, ordens, UI.row(pov, piloto), UI.mais("invOp", "⚙️ Mais", speech, toys, UI.row(speed, view_, UI.button("🌙 Vigília", vigiar)), feed), UI.button("📣 Encerrar", () => { if (run?.over) { run = null; offer(map); panel(); resumo(); } else end(true); }, "wide"));
   }
   function refresh() {
     if (!refs || !run) return;
@@ -10460,8 +10483,8 @@ scenes.march = (() => {
       if ((m.top || 0) >= 15 || medals()) extras.push(UI.button("🎖️ Recomeçar mais forte", renascer));
       if (m.report) extras.push(UI.button("📋 Resumo", relatorio));
       UI.panel(UI.row(UI.button(`🥁 Começar (onda ${m.wave})`, start, "big red"), UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")),
-        el("p", "hint ok", "Seu time luta sozinho. Você ganha 🎟️ a cada onda."), list, el("h3", "", "Melhorias"), shop(), UI.row(...extras),
-        m.wave > 1 ? UI.button("↺ Recomeçar da onda 1", () => { m.wave = 1; save(); panel(); }, "wide") : "");
+        el("p", "hint ok", "Seu time luta sozinho e ganha 🎟️ a cada onda."),
+        UI.mais("melhorias", "⬆ Melhorias", shop()), UI.mais("marchaMais", "⚙️ Mais", list, UI.row(...extras), m.wave > 1 ? UI.button("↺ Recomeçar da onda 1", () => { m.wave = 1; save(); panel(); }, "wide") : ""));
       return;
     }
     const skills = el("div", "skillbar");
@@ -10474,7 +10497,7 @@ scenes.march = (() => {
     if (run.event) { const e = run.event.ev; const box = el("div", "info"); box.append(el("h3", "", e[0]), el("p", "hint", e[1]), UI.row(UI.button(e[2][0], () => choose(0), "big gold"), UI.button(e[3][0], () => choose(1), "big purple"))); nodes.push(box); }
     ui.fala = el("div", "falamarcha"); ui.falaDe = null; mostraFala();
     nodes.unshift(ui.fala);
-    nodes.push(skills, ui.furia, UI.row(auto, spd), el("h3", "", "Melhorias"), shop(), UI.row(buyBtn(), UI.button("🎒 Equipamento", equipamento)), UI.row(UI.button("🌙 Tela de descanso", vigiar, "purple"), UI.button("🚪 Parar", () => { finish(); panel(); relatorio(); })));
+    nodes.push(skills, ui.furia, UI.mais("melhorias", "⬆ Melhorias", shop(), UI.row(buyBtn())), UI.mais("opcoes", "⚙️ Opções", UI.row(auto, spd), UI.row(UI.button("🎒 Equipamento", equipamento), UI.button("🌙 Tela de descanso", vigiar, "purple"))), UI.button("🚪 Parar", () => { finish(); panel(); relatorio(); }, "wide"));
     UI.panel(...nodes);
   }
   /* as conversas ficam numa faixa no painel: nada de balão por cima da batalha */
@@ -11660,12 +11683,14 @@ const Noite = (() => {
     const topoBar = el("div", "circo");
     topoBar.append(el("b", "", POSTOS[posto()][1]), el("span", "", `⭐ ${n.fama}${posto() < 4 ? " / " + POSTOS[posto() + 1][0] : ""}   🎟️ ${state.saque}`));
     const abas = el("div", "abas"), prontas = n.exp.filter(e => !falta(e)).length, pend = pendentes().length;
-    for (const [id, nome, ponto] of [["show", "🎪 Show", restam()], ["exp", "🗺️ Viagens", prontas], ["lacos", "💞 Laços", pend], ["melhorar", "🔧 Circo", 0], ["album", "📒 Álbum", 0]]) {
-      const b = UI.button(nome, () => { aba = id; build(); $("panel").scrollTop = 0; }, "aba" + (aba === id ? " on" : ""));
+    const extra = !["show", "exp"].includes(aba);
+    for (const [id, nome, ponto] of [["show", "🎪 Show", restam()], ["exp", "🗺️ Viagens", prontas], ["lacos", "➕ Mais", pend]]) {
+      const b = UI.button(nome, () => { aba = id; build(); $("panel").scrollTop = 0; }, "aba" + (aba === id || id === "lacos" && extra ? " on" : ""));
       if (ponto) b.append(el("i", "ponto", String(ponto)));
       abas.append(b);
     }
     nos.push(topoBar, abas);
+    if (extra) { const sub = el("div", "abas"); for (const [id, nome] of [["lacos", "💞 Laços"], ["melhorar", "🔧 Melhorias"], ["album", "📒 Álbum"]]) sub.append(UI.button(nome, () => { aba = id; build(); }, "aba" + (aba === id ? " on" : ""))); nos.push(sub); }
     const v = visitante();
     if (v) nos.push(UI.button(`${v.icon} ${v.n} está à porta!`, receberVisita, "big red wide visita"));
     if (aba === "show") {
@@ -11676,9 +11701,9 @@ const Noite = (() => {
         if (sel.length < atos() && !trocando) sel = sugerir(p);
         const bil = Math.round(240 * (1 + up("lona") * 0.15) * (1 + posto() * 0.25) * (p.mania === "rica" ? 1.35 : 1));
         nos.push(UI.button(`▶ Fazer show (restam ${restam()} hoje)`, comecar, "big gold wide"),
-          el("p", "hint", `Toque na hora certa e ganhe até ${bil} 🎟️. Quanto mais aplauso, mais ingressos.`));
+          el("p", "hint", `Ganhe até ${bil} 🎟️`));
         const fila = el("div", "fila"); sel.forEach(id => { const c = el("div", "ato on"); c.append(UI.portrait(id, 1.6), el("span", "", short(id))); fila.append(c); });
-        nos.push(fila, el("p", "hint", `Plateia de hoje: ${p.n}. Eles gostam de ${p.quer.map(k => T[k][0] + " " + T[k][1]).join(" e ")}; já escolhemos quem agrada.`),
+        nos.push(fila,
           UI.button(trocando ? "✓ Pronto" : "🔄 Trocar palhaços", () => { trocando = !trocando; build(); }, "wide"));
         if (trocando) {
           const grade = el("div", "grid");
@@ -11739,8 +11764,8 @@ const Noite = (() => {
 
   /* ---- aviso na barra ---- */
   function selo() {
-    const n = N(), b = document.querySelector('#nav button[data-go="noite"]'); if (!b) return;
-    if (Guia.falta("noite")) { b.dataset.selo = ""; return; }
+    const n = N(), b = document.querySelector('#nav button[data-go="games"]'); if (!b) return;
+    if (Guia.falta("noite") || typeof Passos !== "undefined" && Passos.ativo()) { b.dataset.selo = ""; return; }
     const q = n.exp.filter(e => !falta(e)).length + pendentes().length + (visitante() ? 1 : 0);
     b.dataset.selo = q ? String(q) : restam() ? "!" : "";
   }
@@ -11772,7 +11797,7 @@ const Noite = (() => {
 
   return {
     music: "tent", pauseOnModal: false,
-    avisar() { if (Guia.falta("noite")) return; const q = N().exp.filter(e => !falta(e)).length, txt = q ? "Uma expedição voltou! Veja a aba Noite." : visitante() ? "Alguém bate à porta do circo... (aba Noite)" : restam() ? "A plateia já está chegando. Abra a aba Noite!" : ""; selo(); if (txt) setTimeout(() => UI.toast(txt), 2600); },
+    avisar() { if (Guia.falta("noite") || Passos.ativo()) return; const q = N().exp.filter(e => !falta(e)).length, txt = q ? "Uma viagem voltou! Veja em Jogos → Show e Viagens." : visitante() ? "Alguém bate à porta! (Jogos)" : restam() ? "A plateia já está chegando. Abra a aba Noite!" : ""; selo(); if (txt) setTimeout(() => UI.toast(txt), 2600); },
     refresh: () => build(),
     ocupados,
     enter() { if (show && show.fase !== "fim") show.fase = "entra", show.t = 0; else show = null; painelT = 0; build(); selo(); },
@@ -14607,7 +14632,7 @@ const Guia = (() => {
     ["noite", "🌙", "Espetáculo Noturno", ["🎪 Show: aperte Fazer show. O elenco já vem escolhido. Toque quando a luz passar na faixa dourada, ou toque rápido no malabarismo.", "🗺️ Viagens: escolha curta, média ou longa. O bando parte sozinho e volta com 🎟️ e 💧.", "Palhaços que dividem o palco ou a estrada criam laços, com cenas e presentes."]],
     ["poker", "♠️", "Pôquer e Vinte e Um", ["As fichas são as suas lágrimas. No pôquer, vale a melhor mão de 5 cartas entre as 7; provocar faz o palhaço pagar mais.", "Cada palhaço tem manias: um gesto quando blefa e outro com mão forte. Confirme 3 vezes nas cartas abertas e fica anotado no 📓 Caderno.", "Torneio da Semana: 500 💧, cegas que sobem, sem recompra, prêmio em 🎟️ para o pódio.", "Mãos de pôquer vencidas com lucro dão 🎟️.", "No Vinte e Um, chegue mais perto de 21 que a banca sem passar."]],
     ["shop", "🛒", "Loja, móveis e pets", ["Móveis ficam no picadeiro e os palhaços usam sozinhos, recuperando fome, humor ou energia.", "Roupas vestem cada palhaço. Só um pet fica ativo; pets raros dão bônus de lágrimas e vêm de capítulos, generais da Marcha ou do ovo misterioso.", "Na aba Cenários você muda o circo de lugar: navio pirata, casa na árvore, cemitério e parque. Cada um tem um bicho que apronta com os palhaços."]],
-    ["ui", "⚙️", "Botões do topo", ["0.8× muda a velocidade do jogo. 🎨 troca o estilo de arte (os outros são comprados com 🎟️). 🔊 liga e desliga o som.", "Seu retrato no canto abre o perfil: nível da conta, fotos e molduras ganhas nos modos; lá também dá para recomeçar do zero (guarde uma cópia antes). Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
+    ["ui", "⚙️", "Botões do topo", ["O botão ⚙️ no topo tem som, velocidade, estilo de arte, como jogar e recomeçar.", "Seu retrato no canto abre o perfil: nível da conta, fotos e molduras ganhas nos modos; lá também dá para recomeçar do zero (guarde uma cópia antes). Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
   ];
 
   function abrir(aberto) {
@@ -14659,7 +14684,7 @@ const Guia = (() => {
     b.addEventListener("click", () => { Sound.init(); Sound.sfx("click"); abrir(sceneName); });
     $("reset").before(b);
     setInterval(() => {
-      if (state.semDicas || UI.modalOpen || !$("splash").classList.contains("gone") || document.hidden) return;
+      if (state.semDicas || Passos.ativo() || UI.modalOpen || !$("splash").classList.contains("gone") || document.hidden) return;
       const t = T.find(x => x[0] === (sceneName === "bj" ? "poker" : sceneName));
       if (!t || (state.dicas && state.dicas[t[0]])) return;
       (state.dicas = state.dicas || {})[t[0]] = 1; save();
@@ -14790,6 +14815,39 @@ const Perfil = (() => {
   return { abrir, confere, ganha, nivel, pinta };
 })();
 
+/* ===== PRIMEIROS PASSOS: quem chega sabe o que fazer sem ninguém do lado =====
+   uma faixa diz o próximo passo e o botão certo brilha; some sozinha quando tudo foi feito */
+const Passos = (() => {
+  const LUTAR = (cena, painel) => cena === "battle" ? painel.querySelector(".btn.big.red:not(:disabled)") || [...painel.querySelectorAll(".cell")].find(c => c.style.borderColor === "rgb(255, 226, 122)") : cena === "games" ? painel.querySelector('.tile[data-id="battle"]') : aba("games");
+  const aba = id => document.querySelector(`#nav button[data-go="${id}"]`);
+  const botao = (painel, comeco) => [...painel.querySelectorAll("button")].find(b => b.textContent.startsWith(comeco) && !b.disabled);
+  const LISTA = [
+    ["Vença sua primeira luta", () => state.bestWave >= 1, LUTAR],
+    ["Deixe um palhaço mais forte", () => Object.values(state.owned).some(o => o.lvl >= 2), (cena, p) => cena !== "book" ? aba("book") : botao(p, "⬆ Nível") || (state.saque < 10 ? aba("games") : p.querySelector(".cell:not(.locked)"))],
+    ["Chame um palhaço novo", () => state.pity > 0 || state.pityA > 0 || Object.keys(state.owned).length > 3, (cena, p) => cena === "summon" ? botao(p, "Invocar 1x") : aba("summon")],
+    ["Vença até a onda 3", () => state.bestWave >= 3, LUTAR]
+  ];
+  const faltando = () => state.guiado ? -1 : LISTA.findIndex(x => !x[1]());
+  const ativo = () => faltando() >= 0;
+  const barra = el("div"), texto = el("p"), pular = el("button", "", "Pular");
+  barra.id = "passos"; barra.hidden = true; pular.type = "button"; barra.append(texto, pular);
+  pular.addEventListener("click", () => { state.guiado = 1; save(); tique(); });
+  $("nav").before(barra);
+  let marcado = null, antes = "";
+  function tique() {
+    const i = faltando(), dentro = $("splash").classList.contains("gone");
+    if (i < 0 && dentro && !state.guiado) { state.guiado = 1; save(); if (antes) UI.toast("🎉 Pronto! Você já sabe jogar. Vença mais lutas para abrir novos jogos."); }
+    barra.hidden = i < 0 || !dentro; $("app").classList.toggle("guiando", !barra.hidden);
+    const alvo = barra.hidden || UI.modalOpen ? null : LISTA[i][2](sceneName, $("panel")) || null;
+    if (alvo !== marcado) { marcado?.classList.remove("aqui"); marcado = alvo; if (alvo) { alvo.classList.add("aqui"); if ($("panel").contains(alvo)) alvo.scrollIntoView({ block: "nearest" }); } }
+    if (barra.hidden) return;
+    const t = `Passo ${i + 1} de ${LISTA.length}|${LISTA[i][0]}|${alvo ? "👇 Toque onde está brilhando" : sceneName === "battle" ? "Assista à luta. Barra amarela cheia? Toque no palhaço!" : "Continue... o próximo passo já vem"}`;
+    if (t !== antes) { antes = t; const [n, o, como] = t.split("|"); texto.replaceChildren(el("small", "", n), el("b", "", o), el("span", "", como)); }
+  }
+  setInterval(tique, 250);
+  return { ativo, voltar() { state.guiado = 0; save(); go("stage"); if (!ativo()) { state.guiado = 1; UI.toast("Você já fez todos os primeiros passos! Veja ❓ Como jogar."); } } };
+})();
+
 /* ===== arranque ===== */
 (() => {
   document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => { Sound.init(); Sound.sfx("click"); go(b.dataset.go); }));
@@ -14804,6 +14862,16 @@ const Perfil = (() => {
   vel.addEventListener("click", () => { Sound.init(); Sound.sfx("click"); state.ritmo = RITMOS[(RITMOS.indexOf(ritmo()) + 1) % RITMOS.length]; rotulo(); save(); UI.toast(`⏱️ Velocidade ${ritmo()}×`); });
   rotulo(); $("style").before(vel);
   $("style").addEventListener("click", () => { Sound.init(); Sound.sfx("click"); Skins2.vitrine(); });
+  const ajustes = el("button", "icon", "⚙️"); ajustes.type = "button"; ajustes.id = "ajustes"; ajustes.setAttribute("aria-label", "Ajustes");
+  ajustes.addEventListener("click", () => {
+    Sound.init();
+    const item = (txt, fazer) => UI.button(txt, () => { UI.close(); fazer(); }, "big wide");
+    UI.modal(el("h2", "", "⚙️ Ajustes"), item(state.muted ? "🔇 Som: desligado" : "🔊 Som: ligado", () => mute.click()),
+      item(`⏱️ Velocidade do jogo: ${ritmo()}×`, () => vel.click()), item("🎨 Estilo da arte", () => $("style").click()),
+      item("🧭 Guia passo a passo", () => Passos.voltar()), item("❓ Como jogar", () => $("ajuda").click()), item("↻ Apagar e recomeçar", () => $("reset").click()),
+      UI.button("Fechar", () => UI.close(), "big gold wide"));
+  });
+  document.querySelector("header").append(ajustes);
   $("reset").addEventListener("click", () => UI.modal(el("h2", "", "Recomeçar?"), el("p", "", "Apaga todo o progresso deste circo."),
     UI.row(UI.button("Cancelar", () => UI.close()), UI.button("Apagar", () => { resetting = true; try { localStorage.setItem(KEY, JSON.stringify(DEFAULT())); } catch (e) {} location.reload(); }, "red"))));
   window.addEventListener("resize", resize);
