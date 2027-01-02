@@ -8763,7 +8763,7 @@ scenes.rpg = (() => {
     P("magnet", "🧲", "Nariz Magnético", "Puxa gemas de mais longe"),
     P("hp", "❤️", "Coração de Pano", "+30 de vida máxima e cura"),
     P("regen", "🪡", "Auto-Remendo", "Regenera vida aos poucos"),
-    P("luck", "🍀", "Trevo Murcho", "Mais sorte em baús e castiçais"),
+    P("luck", "🍀", "Trevo Murcho", "Mais sorte em baús e postes"),
     P("xp", "👑", "Coroa de Lata", "+10% de experiência")
   ];
   const BY = Object.fromEntries(UPG.map(u => [u.id, u]));
@@ -9107,9 +9107,10 @@ scenes.rpg = (() => {
     Sound.sfx("drum");
   }
   /* cada arma tem sua própria recarga e seu próprio desenho */
+  const quebrarPoste = (p, r) => { for (let i = run.lamps.length - 1; i >= 0; i--) { const q = run.lamps[i]; if (Math.hypot(q.x - p.x, q.y - p.y) < r + 10) { run.lamps.splice(i, 1); FX.burst(q.x, q.y - 20, "#ffc860", 18, 150); Sound.sfx("pop"); const x = Math.random() / luck(), k = x < 0.08 ? "bomb" : x < 0.2 ? "magnet" : x < 0.45 ? "heart" : "coin"; run.drops.push({ x: q.x, y: q.y, k }); } } };
   function weapons(dt, power, shots) {
     const A = area(), cd = cool(), hitAll = (p, r, d, fn) => { for (const e of run.enemies) if (e.hp > 0 && dist(e, p) < r + ENEMY[e.type].r) { damage(e, d); if (fn) fn(e); } };
-    const lamp = (p, r) => { for (let i = run.lamps.length - 1; i >= 0; i--) { const q = run.lamps[i]; if (Math.hypot(q.x - p.x, q.y - p.y) < r + 10) { run.lamps.splice(i, 1); FX.burst(q.x, q.y - 20, "#ffc860", 18, 150); Sound.sfx("pop"); const x = Math.random() / luck(), k = x < 0.08 ? "bomb" : x < 0.2 ? "magnet" : x < 0.45 ? "heart" : "coin"; run.drops.push({ x: q.x, y: q.y, k }); } } };
+    const lamp = quebrarPoste;
     for (const e of run.enemies) { if (e.stun > 0) e.stun -= dt; }
     for (let i = run.sopros.length - 1; i >= 0; i--) if ((run.sopros[i].t -= dt) <= 0) run.sopros.splice(i, 1);
     if (lv("horn") && (run.hornCd -= dt) <= 0) {
@@ -9240,6 +9241,7 @@ scenes.rpg = (() => {
       for (let i = 0; i < n && run.enemies.length < CAP; i++) spawn(pick(pool));
     }
     if (run.t >= run.waveAt) { run.waveAt += 50; wave(); }
+    quebrarPoste(hero, 6);
     if ((run.lampAt -= dt) <= 0 && run.lamps.length < 7) { run.lampAt = 9; const a = rand(0, 6.283), r = rand(170, 380); run.lamps.push({ x: clamp(hero.x + Math.cos(a) * r, 40, WORLD - 40), y: clamp(hero.y + Math.sin(a) * r, 60, WORLD - 20) }); }
     if (run.t >= run.bossAt) { run.bossAt += 90; spawn(run.mapa.boss); run.banner = { text: `👑 ${run.mapa.dono.toUpperCase()} CHEGOU!`, t: 2.4 }; FX.shake = 14; Sound.sfx("boom"); friendSays(null, pick(["Olha o chefe! Faz cara de quem não me viu.", "É ELE. Alguém fala que eu saí.", "Grande, feio e pontual."])); }
     // padrões do chefe: anel de sombras e investida
@@ -9333,7 +9335,7 @@ scenes.rpg = (() => {
     Art.shadow(g, p.x, p.y, 14);
     if (p.k === 0) { R(-10, -22, 20, 22, "#12081c"); R(-8, -20, 16, 20, "#787090"); R(-6, -24, 12, 4, "#787090"); R(-8, -20, 5, 20, "#9890b0"); R(-1, -17, 2, 10, "#383050"); R(-4, -14, 8, 2, "#383050"); }
     else if (p.k === 1) { R(-3, -42, 6, 42, "#140a1c"); R(-16, -34, 14, 4, "#140a1c"); R(-16, -44, 4, 12, "#140a1c"); R(2, -28, 16, 4, "#140a1c"); R(14, -40, 4, 14, "#140a1c"); R(-2, -52, 3, 12, "#140a1c"); }
-    else if (p.k === 2) { R(-2, -34, 4, 34, "#2c1c28"); const f = Math.sin(t * 8 + p.x) * 1.5; Scenery.glow(g, p.x, p.y - 36, 46 + f * 3, "rgba(255,170,70,.4)"); R(-6, -44, 12, 14, "#140c14"); R(-4, -42, 8, 10, "#ffc860"); R(-2, -40 - f, 4, 6, "#fff4c0"); }
+    else if (p.k === 2) { R(-10, -6, 20, 6, "#14101c"); R(-8, -5, 16, 4, "#585068"); R(-7, -30, 14, 25, "#14101c"); R(-5, -28, 10, 23, "#686078"); R(-5, -28, 3, 23, "#807890"); R(-5, -33, 4, 5, "#686078"); R(2, -31, 3, 3, "#686078"); R(9, -4, 8, 4, "#585068"); }
     else { for (let i = -14; i <= 10; i += 8) { R(i, -18, 3, 18, "#403048"); R(i - 1, -22, 5, 4, "#605070"); } R(-16, -13, 31, 3, "#403048"); }
   }
 
@@ -9370,7 +9372,7 @@ scenes.rpg = (() => {
         else { g.strokeStyle = `rgba(230,220,240,${Math.min(0.55, z.t)})`; g.lineWidth = 1.2; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.beginPath(); g.moveTo(z.x, z.y); g.lineTo(z.x + Math.cos(a) * z.r, z.y + Math.sin(a) * z.r * 0.66); g.stroke(); } for (const f of [0.35, 0.66, 1]) { g.beginPath(); for (let i = 0; i <= 8; i++) { const a = i / 8 * 6.283, x = z.x + Math.cos(a) * z.r * f, y = z.y + Math.sin(a) * z.r * 0.66 * f; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } } }
       for (const q of run.sopros) { const k = 1 - q.t / 0.3; g.strokeStyle = q.evo ? "#ffd860" : "#c8e0ff"; g.globalAlpha = 1 - k; for (let i = 0; i < 3; i++) { g.lineWidth = 5 - i; g.beginPath(); g.arc(hero.x, hero.y - 16, q.r * clamp(k + 0.35 - i * 0.18, 0.05, 1), q.a - q.w, q.a + q.w); g.stroke(); } g.globalAlpha = 1; }
       const things = [];
-      for (const q of run.lamps) if (vis(q)) things.push({ y: q.y, f: () => { Art.shadow(g, q.x, q.y, 9); Scenery.glow(g, q.x, q.y - 30, 34, "rgba(255,180,80,.55)"); g.fillStyle = "#14081c"; g.fillRect(q.x - 3, q.y - 26, 6, 26); g.fillRect(q.x - 12, q.y - 26, 24, 4); g.fillStyle = "#c89c50"; g.fillRect(q.x - 2, q.y - 25, 2, 24); for (const d of [-10, 0, 10]) { g.fillStyle = "#e8e0d0"; g.fillRect(q.x + d - 2, q.y - 34, 4, 8); g.fillStyle = "#ffc040"; g.fillRect(q.x + d - 1.5, q.y - 39 - Math.sin(t * 12 + d) * 1.5, 3, 5); } } });
+      for (const q of run.lamps) if (vis(q)) things.push({ y: q.y, f: () => { Art.shadow(g, q.x, q.y, 9); g.fillStyle = "rgba(255,190,110,.10)"; g.beginPath(); g.ellipse(q.x, q.y, 34, 13, 0, 0, 6.3); g.fill(); const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(q.x + x, q.y + y, w, h); }; R(-7, -5, 14, 5, "#08040c"); R(-2.5, -66, 5, 62, "#08040c"); R(-1, -64, 1.5, 58, "#4c4458"); R(-9, -68, 18, 3, "#08040c"); R(-7, -82, 14, 15, "#08040c"); R(-4.5, -80, 9, 11, Math.sin(t * 9 + q.x) > -0.8 ? "#d8a860" : "#b88848"); R(-1, -80, 2, 11, "#08040c"); R(-9, -85, 18, 4, "#08040c"); R(-2, -90, 4, 5, "#08040c"); } });
       for (const p of run.props) if (vis(p)) things.push({ y: p.y, f: () => prop(g, p, t) });
       for (const e of run.enemies) if (vis(e)) things.push({ y: e.y, f: () => { const big = ehChefe(e.type); if (e.elite) Scenery.glow(g, e.x, e.y - 20, 60, "rgba(255,200,60,.55)"); Art.shadow(g, e.x, e.y, ENEMY[e.type].r); Mobs.monster(g, e.type, t + e.ph, e.x, e.y, big ? 2.1 : e.elite ? 2 : e.type === "brute" ? 1.45 : 1.15, e.x > hero.x, e.type === "ghost" ? 0.85 : 1, clamp(e.flash * 10, 0, 1)); if (e.slow > 0) { g.fillStyle = "#a8e8ff"; for (let i = 0; i < 3; i++) g.fillRect(e.x - 12 + i * 11, e.y - 34 + Math.sin(t * 8 + i) * 3, 4, 4); } if (big || e.elite || e.type === "brute") { const bw = big ? 80 : 40; g.fillStyle = "#12041c"; g.fillRect(e.x - bw / 2, e.y + 6, bw, 6); g.fillStyle = "#ff4868"; g.fillRect(e.x - bw / 2 + 1, e.y + 7, (bw - 2) * clamp(e.hp / e.max, 0, 1), 4); } } });
       for (const f of run.friends) things.push({ y: f.y, f: () => { Art.shadow(g, f.x, f.y, 11); Art.blit(g, f.id, f.attack > 0 ? "attack" : f.moving ? "walk" : "idle", f.attack > 0 ? 0.28 - f.attack : t, f.x, f.y, 0.85, f.dir < 0, { who: f }); } });
