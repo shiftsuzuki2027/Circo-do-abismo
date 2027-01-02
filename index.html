@@ -404,6 +404,44 @@ button.agora{animation:agora .55s infinite alternate;border-color:#ffe080;color:
 .m-abismo{background:conic-gradient(#120018,#7020c0,#120018,#c02080,#120018);--luz:#a040ff;animation:girabrilho 1.8s ease-in-out infinite}
 .m-chama{background:conic-gradient(#ff4000,#ffd000,#ff2000,#ff9000,#ff4000);--luz:#ff7000;animation:girabrilho 1.8s ease-in-out infinite}
 .m-alfa{background:conic-gradient(#ff2040,#ffd040,#40e0ff,#c060ff,#ff2040);--luz:#ff40a0;animation:girabrilho 1.8s ease-in-out infinite}
+#duelo{position:fixed;inset:0;z-index:16;display:flex;flex-direction:column;gap:4px;padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom));background:radial-gradient(90% 60% at 50% 45%,#3a1226,#0c050b);overflow:hidden;user-select:none;-webkit-user-select:none;color:#f4e4c4}
+#duelo canvas{display:block}
+.dcarta{position:relative;width:76px;height:112px;flex:0 0 auto;border:2px solid #8c6c38;border-radius:9px;background:linear-gradient(#2c1422,#120810);display:flex;flex-direction:column;align-items:center;overflow:visible;cursor:pointer}
+.dcarta canvas{width:64px;height:62px;object-fit:contain;margin-top:3px}
+.dcarta b{font:700 9px system-ui;line-height:1.1;max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcarta span{font:8px system-ui;line-height:1.15;text-align:center;color:#e8c888;padding:1px 14px 0;max-height:28px;overflow:hidden}
+#duelo i{font-style:normal}
+#duelo .custo,#duelo .atk,#duelo .hp{position:absolute;min-width:20px;height:20px;border-radius:11px;font:900 13px/20px system-ui;text-align:center;color:#fff;text-shadow:0 1px 2px #000;border:1px solid #0008;z-index:1}
+#duelo .custo{left:-3px;top:-3px;background:#2468c8}#duelo .atk{left:-3px;bottom:-3px;background:#b8801c}#duelo .hp{right:-3px;bottom:-3px;background:#b81c34}
+#duelo .mais{background:#1c8a3c}#duelo .menos_{color:#ffd0d0;background:#7a0a1c}
+.dcarta.pode{border-color:#6cf08c;box-shadow:0 0 8px #6cf08c88}.dcarta.sel{transform:translateY(-8px);border-color:#ffe27a;box-shadow:0 0 12px #ffe27a}.dcarta.fora{opacity:.35;transform:rotate(4deg)}
+.dheroi{position:relative;display:flex;align-items:center;gap:10px;padding:3px 8px;border:1px solid #6c5030;border-radius:12px;background:#0006;min-height:54px;margin-right:38px}
+.dheroi canvas{width:44px;height:48px;object-fit:contain}#duelo .dheroi .hp{left:36px;bottom:2px;right:auto;min-width:28px}.dheroi span{font:700 11px system-ui;margin-left:12px}
+.dheroi.alvo,.dbicho.alvo{border-color:#ff4060!important;box-shadow:0 0 12px #ff4060;cursor:crosshair}
+.dcampo{flex:1;min-height:70px;display:flex;justify-content:center;align-items:center;gap:4px;border-radius:12px;background:#ffffff08}
+.dbicho{position:relative;flex:1 1 0;max-width:62px;height:72px;border:2px solid #6c5030;border-radius:28px 28px 12px 12px;background:linear-gradient(#34182a,#140a12);display:flex;justify-content:center;align-items:center;cursor:pointer}
+.dbicho canvas{width:100%;height:58px;object-fit:contain}.dbicho span{position:absolute;top:-9px;font-size:10px;white-space:nowrap}
+.dbicho.prov{border:4px solid #b8b8c8;border-radius:8px 8px 30px 30px}.dbicho.pronto{border-color:#6cf08c;box-shadow:0 0 9px #6cf08c}.dbicho.sel{border-color:#ffe27a;box-shadow:0 0 14px #ffe27a;transform:scale(1.08)}.dbicho.dorme canvas{filter:brightness(.65)}
+.dbicho.entrou{animation:dentra .35s ease-out}.dbicho.sobe{animation:dsobe .35s ease-in-out}.dbicho.desce{animation:ddesce .35s ease-in-out}
+@keyframes dentra{from{transform:scale(1.7);opacity:0}}@keyframes dsobe{50%{transform:translateY(-26px) scale(1.12)}}@keyframes ddesce{50%{transform:translateY(26px) scale(1.12)}}
+.dmeio{display:flex;align-items:center;gap:6px}.dmeio .dinfo{flex:1}#duelo .dinfo{font:600 11.5px/1.3 system-ui;text-align:center;margin:0;min-height:30px;display:flex;align-items:center;justify-content:center}
+#duelo .passar{flex:0 0 auto;font-size:13px;padding:8px 10px}
+.dacoes{display:flex;gap:6px;align-items:center}.dacoes .btn{flex:0 0 auto;padding:6px 10px;min-height:34px;font-size:13px}.dmana{flex:1;display:flex;gap:3px;justify-content:center}.dmana i{width:12px;height:16px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:#203050}.dmana i.on{background:#58b0ff;box-shadow:0 0 6px #58b0ff}
+.dmao{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:10px 4px 4px;min-height:128px;flex:0 0 auto}.dmao>:first-child{margin-left:auto}.dmao>:last-child{margin-right:auto}
+#duelo .dsair{position:absolute;top:max(14px,env(safe-area-inset-top));right:6px;width:32px;height:36px;min-height:0;padding:0;flex:0 0 auto}
+.dvoa{position:fixed;z-index:3;pointer-events:none;transform:translate(-50%,-50%);font:900 26px system-ui;text-shadow:0 2px 3px #000,0 0 6px #000;animation:dvoa .9s ease-out forwards}.dvoa.dano{color:#ff5060}.dvoa.cura{color:#7cff90}
+@keyframes dvoa{to{transform:translate(-50%,-130%);opacity:0}}
+.dfaixa{position:fixed;left:0;right:0;top:46%;z-index:4;pointer-events:none;text-align:center;font:400 24px "IM Fell English SC",Georgia,serif;color:#ffd978;background:#0c050bd8;padding:8px;border-block:1px solid #c89c50;animation:dfaixa 1.3s forwards}
+@keyframes dfaixa{0%{opacity:0}15%,80%{opacity:1}100%{opacity:0}}
+.dsobre{position:absolute;inset:0;z-index:5;background:#080308ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}.dsobre h2{font:400 26px "IM Fell English SC",Georgia,serif;color:#ffd978}.dsobre .btn{flex:0 0 auto;min-width:200px}
+.dtroca{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.dtroca .dcarta{width:80px}
+.dtopo{display:flex;gap:6px;align-items:center}.dtopo b{flex:1;font-size:15px}.dtopo .btn{flex:0 0 auto;font-size:12px;padding:6px 8px;min-height:34px}
+.dfiltros{display:flex;gap:4px;overflow-x:auto;flex:0 0 auto}.dfiltros .btn{flex:1 0 auto;font-size:12px;padding:5px 8px;min-height:30px}
+.dgrade{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px 4px;padding:6px 2px;align-content:start;-webkit-overflow-scrolling:touch}
+.dvaga{position:relative;display:flex;flex-direction:column;align-items:center;opacity:.75}.dvaga.tem{opacity:1}.dvaga.tem .dcarta{border-color:#ffe27a}.dvaga small{font:700 11px system-ui;margin-top:4px}
+#duelo .menos{position:absolute;right:-2px;top:-6px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;z-index:2;flex:0 0 auto;font-size:18px}
+.dcodigo{width:100%;margin:10px 0 6px;padding:10px;font:900 26px monospace;letter-spacing:.3em;text-align:center;text-transform:uppercase;background:#0c050b;color:#ffe27a;border:2px solid #c89c50;border-radius:10px}
+#modal p.dchave{font:900 40px monospace;letter-spacing:.2em;color:#ffe27a;user-select:all;-webkit-user-select:all}
 </style>
 </head>
 <body>
@@ -5916,11 +5954,11 @@ function resize() {
   canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
   if (scene && scene.resize) scene.resize();
 }
-const GAMES = ["hell", "atr", "camp", "battle", "rpg", "inv", "march", "poker", "bj"];
+const GAMES = ["duelo", "hell", "atr", "camp", "battle", "rpg", "inv", "march", "poker", "bj"];
 function go(name) {
   if (name === sceneName) return;
   if (Guia.falta(name) > 0) return void UI.toast(`🔒 Vença mais ${Guia.falta(name)} fase(s) ou onda(s) para abrir`);
-  if (["camp", "battle", "rpg", "inv", "march", "poker", "bj"].includes(name) && state.energy <= 0) return void cansado();
+  if (["duelo", "camp", "battle", "rpg", "inv", "march", "poker", "bj"].includes(name) && state.energy <= 0) return void cansado();
   Talk.close();
   if (sceneName && $("splash").classList.contains("gone")) { wipe = 0.5; Sound.sfx("cortina"); }
   $("app").classList.add("entering"); clearTimeout(go.t); go.t = setTimeout(() => $("app").classList.remove("entering"), 600);
@@ -8526,9 +8564,10 @@ scenes.book = (() => {
 const curtain = (g, w, h, t) => { Scenery.tent(g, w, h, t, 0); g.fillStyle = "rgba(10,2,24,.5)"; g.fillRect(0, 0, w, h); };
 
 scenes.games = (() => {
-  const LIST = [["battle", "⚔️", "Batalha", "Ondas de monstros"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["hell", "🔥", "Inferno de Lona", "Visite o submundo dos seus palhaços"], ["atr", "🎪", "Passeio no Circo", "Relaxe com o seu bando"], ["camp", "🎪", "A Caravana do Abismo", "Campanha: 10 capítulos e 10 chefes"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
+  const LIST = [["duelo", "🃏", "Duelo do Abismo", "Cartas de criaturas, online ou solo"], ["battle", "⚔️", "Batalha", "Ondas de monstros"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["hell", "🔥", "Inferno de Lona", "Visite o submundo dos seus palhaços"], ["atr", "🎪", "Passeio no Circo", "Relaxe com o seu bando"], ["camp", "🎪", "A Caravana do Abismo", "Campanha: 10 capítulos e 10 chefes"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
   /* cada mesa de jogo com sua cor, o seu recorde e o selo de quem roda a noite toda */
   const EXTRA = {
+    duelo: ["#8c1c50", () => state.duelo?.v ? `${state.duelo.v} vitórias` : "NOVO"],
     hell: ["#b8341c", () => state.inferno.visto ? `📜 ${state.inferno.pag.length}/15` : "NOVO"],
     atr: ["#6c3cb0", () => "1ª pessoa"],
     camp: ["#b8902c", () => { const n = Object.keys(state.camp?.feito || {}).length; return n ? `História ${Math.round(n / 60 * 100)}%` : "NOVO"; }],
@@ -11704,6 +11743,473 @@ scenes.bj = (() => {
   };
 })();
 
+/* ===== DUELO DO ABISMO: cartas e regras. Sem tela aqui: com a mesma semente e as mesmas jogadas, dois celulares chegam ao mesmo resultado ===== */
+const Duelo = (() => {
+  /* [arte, custo, ataque, vida, marcas, efeito do grito, efeito do último suspiro]  marcas: i = Iniciativa, p = Provocar */
+  const T = [
+    // custo 1
+    [1, 1, 1, 3, ""], [4, 1, 2, 2, ""], [6, 1, 1, 2, "", null, ["dano", 1]], [9, 1, 0, 4, "p"], [12, 1, 1, 2, "", ["cura", 2]], [15, 1, 1, 1, "i"], ["rato", 1, 2, 1, "", null, ["compra", 1]], ["sapo", 1, 1, 2, "", ["dano", 1]], ["v_espelho", 1, 1, 1, "p", null, ["tiro", 1]],
+    // custo 2
+    [2, 2, 2, 3, "", ["cura", 2]], [3, 2, 3, 2, ""], [5, 2, 2, 2, "", ["tiro", 1]], [7, 2, 2, 3, "p"], [8, 2, 2, 2, "", ["compra", 1]], [10, 2, 3, 1, "i"], [13, 2, 1, 5, "p"], [14, 2, 2, 2, "", null, ["cura", 3]], ["cao", 2, 2, 3, "p"], ["gato", 2, 3, 2, ""], ["coelho", 2, 2, 1, "", null, ["bicho", 1]], ["macaco", 2, 2, 2, "", ["buff", 1]],
+    // custo 3
+    [11, 3, 2, 4, "", ["buff", 1]], [16, 3, 3, 4, ""], [17, 3, 3, 2, "", null, ["bicho", 2]], [18, 3, 3, 3, "", ["tiro", 2]], [19, 3, 4, 2, "i"], [22, 3, 2, 3, "", ["compra", 1]], [23, 3, 2, 6, "p"], ["porco", 3, 3, 3, "", ["cura", 3]], ["corvo", 3, 3, 2, "", null, ["compra", 1]], ["morcego", 3, 3, 2, "i"], ["aranha", 3, 2, 4, "p", null, ["tiro", 1]], ["cobra", 3, 4, 3, ""],
+    // custo 4
+    [20, 4, 3, 5, "", ["cura", 4]], [21, 4, 4, 3, "", ["tiro", 3]], [24, 4, 4, 4, "", ["dano", 2]], [25, 4, 3, 5, "", ["compra", 1]], [26, 4, 5, 3, "i"], [28, 4, 3, 5, "p", null, ["compra", 2]], ["bode", 4, 4, 5, ""], [30, 4, 4, 4, "", null, ["tiro", 3]], ["v_farol", 4, 2, 7, "p"],
+    // custo 5
+    [27, 5, 5, 6, "", ["buff", 2]], [29, 5, 4, 7, "p"], [31, 5, 4, 5, "", ["dano", 3]], [32, 5, 3, 9, "p"], ["m_coronel", 5, 6, 5, ""], ["m_tenente", 5, 5, 4, "i"], ["v_palacio", 5, 4, 5, "", ["compra", 2]], ["o_rubi", 5, 4, 4, "", ["varre", 1]],
+    // custo 6
+    [34, 6, 6, 6, "i"], [35, 6, 5, 8, "p", ["cura", 5]], ["m_soldado", 6, 6, 8, "p"], ["o_ouro", 6, 7, 7, ""], ["o_brejo", 6, 5, 6, "", ["bicho", 3]], ["v_catedral", 6, 5, 7, "", ["buff", 3]],
+    // custo 7 e 8
+    [36, 7, 6, 7, "", ["varre", 2]], [33, 7, 8, 6, "", null, ["varre", 3]], ["m_marechal", 7, 7, 7, "", ["dano", 4]], [37, 8, 8, 8, "i", ["varre", 2]]
+  ];
+  const CARTAS = T.map(([arte, custo, atk, vida, marcas, grito, suspiro], i) => ({ i, arte, custo, atk, vida, ini: marcas.includes("i"), prov: marcas.includes("p"), grito: grito || null, suspiro: suspiro || null }));
+  const DIABRETE = { i: 99, arte: "diabrete", custo: 1, atk: 1, vida: 1, ini: false, prov: false, grito: null, suspiro: null, ficha: true };
+  const carta = i => i === 99 ? DIABRETE : CARTAS[i];
+  const frase = ([op, n]) => ({ dano: `${n} de dano no herói inimigo`, cura: `cura ${n} do seu herói`, compra: `compre ${n} carta${n > 1 ? "s" : ""}`, tiro: `${n} de dano em um inimigo ao acaso`, varre: `${n} de dano em todos os inimigos`, buff: `+${n}/+${n} em um aliado ao acaso`, bicho: `invoca ${n} Diabrete${n > 1 ? "s" : ""} 1/1` })[op];
+  const texto = c => [c.prov && "Provocar", c.ini && "Iniciativa", c.grito && `Grito de Guerra: ${frase(c.grito)}`, c.suspiro && `Último Suspiro: ${frase(c.suspiro)}`].filter(Boolean).join(". ");
+
+  const rng = semente => { let s = (semente >>> 0) % 2147483646 + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; };
+  const embaralhar = (l, r) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  const VIDA = 30, MESA = 7, MAO = 10;
+
+  function comprar(G, p, n = 1) {
+    const J = G.j[p];
+    while (n-- > 0) {
+      if (!J.baralho.length) { J.fadiga++; dano(G, p, "heroi", J.fadiga); G.ev.push({ t: "fadiga", p, n: J.fadiga }); continue; }
+      const c = J.baralho.pop();
+      if (J.mao.length >= MAO) G.ev.push({ t: "queimou", p, c }); else J.mao.push(c);
+    }
+  }
+  function novo(semente, baralhos) {
+    const r = rng(semente), comeca = r() < 0.5 ? 0 : 1;
+    const j = baralhos.map((b, p) => ({ vida: VIDA, mana: 0, max: 0, fadiga: 0, mesa: [], mao: [], baralho: embaralhar([...b], rng(semente + 7919 * (p + 1))), sorte: rng(semente + 104729 * (p + 1)), trocou: false, poder: false, moeda: false }));
+    const G = { j, vez: comeca, comeca, turno: 0, r, uid: 1, fim: null, ev: [] };
+    for (let p = 0; p < 2; p++) comprar(G, p, p === comeca ? 3 : 4);
+    j[1 - comeca].moeda = true;
+    return G;
+  }
+  const criatura = (G, c) => ({ uid: G.uid++, c, atk: carta(c).atk, vida: carta(c).vida, cheia: carta(c).vida, dormindo: !carta(c).ini, atacou: false });
+  const achar = (G, p, uid) => G.j[p].mesa.find(m => m.uid === uid);
+  function dano(G, p, alvo, n) { // alvo = "heroi" ou uid da criatura do jogador p
+    if (alvo === "heroi") G.j[p].vida -= n; else { const m = achar(G, p, alvo); if (!m) return; m.vida -= n; }
+    G.ev.push({ t: "dano", p, alvo, n });
+  }
+  function efeito(G, p, [op, n]) {
+    const J = G.j[p], e = 1 - p, inimigos = G.j[e].mesa.filter(m => m.vida > 0), sorteio = l => l[Math.floor(G.r() * l.length)];
+    if (op === "dano") dano(G, e, "heroi", n);
+    else if (op === "cura") { const v = Math.min(VIDA - J.vida, n); if (v > 0) { J.vida += v; G.ev.push({ t: "cura", p, n: v }); } }
+    else if (op === "compra") comprar(G, p, n);
+    else if (op === "tiro") dano(G, e, inimigos.length ? sorteio(inimigos).uid : "heroi", n);
+    else if (op === "varre") inimigos.forEach(m => dano(G, e, m.uid, n));
+    else if (op === "buff") { const a = J.mesa.filter(m => m.vida > 0 && m.uid !== G.entrou); if (a.length) { const m = sorteio(a); m.atk += n; m.vida += n; m.cheia += n; G.ev.push({ t: "buff", p, alvo: m.uid, n }); } }
+    else if (op === "bicho") for (let i = 0; i < n && J.mesa.length < MESA; i++) J.mesa.push(criatura(G, 99));
+  }
+  /* tira os mortos e dispara os últimos suspiros, até assentar */
+  function limpar(G) {
+    for (let volta = 0; volta < 30; volta++) {
+      const mortos = [];
+      for (let p = 0; p < 2; p++) for (const m of G.j[p].mesa.filter(m => m.vida <= 0)) { G.j[p].mesa.splice(G.j[p].mesa.indexOf(m), 1); mortos.push([p, m]); G.ev.push({ t: "morreu", p, alvo: m.uid }); }
+      if (!mortos.length) break;
+      for (const [p, m] of mortos) if (carta(m.c).suspiro) efeito(G, p, carta(m.c).suspiro);
+    }
+    const [a, b] = G.j.map(J => J.vida <= 0);
+    if (!G.fim && (a || b)) G.fim = { vencedor: a && b ? -1 : a ? 1 : 0 };
+  }
+  function comecarTurno(G) {
+    const J = G.j[G.vez]; G.turno++;
+    J.max = Math.min(10, J.max + 1); J.mana = J.max; J.poder = false;
+    J.mesa.forEach(m => { m.dormindo = false; m.atacou = false; });
+    comprar(G, G.vez, 1);
+  }
+  const podeAtacar = m => !m.dormindo && !m.atacou && m.atk > 0;
+  const alvos = (G, p) => { const m = G.j[1 - p].mesa, prov = m.filter(x => carta(x.c).prov); return prov.length ? prov.map(x => x.uid) : [...m.map(x => x.uid), "heroi"]; };
+
+  /* a jogada do jogador p; devolve false se não for permitida */
+  function jogar(G, p, a) {
+    G.ev = [];
+    if (G.fim || !a || (p !== 0 && p !== 1)) return false;
+    const J = G.j[p];
+    if (a.t === "desistir") { G.fim = { vencedor: 1 - p, desistiu: true }; return true; }
+    if (a.t === "troca") {
+      if (J.trocou || !Array.isArray(a.idx)) return false;
+      const idx = [...new Set(a.idx)].filter(i => Number.isInteger(i) && i >= 0 && i < J.mao.length);
+      const fora = idx.map(i => J.mao[i]);
+      for (const i of idx) J.mao[i] = J.baralho.pop();
+      J.baralho.push(...fora); embaralhar(J.baralho, J.sorte); J.trocou = true;
+      if (G.j.every(x => x.trocou)) comecarTurno(G);
+      return true;
+    }
+    if (!G.turno || p !== G.vez) return false;
+    if (a.t === "carta") {
+      const i = J.mao[a.h]; if (i === undefined) return false;
+      const c = carta(i); if (c.custo > J.mana || J.mesa.length >= MESA) return false;
+      J.mana -= c.custo; J.mao.splice(a.h, 1); const m = criatura(G, i); J.mesa.push(m); G.entrou = m.uid;
+      G.ev.push({ t: "entrou", p, alvo: m.uid, c: i });
+      if (c.grito) efeito(G, p, c.grito);
+    } else if (a.t === "atacar") {
+      const m = achar(G, p, a.de); if (!m || !podeAtacar(m) || !alvos(G, p).includes(a.em)) return false;
+      m.atacou = true; G.ev.push({ t: "ataque", p, de: m.uid, em: a.em });
+      if (a.em === "heroi") dano(G, 1 - p, "heroi", m.atk);
+      else { const d = achar(G, 1 - p, a.em); dano(G, 1 - p, d.uid, m.atk); if (d.atk > 0) dano(G, p, m.uid, d.atk); }
+    } else if (a.t === "poder") { // Torta na Cara: 2 de mana, 1 de dano em qualquer inimigo
+      if (J.poder || J.mana < 2 || (a.em !== "heroi" && !achar(G, 1 - p, a.em))) return false;
+      J.mana -= 2; J.poder = true; G.ev.push({ t: "torta", p, em: a.em }); dano(G, 1 - p, a.em, 1);
+    } else if (a.t === "moeda") {
+      if (!J.moeda) return false; J.moeda = false; J.mana = Math.min(10, J.mana + 1); G.ev.push({ t: "moeda", p });
+    } else if (a.t === "passar") {
+      G.vez = 1 - p; comecarTurno(G);
+    } else return false;
+    limpar(G);
+    return true;
+  }
+  const resumo = G => G.j.map(J => [J.vida, J.mana, J.mao.length, J.baralho.length, J.mesa.map(m => `${m.c}.${m.atk}.${m.vida}`).join(",")].join("/")).join("|") + "|" + G.vez;
+
+  /* ---- o computador: uma jogada de cada vez ---- */
+  function pensar(G, p) {
+    const J = G.j[p], E = G.j[1 - p];
+    if (!J.trocou) return { t: "troca", idx: J.mao.map((c, i) => carta(c).custo > 3 ? i : -1).filter(i => i >= 0) };
+    const vale = m => m.atk + m.vida + (carta(m.c).prov ? 1 : 0) + (carta(m.c).suspiro ? 1 : 0);
+    const livres = J.mesa.filter(podeAtacar), pode = alvos(G, p);
+    if (pode.includes("heroi") && livres.reduce((s, m) => s + m.atk, 0) >= E.vida && livres.length) return { t: "atacar", de: livres[0].uid, em: "heroi" };
+    if (E.vida === 1 && !J.poder && J.mana >= 2) return { t: "poder", em: "heroi" };
+    if (J.mesa.length < MESA) {
+      const cabe = J.mao.map((c, h) => ({ h, c: carta(c) })).filter(x => x.c.custo <= J.mana).sort((a, b) => b.c.custo - a.c.custo);
+      if (cabe.length) return { t: "carta", h: cabe[0].h };
+      if (J.moeda && J.mao.some(c => carta(c).custo === J.mana + 1)) return { t: "moeda" };
+    }
+    const ameaca = E.mesa.reduce((s, m) => s + m.atk, 0) >= J.vida - 8;
+    for (const m of livres.sort((a, b) => a.atk - b.atk)) {
+      let melhor = null, nota = 0;
+      for (const id of pode) {
+        if (id === "heroi") continue;
+        const d = achar(G, 1 - p, id), mata = m.atk >= d.vida, vive = m.vida > d.atk;
+        const n = mata && vive ? 10 + vale(d) : mata ? (vale(d) - vale(m)) + (ameaca ? 6 : 1) : ameaca && vive ? 1 : 0;
+        if (n > nota) { nota = n; melhor = id; }
+      }
+      if (melhor !== null) return { t: "atacar", de: m.uid, em: melhor };
+      if (pode.includes("heroi")) return { t: "atacar", de: m.uid, em: "heroi" };
+      return { t: "atacar", de: m.uid, em: pode[0] };
+    }
+    if (!J.poder && J.mana >= 2) { const fraco = E.mesa.find(m => m.vida === 1); return { t: "poder", em: fraco ? fraco.uid : "heroi" }; }
+    return { t: "passar" };
+  }
+
+  /* baralho: 30 cartas, no máximo 2 de cada (1 das lendárias) */
+  const limite = i => { const a = CARTAS[i].arte; return a === 37 || (a >= 33 && a <= 36) || a === "m_marechal" ? 1 : 2; };
+  function valido(b) { if (!Array.isArray(b) || b.length !== 30) return false; const n = {}; return b.every(i => Number.isInteger(i) && CARTAS[i] && (n[i] = (n[i] || 0) + 1) <= limite(i)); }
+  function completar(base = [], r = Math.random) {
+    const b = [...base].slice(0, 30), n = {}; b.forEach(i => n[i] = (n[i] || 0) + 1);
+    const curva = { 1: 3, 2: 7, 3: 7, 4: 5, 5: 4, 6: 2, 7: 1, 8: 1 }, tem = {}; b.forEach(i => tem[CARTAS[i].custo] = (tem[CARTAS[i].custo] || 0) + 1);
+    const bolo = embaralhar(CARTAS.map(c => c.i), r);
+    for (const justo of [true, false]) for (const i of bolo) { const c = CARTAS[i].custo; while (b.length < 30 && (n[i] || 0) < limite(i) && (!justo || (tem[c] || 0) < curva[c])) { b.push(i); n[i] = (n[i] || 0) + 1; tem[c] = (tem[c] || 0) + 1; } }
+    return b;
+  }
+  return { CARTAS, carta, texto, novo, jogar, pensar, alvos, podeAtacar, resumo, limite, valido, completar, VIDA, MESA };
+})();
+
+/* ===== REDE DO DUELO: um carteiro público (MQTT por WebSocket) leva as jogadas de um celular ao outro, com um código de sala ===== */
+const Rede = (() => {
+  const CARTEIROS = { E: "wss://broker.emqx.io:8084/mqtt", H: "wss://broker.hivemq.com:8884/mqtt", M: "wss://test.mosquitto.org:8081/mqtt" };
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const txt = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  function pacote(tipo, corpo) { let n = corpo.length; const tam = []; do { let d = n % 128; n = Math.floor(n / 128); tam.push(n ? d | 128 : d); } while (n); return new Uint8Array([tipo, ...tam, ...corpo]); }
+  /* o mínimo do MQTT: conectar, assinar, publicar e não dormir */
+  function mqtt(url, topico, aoAbrir, aoReceber, aoCair) {
+    let ws, morto = false, ping = 0, resto = new Uint8Array(0);
+    try { ws = new WebSocket(url, "mqtt"); } catch (e) { setTimeout(aoCair, 0); return { enviar() {}, fechar() {} }; }
+    ws.binaryType = "arraybuffer";
+    const prazo = setTimeout(() => ws.close(), 7000);
+    ws.onopen = () => ws.send(pacote(0x10, [...txt("MQTT"), 4, 2, 0, 30, ...txt("circo" + Math.random().toString(36).slice(2, 10))]));
+    ws.onmessage = e => {
+      const novo = new Uint8Array(e.data), tudo = new Uint8Array(resto.length + novo.length); tudo.set(resto); tudo.set(novo, resto.length); resto = tudo;
+      for (;;) {
+        let n = 0, mult = 1, i = 1; for (;;) { if (i >= resto.length) return; const d = resto[i++]; n += (d & 127) * mult; mult *= 128; if (!(d & 128)) break; if (i > 4) { ws.close(); return; } }
+        if (resto.length < i + n) return;
+        const tipo = resto[0] >> 4, corpo = resto.slice(i, i + n); resto = resto.slice(i + n);
+        if (tipo === 2) { if (corpo[1]) { ws.close(); return; } ws.send(pacote(0x82, [0, 1, ...txt(topico), 0])); }
+        else if (tipo === 9) { clearTimeout(prazo); ping = setInterval(() => ws.readyState === 1 && ws.send(new Uint8Array([0xc0, 0])), 12000); aoAbrir(); }
+        else if (tipo === 3) { const t = (corpo[0] << 8) + corpo[1]; try { aoReceber(JSON.parse(dec.decode(corpo.slice(2 + t)))); } catch (_) {} }
+      }
+    };
+    ws.onclose = () => { clearTimeout(prazo); clearInterval(ping); if (!morto) aoCair(); };
+    return {
+      enviar(para, msg) { if (ws.readyState === 1) ws.send(pacote(0x30, [...txt(para), ...enc.encode(JSON.stringify(msg))])); },
+      fechar() { morto = true; clearTimeout(prazo); clearInterval(ping); try { ws.close(); } catch (_) {} }
+    };
+  }
+  /* sala: mensagens numeradas, reenviadas até o outro lado confirmar; reconecta sozinha se o celular dormir */
+  function sala(codigo, anfitriao, { aoAbrir, aoMensagem, aoEstado }) {
+    const url = CARTEIROS[codigo[0]], raiz = `circoabismo/duelo/v1/${codigo}/`, meu = raiz + (anfitriao ? "h" : "g"), dele = raiz + (anfitriao ? "g" : "h");
+    let con = null, fechada = false, abriu = false, n = 0, esperado = 1, visto = Date.now(), tentativas = 0, online = true;
+    const fila = [], guardado = new Map();
+    const ligar = () => {
+      con = mqtt(url, meu, () => { tentativas = 0; if (!abriu) { abriu = true; aoAbrir(); } fila.forEach(m => con.enviar(dele, m)); },
+        m => {
+          visto = Date.now(); if (!online) { online = true; aoEstado("voltou"); }
+          if (m.ack !== undefined) { while (fila.length && fila[0].n <= m.ack) fila.shift(); return; }
+          if (m.vivo) return;
+          if (!(m.n >= 1)) return;
+          if (m.n >= esperado) guardado.set(m.n, m.d);
+          while (guardado.has(esperado)) { const d = guardado.get(esperado); guardado.delete(esperado); esperado++; aoMensagem(d); if (fechada) return; }
+          con.enviar(dele, { ack: esperado - 1 });
+        },
+        () => { if (fechada) return; if (!abriu && ++tentativas >= 2) { aoEstado("falhou"); return; } setTimeout(() => !fechada && ligar(), 1500); });
+    };
+    ligar();
+    const pulso = setInterval(() => { if (!abriu) return; con.enviar(dele, { vivo: 1 }); fila.forEach(m => con.enviar(dele, m)); if (online && Date.now() - visto > 20000 && esperado > 1) { online = false; aoEstado("sumiu"); } }, 3000);
+    return {
+      enviar(d) { const m = { n: ++n, d }; fila.push(m); con.enviar(dele, m); },
+      fechar() { fechada = true; clearInterval(pulso); const c = con; setTimeout(() => c.fechar(), 400); }
+    };
+  }
+  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const codigo = carteiro => carteiro + Array.from({ length: 4 }, () => letras[Math.floor(Math.random() * letras.length)]).join("");
+  return { sala, codigo, CARTEIROS };
+})();
+
+/* ===== DUELO DO ABISMO: telas (menu, baralho, mesa) ===== */
+scenes.duelo = (() => {
+  const V = 1;
+  let tela = null, M = null, menuSala = null, timers = [];
+  const depois = (f, ms) => timers.push(setTimeout(f, ms)), parar = () => { timers.forEach(clearTimeout); timers = []; };
+  const dados = () => { const d = state.duelo = state.duelo && typeof state.duelo === "object" ? state.duelo : {}; if (!Array.isArray(d.baralho)) d.baralho = Duelo.completar([], () => 0.37); d.baralho = d.baralho.filter(i => Duelo.CARTAS[i]); d.v = d.v | 0; d.d = d.d | 0; return d; };
+  const nomeDe = c => c.arte === "diabrete" ? "Diabrete" : typeof c.arte === "number" ? short(c.arte) : Pets.BY[c.arte].name;
+  const artes = new Map();
+  function arte(c) {
+    let f = artes.get(c.arte);
+    if (!f) {
+      if (typeof c.arte === "number") f = Art.portrait(c.arte, 88, 100, {});
+      else if (c.arte === "diabrete") { f = document.createElement("canvas"); f.width = f.height = 100; const g = f.getContext("2d"); g.font = "74px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("👹", 50, 54); }
+      else f = Pets.preview(c.arte, 112);
+      artes.set(c.arte, f);
+    }
+    const n = document.createElement("canvas"); n.width = f.width; n.height = f.height; n.getContext("2d").drawImage(f, 0, 0); return n;
+  }
+  function face(c, extra = "") { // uma carta completa
+    const d = el("div", "dcarta " + extra); d.dataset.custo = c.custo;
+    d.append(arte(c), el("i", "custo", c.custo), el("b", "", nomeDe(c)), el("span", "", [c.prov && "🛡️ Provocar", c.ini && "⚡ Iniciativa", c.grito && "📣 Grito", c.suspiro && "💀 Suspiro"].filter(Boolean).join(" · ")), el("i", "atk", c.atk), el("i", "hp", c.vida));
+    return d;
+  }
+  const fechar = () => { tela?.remove(); tela = null; };
+  const abrir = cls => { fechar(); tela = el("div"); tela.id = "duelo"; tela.className = cls; $("app").append(tela); return tela; };
+  const botao = (t, f, cls = "") => UI.button(t, f, cls);
+
+  /* ---- menu ---- */
+  function menu() {
+    const d = dados(), ok = Duelo.valido(d.baralho);
+    const precisa = f => () => { if (!Duelo.valido(dados().baralho)) { UI.toast("Seu baralho precisa de 30 cartas. Abra 🃏 Meu baralho."); return; } if (!cansado()) f(); };
+    UI.panel(el("p", "hint", `Baralho: ${d.baralho.length}/30 ${ok ? "✔" : "(incompleto)"} · Vitórias ${d.v} · Derrotas ${d.d}`),
+      botao("🤖 Jogar contra o computador", precisa(() => comecar({ modo: "ia" })), "big red wide"),
+      botao("🌐 Jogar online com um amigo", precisa(online), "big purple wide"),
+      UI.row(botao("🃏 Meu baralho", construtor, "big"), botao("📜 Regras", regras, "big")),
+      UI.row(botao("↩ Jogos", () => go("games"), "wide")));
+  }
+  function regras() {
+    UI.modal(el("h2", "", "📜 Como se joga"), ...[
+      "Cada um tem 30 de vida e um baralho de 30 cartas. Quem zerar a vida do outro vence.",
+      "A cada turno você ganha 1 de mana a mais (até 10) e compra 1 carta.",
+      "Toque numa carta da mão para vê-la e toque de novo para jogar.",
+      "Para atacar, toque na sua criatura (borda verde) e depois no alvo.",
+      "🛡️ Provocar: o inimigo é obrigado a atacar esta primeiro.",
+      "⚡ Iniciativa: ataca no mesmo turno em que entra.",
+      "📣 Grito de Guerra: acontece quando a carta entra. 💀 Último Suspiro: quando ela morre.",
+      "🥧 Torta na Cara: uma vez por turno, 2 de mana, 1 de dano em qualquer inimigo.",
+      "🪙 Quem joga em segundo ganha uma moeda: +1 de mana uma vez."
+    ].map(t => el("p", "", t)), botao("Entendi", () => UI.close(), "big gold wide"));
+  }
+
+  /* ---- montar o baralho ---- */
+  function construtor() {
+    const d = dados(); let filtro = 0;
+    const t = abrir("construtor"), topo = el("div", "dtopo"), filtros = el("div", "dfiltros"), grade = el("div", "dgrade"), info = el("p", "dinfo", "Toque na carta para colocar. Toque em − para tirar.");
+    t.append(topo, filtros, info, grade);
+    function desenhar() {
+      const n = {}; d.baralho.forEach(i => n[i] = (n[i] || 0) + 1);
+      topo.replaceChildren(el("b", "", `Baralho ${d.baralho.length}/30`), botao("🎲 Completar", () => { d.baralho = Duelo.completar(d.baralho); save(); desenhar(); }, "gold"), botao("🗑️ Limpar", () => { d.baralho = []; save(); desenhar(); }), botao("✔ Pronto", () => { save(); fechar(); menu(); }, "big red"));
+      filtros.replaceChildren(...["Todas", "1", "2", "3", "4", "5", "6+", "No baralho"].map((r, k) => botao(r, () => { filtro = k; desenhar(); grade.scrollTop = 0; }, k === filtro ? "gold" : "")));
+      const y = grade.scrollTop;
+      grade.replaceChildren(...Duelo.CARTAS.filter(c => filtro === 0 || (filtro === 7 ? n[c.i] : filtro === 6 ? c.custo >= 6 : c.custo === filtro)).sort((a, b) => a.custo - b.custo).map(c => {
+        const q = n[c.i] || 0, caixa = el("div", "dvaga" + (q ? " tem" : "")), f = face(c);
+        f.onclick = () => { info.textContent = `${nomeDe(c)}: ${c.atk} de ataque, ${c.vida} de vida. ${Duelo.texto(c) || "Sem habilidade."}`; if ((n[c.i] || 0) >= Duelo.limite(c.i)) { UI.toast(`Máximo de ${Duelo.limite(c.i)} desta carta`); return; } if (d.baralho.length >= 30) { UI.toast("O baralho já tem 30 cartas"); return; } d.baralho.push(c.i); Sound.sfx("pop"); save(); desenhar(); };
+        caixa.append(f, el("small", "", `${q}/${Duelo.limite(c.i)}`));
+        if (q) caixa.append(botao("−", () => { d.baralho.splice(d.baralho.indexOf(c.i), 1); save(); desenhar(); }, "menos"));
+        return caixa;
+      }));
+      grade.scrollTop = y;
+    }
+    desenhar();
+  }
+
+  /* ---- online ---- */
+  const largarSala = () => { menuSala?.fechar(); menuSala = null; };
+  function online() {
+    const campo = el("input", "dcodigo"); campo.maxLength = 5; campo.placeholder = "CÓDIGO"; campo.autocapitalize = "characters"; campo.autocomplete = "off";
+    UI.modal(el("h2", "", "🌐 Duelo online"), el("p", "", "Um cria a sala e manda o código. O outro digita e entra."),
+      botao("➕ Criar sala", () => criar("E"), "big red wide"), campo, botao("➡️ Entrar na sala", () => entrar(campo.value.trim().toUpperCase()), "big purple wide"), botao("Voltar", () => UI.close(), "wide"));
+  }
+  const semRede = () => { largarSala(); UI.modal(el("h2", "", "😕 Sem conexão"), el("p", "", "Não deu para ligar no servidor do duelo. Confira a internet. O modo online só funciona pelo link do jogo no navegador."), botao("OK", () => UI.close(), "big wide")); };
+  const meuHeroi = () => squad()[0] || 1;
+  function espera(titulo, codigo, dica) {
+    UI.modal(el("h2", "", titulo), el("p", "dchave", codigo), el("p", "", dica),
+      ...(navigator.share && codigo.length === 5 ? [botao("📤 Enviar código", () => navigator.share({ text: `Duelo no Circo do Abismo! Código da sala: ${codigo}` }).catch(() => {}), "big gold wide")] : []),
+      botao("Cancelar", () => { largarSala(); UI.close(); }, "wide"));
+  }
+  function ligarSala(codigo, anfitriao, aoAbrir, aoMensagem, aoFalhar) {
+    largarSala();
+    const s = Rede.sala(codigo, anfitriao, {
+      aoAbrir, aoMensagem: m => { if (M && M.sala === s) recebido(m); else aoMensagem(m, s); },
+      aoEstado: e => { if (e === "falhou") aoFalhar(); else if (M && M.sala === s && !M.G.fim) { M.sumiu = e === "sumiu"; mesa(); } }
+    });
+    return menuSala = s;
+  }
+  function criar(carteiro) {
+    const codigo = Rede.codigo(carteiro);
+    espera("Ligando...", "·····", "Um instante.");
+    ligarSala(codigo, true, () => espera("Sala criada", codigo, "Mande este código para seu amigo e deixe esta tela aberta."),
+      (m, s) => {
+        if (m.k !== "ola") return;
+        if (m.v !== V || !Duelo.valido(m.baralho)) { s.enviar({ k: "erro" }); UI.toast("Versões diferentes: os dois precisam fechar e abrir o jogo."); return; }
+        const semente = Math.floor(Math.random() * 2e9), baralhos = [dados().baralho.slice(), m.baralho];
+        s.enviar({ k: "comeca", v: V, semente, baralhos, heroi: meuHeroi() });
+        comecar({ modo: "net", eu: 0, sala: s, semente, baralhos, rival: m.heroi });
+      },
+      () => { const prox = { E: "H", H: "M" }[carteiro]; if (prox) criar(prox); else semRede(); });
+  }
+  function entrar(codigo) {
+    if (codigo.length !== 5 || !Rede.CARTEIROS[codigo[0]]) { UI.toast("O código tem 5 letras e números"); return; }
+    espera("Entrando...", codigo, "Procurando a sala do seu amigo.");
+    const s = ligarSala(codigo, false, () => { s.enviar({ k: "ola", v: V, baralho: dados().baralho.slice(), heroi: meuHeroi() }); },
+      (m, s) => {
+        if (m.k === "erro") { largarSala(); UI.toast("Versões diferentes: os dois precisam fechar e abrir o jogo."); UI.close(); return; }
+        if (m.k === "comeca" && m.v === V && m.baralhos?.every(Duelo.valido)) comecar({ modo: "net", eu: 1, sala: s, semente: m.semente, baralhos: m.baralhos, rival: m.heroi });
+      }, semRede);
+  }
+
+  /* ---- a partida ---- */
+  function comecar(o) {
+    UI.close(); parar(); menuSala = o.sala || null;
+    const eu = o.eu || 0, semente = o.semente ?? Math.floor(Math.random() * 2e9);
+    const rival = card(o.rival) ? o.rival : pick(D.CARDS.filter(c => !c.secreto)).id;
+    M = { modo: o.modo, eu, sala: o.sala, rival, sel: null, troca: new Set(), pagou: false, sumiu: false, aviso: "", G: Duelo.novo(semente, o.baralhos || [dados().baralho.slice(), Duelo.completar([])]) };
+    abrir("mesa"); mesa(); Sound.sfx("rufo"); vezDoBot();
+  }
+  function vezDoBot() {
+    if (!M || M.modo !== "ia" || M.G.fim) return;
+    const G = M.G, b = 1 - M.eu;
+    if (!G.j[b].trocou) { aplicar(b, Duelo.pensar(G, b)); return; }
+    if (G.turno && G.vez === b) depois(() => { if (M && M.G === G && G.vez === b && !G.fim) { if (!aplicar(b, Duelo.pensar(G, b))) aplicar(b, { t: "passar" }); vezDoBot(); } }, 900);
+  }
+  function recebido(m) {
+    if (!M || m.k !== "j") return;
+    if (!aplicar(1 - M.eu, m.a) || m.h !== Duelo.resumo(M.G)) { M.aviso = "Os dois celulares se desencontraram. Saiam e criem outra sala."; mesa(); }
+  }
+  function eu(a) { // minha jogada
+    if (!M) return false;
+    M.sel = null;
+    if (!aplicar(M.eu, a)) { mesa(); return false; }
+    if (M.modo === "net") M.sala.enviar({ k: "j", a, h: Duelo.resumo(M.G) });
+    vezDoBot(); return true;
+  }
+  function aplicar(p, a) {
+    const G = M.G, era = G.vez, turno = G.turno;
+    const onde = {}; tela?.querySelectorAll("[data-alvo]").forEach(n => { const r = n.getBoundingClientRect(); onde[n.dataset.alvo] = [r.x + r.width / 2, r.y + r.height / 2]; });
+    if (!Duelo.jogar(G, p, a)) return false;
+    mesa(); efeitos(G.ev, onde);
+    if (G.turno !== turno && !G.fim && G.vez === M.eu && (era !== M.eu || !turno)) { Sound.sfx("sino"); faixa("Sua vez!"); }
+    if (G.fim) { premiar(); mesa(); }
+    return true;
+  }
+  const chave = (p, alvo) => `${p}:${alvo}`;
+  function efeitos(ev, antes) {
+    if (!tela) return;
+    const lugar = k => { const n = tela.querySelector(`[data-alvo="${k}"]`); if (n) { const r = n.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; } return antes[k]; };
+    const voa = (pos, texto, cls) => { if (!pos) return; const f = el("div", "dvoa " + cls, texto); f.style.left = pos[0] + "px"; f.style.top = pos[1] + "px"; tela.append(f); setTimeout(() => f.remove(), 900); };
+    for (const e of ev) {
+      if (e.t === "dano") { voa(lugar(chave(e.p, e.alvo)), `-${e.n}`, "dano"); Sound.sfx("hit"); }
+      else if (e.t === "cura") { voa(lugar(chave(e.p, "heroi")), `+${e.n}`, "cura"); Sound.sfx("heal"); }
+      else if (e.t === "buff") voa(lugar(chave(e.p, e.alvo)), `+${e.n}/+${e.n}`, "cura");
+      else if (e.t === "morreu") { voa(antes[chave(e.p, e.alvo)], "💀", "dano"); Sound.sfx("thud"); }
+      else if (e.t === "entrou") { tela.querySelector(`[data-alvo="${chave(e.p, e.alvo)}"]`)?.classList.add("entrou"); Sound.sfx("boing"); }
+      else if (e.t === "ataque") { const n = tela.querySelector(`[data-alvo="${chave(e.p, e.de)}"]`); n?.classList.add(e.p === M.eu ? "sobe" : "desce"); Sound.sfx("slash"); }
+      else if (e.t === "torta") { voa(lugar(chave(1 - e.p, e.em)), "🥧", "torta"); Sound.sfx("splat"); }
+      else if (e.t === "moeda") Sound.sfx("coin");
+      else if (e.t === "fadiga") faixa(`Sem cartas! ${e.n} de dano`);
+      else if (e.t === "queimou" && e.p === M.eu) faixa(`Mão cheia: ${nomeDe(Duelo.carta(e.c))} queimou`);
+    }
+  }
+  function faixa(t) { if (!tela) return; tela.querySelector(".dfaixa")?.remove(); const f = el("div", "dfaixa", t); tela.append(f); setTimeout(() => f.remove(), 1300); }
+  function premiar() {
+    if (M.pagou) return; M.pagou = true;
+    const d = dados(), v = M.G.fim.vencedor, ganhei = v === M.eu, empate = v < 0;
+    const vale = ganhei && M.G.turno >= 4; const tk = vale ? (M.modo === "net" ? 10 : 6) : !ganhei && M.G.turno >= 6 ? 2 : 0, lg = vale ? 80 : !ganhei && M.G.turno >= 6 ? 20 : 0;
+    if (ganhei) d.v++; else if (!empate) d.d++;
+    state.saque += tk; if (lg) gain(lg); UI.hud(); save();
+    M.premio = `+${tk} 🎟️  +${lg} 💧`;
+    Sound.sfx(ganhei ? "fanfarra" : "lose");
+  }
+  function sair() {
+    const acabar = () => { if (M?.modo === "net") M.sala.fechar(); M = null; menuSala = null; parar(); UI.close(); fechar(); menu(); };
+    if (!M || M.G.fim || M.sumiu) return acabar(); // se o amigo sumiu, sair não conta como derrota
+    UI.modal(el("h2", "", "Sair da partida?"), el("p", "", "Conta como derrota."), botao("Desistir", () => { if (M && !M.G.fim) eu({ t: "desistir" }); acabar(); }, "big red wide"), botao("Continuar jogando", () => UI.close(), "big wide"));
+  }
+
+  function tocarAlvo(p, alvo) { // toque numa criatura ou num herói
+    const G = M.G, s = M.sel, minha = G.turno && G.vez === M.eu && !G.fim;
+    if (minha && s?.tipo === "atk" && p !== M.eu) { if (!Duelo.alvos(G, M.eu).includes(alvo)) { UI.toast("🛡️ Ataque primeiro quem tem Provocar"); return; } eu({ t: "atacar", de: s.uid, em: alvo }); return; }
+    if (minha && s?.tipo === "poder" && p !== M.eu) { eu({ t: "poder", em: alvo }); return; }
+    if (alvo === "heroi") return;
+    const m = G.j[p].mesa.find(x => x.uid === alvo); if (!m) return;
+    M.sel = minha && p === M.eu && Duelo.podeAtacar(m) && !(s?.uid === alvo) ? { tipo: "atk", uid: alvo, p } : { tipo: "ver", uid: alvo, p };
+    mesa();
+  }
+  function mesa() {
+    if (!M || !tela) return;
+    const G = M.G, me = M.eu, ele = 1 - me, J = G.j[me], E = G.j[ele], s = M.sel, minha = G.turno > 0 && G.vez === me && !G.fim;
+    const mira = minha && s?.tipo === "atk" ? Duelo.alvos(G, me) : minha && s?.tipo === "poder" ? [...E.mesa.map(m => m.uid), "heroi"] : [];
+    const heroi = (p, quem, nome) => { const P = G.j[p], h = el("div", "dheroi" + (p !== me && mira.includes("heroi") ? " alvo" : "")); h.dataset.alvo = chave(p, "heroi"); const f = arte({ arte: quem }); h.append(f, el("i", "hp", Math.max(0, P.vida)), el("span", "", `${nome} · 🔷 ${P.mana}/${P.max} · ✋ ${P.mao.length} · 🂠 ${P.baralho.length}`)); h.onclick = () => tocarAlvo(p, "heroi"); return h; };
+    const campo = p => { const c = el("div", "dcampo"); for (const m of G.j[p].mesa) { const k = Duelo.carta(m.c), n = el("div", "dbicho"); n.dataset.alvo = chave(p, m.uid); if (k.prov) n.classList.add("prov"); if (p === me && minha && Duelo.podeAtacar(m)) n.classList.add("pronto"); if (p === me && m.dormindo) n.classList.add("dorme"); if (s?.uid === m.uid) n.classList.add("sel"); if (p !== me && mira.includes(m.uid)) n.classList.add("alvo"); n.append(arte(k), el("i", "atk" + (m.atk > k.atk ? " mais" : ""), m.atk), el("i", "hp" + (m.vida < m.cheia ? " menos_" : m.cheia > k.vida ? " mais" : ""), m.vida), el("span", "", (k.suspiro ? "💀" : "") + (k.ini ? "⚡" : "") + (k.prov ? "🛡️" : ""))); n.onclick = () => tocarAlvo(p, m.uid); c.append(n); } return c; };
+    const mao = el("div", "dmao");
+    J.mao.forEach((i, h) => { const c = Duelo.carta(i), pode = minha && c.custo <= J.mana && J.mesa.length < Duelo.MESA, f = face(c, pode ? "pode" : ""); if (s?.tipo === "mao" && s.h === h) f.classList.add("sel"); f.onclick = () => { if (M.sel?.tipo === "mao" && M.sel.h === h) { if (pode) eu({ t: "carta", h }); else UI.toast(!minha ? "Espere sua vez" : c.custo > J.mana ? "Falta mana" : "A mesa está cheia"); return; } M.sel = { tipo: "mao", h }; mesa(); }; mao.append(f); });
+    let info = M.aviso || (M.sumiu ? "📵 Seu amigo caiu. Esperando ele voltar..." : "");
+    if (!info && s?.tipo === "mao" && J.mao[s.h] !== undefined) { const c = Duelo.carta(J.mao[s.h]); info = `${nomeDe(c)} (${c.custo} mana, ${c.atk}/${c.vida}). ${Duelo.texto(c) || "Sem habilidade."} Toque de novo para jogar.`; }
+    else if (!info && s?.uid) { const m = G.j[s.p].mesa.find(x => x.uid === s.uid); if (m) { const c = Duelo.carta(m.c); info = s.tipo === "atk" ? `${nomeDe(c)}: agora toque no alvo.` : `${nomeDe(c)} ${m.atk}/${m.vida}. ${Duelo.texto(c) || "Sem habilidade."}`; } }
+    else if (!info && s?.tipo === "poder") info = "🥧 Toque no inimigo que vai levar a torta (1 de dano).";
+    else if (!info) info = !G.turno ? "Esperando o outro escolher as cartas..." : minha ? "Sua vez." : "Vez do adversário...";
+    const meio = el("div", "dmeio"), fim = botao(minha ? "Passar a vez ➜" : "Aguarde", () => eu({ t: "passar" }), minha && !J.mesa.some(Duelo.podeAtacar) && !J.mao.some(i => Duelo.carta(i).custo <= J.mana && J.mesa.length < Duelo.MESA) ? "big gold" : "big"); fim.disabled = !minha; fim.classList.add("passar"); meio.append(el("p", "dinfo", info), fim);
+    const acoes = el("div", "dacoes"), torta = botao("🥧 Torta (2)", () => { M.sel = s?.tipo === "poder" ? null : { tipo: "poder" }; mesa(); }, s?.tipo === "poder" ? "gold" : ""); torta.disabled = !minha || J.poder || J.mana < 2;
+    const cristais = el("div", "dmana"); for (let i = 0; i < Math.max(J.max, J.mana); i++) cristais.append(el("i", i < J.mana ? "on" : ""));
+    acoes.append(torta, cristais); if (J.moeda) { const mo = botao("🪙 +1", () => eu({ t: "moeda" }), "gold"); mo.disabled = !minha; acoes.append(mo); }
+    const x = botao("✕", sair, "dsair");
+    tela.querySelectorAll(":scope > :not(.dvoa):not(.dfaixa)").forEach(n => n.remove());
+    const rolagem = tela.rolagem || 0;
+    tela.append(heroi(ele, M.rival, M.modo === "ia" ? "Computador" : "Amigo"), campo(ele), meio, campo(me), heroi(me, meuHeroi(), "Você"), acoes, mao, x);
+    mao.scrollLeft = rolagem; mao.onscroll = () => tela.rolagem = mao.scrollLeft;
+    if (!J.trocou && !G.fim) {
+      const cx = el("div", "dsobre"), linha = el("div", "dtroca");
+      J.mao.forEach((i, h) => { const f = face(Duelo.carta(i), M.troca.has(h) ? "fora" : "pode"); f.onclick = () => { M.troca.has(h) ? M.troca.delete(h) : M.troca.add(h); mesa(); }; linha.append(f); });
+      cx.append(el("h2", "", "Suas primeiras cartas"), el("p", "", `Toque no que quiser trocar. Você joga ${G.comeca === me ? "primeiro" : "em segundo (ganha a moeda)"}.`), linha, botao(M.troca.size ? `Trocar ${M.troca.size} e começar` : "Ficar com essas", () => eu({ t: "troca", idx: [...M.troca] }), "big red"), botao("Sair", sair));
+      tela.append(cx);
+    }
+    if (G.fim) {
+      const cx = el("div", "dsobre"), v = G.fim.vencedor;
+      cx.append(el("h2", "", v < 0 ? "🤝 Empate" : v === me ? "🏆 Você venceu!" : "💀 Você perdeu"), el("p", "", (G.fim.desistiu && v === me ? "O adversário desistiu. " : "") + (M.premio || "")), botao("Continuar", sair, "big gold"));
+      tela.append(cx);
+    }
+  }
+
+  return {
+    music: "tent",
+    enter() { dados(); menu(); },
+    exit() { parar(); if (M && !M.G.fim && M.modo === "net") M.sala.enviar({ k: "j", a: { t: "desistir" }, h: (Duelo.jogar(M.G, M.eu, { t: "desistir" }), Duelo.resumo(M.G)) }); M?.sala?.fechar(); M = null; largarSala(); fechar(); },
+    update() {},
+    draw(g, w, h, t) {
+      curtain(g, w, h, t);
+      [1, 33, 37].forEach((id, i) => { const x = w * (0.25 + i * 0.25), y = h * 0.86, s = Math.min(view.unit * 1.3, h / 150); Art.shadow(g, x, y, 18 * s); Art.blit(g, id, "idle", t + i, x, y, s, i > 1); });
+      title(g, "Duelo do Abismo", w / 2, h * 0.16, w - 24, 22);
+    }
+  };
+})();
+
 /* ===== PASSEIO NO CIRCO: em primeira pessoa, sem pressa, entre os seus palhaços e pets ===== */
 scenes.atr = (() => {
   const TAU = Math.PI * 2, OLHO = 50, PERTO = 12, FX = makeFX();
@@ -14204,6 +14710,7 @@ const Guia = (() => {
     ["atr", "🎪", "Passeio no Circo", ["Ande pelo circo vendo tudo pelos seus olhos. Não tem pressa nem como perder.", "Arraste o dedo para andar. Toque num palhaço para chegar perto e escolher: Conversar, Carinho, Alimentar, Torta ou Dançar."]],
     ["inv", "😈", "Invasão", ["O bando invade uma vila e age sozinho: você toca num palhaço para acompanhar ou dar ordens.", "No 👁️ POV você pode 🎮 assumir o controle de um palhaço: arraste para andar e toque para jogar torta nos guardas.", "😱 Assustar! e 🤫 Esconder! valem mais quando o jogo pede na hora. 👁️ POV mostra a noite pelos olhos do palhaço: arraste para olhar em volta e toque num rosto para trocar.", "Espalhe o terror e cumpra o contrato da noite para ganhar mais 🎟️. As noites sem fim encadeiam uma vila na outra."]],
     ["march", "🥁", "Marcha", ["1. Toque em Começar. O time marcha e luta sozinho.", "2. Toque nos palhaços para usar poderes. Botão 🔥 Fúria cheio: toque!", "3. Gaste as moedas 🪙 em Melhorias para ir mais longe.", "Você ganha 🎟️ a cada onda."]],
+    ["duelo", "🃏", "Duelo do Abismo", ["Monte um baralho de 30 criaturas e zere os 30 de vida do adversário.", "Jogue contra o computador ou crie uma sala online e mande o código para um amigo.", "🛡️ Provocar, ⚡ Iniciativa, 📣 Grito de Guerra e 💀 Último Suspiro. O botão 📜 Regras, dentro do modo, explica tudo."]],
     ["poker", "♠️", "Pôquer e Vinte e Um", ["As fichas são as suas lágrimas. No pôquer, vale a melhor mão de 5 cartas entre as 7; provocar faz o palhaço pagar mais.", "Cada palhaço tem manias: um gesto quando blefa e outro com mão forte. Confirme 3 vezes nas cartas abertas e fica anotado no 📓 Caderno.", "Torneio da Semana: 500 💧, cegas que sobem, sem recompra, prêmio em 🎟️ para o pódio.", "Mãos de pôquer vencidas com lucro dão 🎟️.", "No Vinte e Um, chegue mais perto de 21 que a banca sem passar."]],
     ["shop", "🛒", "Loja, móveis e pets", ["Móveis ficam no picadeiro e os palhaços usam sozinhos, recuperando fome, humor ou energia.", "Roupas vestem cada palhaço. Só um pet fica ativo; pets raros dão bônus de lágrimas e vêm de capítulos, generais da Marcha ou do ovo misterioso.", "Na aba Cenários você muda o circo de lugar: navio pirata, casa na árvore, cemitério e parque. Cada um tem um bicho que apronta com os palhaços."]],
     ["ui", "⚙️", "Botões do topo", ["O botão ⚙️ no topo tem som, velocidade, como jogar e recomeçar. Os visuais (estilos de arte) ficam na Loja, na aba 🎨 Visual.", "Seu retrato no canto abre o perfil: nível da conta, fotos e molduras ganhas nos modos; lá também dá para recomeçar do zero (guarde uma cópia antes). Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
