@@ -98,6 +98,7 @@ header #ritmo,header #style,header #mute,header #ajuda,header #reset{display:non
 #nav{grid-template-columns:repeat(5,1fr)}
 .mais{margin:6px 0}.mais>div[hidden]{display:none}.btn.dobra{opacity:.85;font-size:13px;padding:7px;min-height:0;background:#1c0c18;border-color:#5c4430}
 .hub .tile>span{display:none}
+.lacos{display:flex;flex-direction:column;gap:6px;margin:8px 0}.laco{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid #6c4c38;border-radius:10px}.laco>div{flex:1;display:flex;flex-direction:column;gap:2px;text-align:center}.laco b{font-size:13px}.laco span{font-size:11px;color:#ff9ac0}.laco i{height:5px;border-radius:3px;background:#ffffff1c;overflow:hidden}.laco u{display:block;height:100%;background:#ff6ea0}
 #passos{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#f2e6cc;color:#241028;border-top:2px solid #e8b83c}#passos[hidden]{display:none}
 #passos p{flex:1;margin:0;display:flex;flex-direction:column;line-height:1.25}#passos small{font-size:10px;font-weight:700;opacity:.65}#passos b{font-size:15px}#passos span{font-size:12px}
 #passos button{background:none;border:1px solid #6c4c38;border-radius:8px;color:#4c2c30;font-size:12px;padding:6px 10px}
@@ -1496,9 +1497,9 @@ function cast(ops, c) {
   const up = 14;
   for (const op of ops) {
     const [k, a, b, d, e2] = op;
-    if (k === "nova") { c.FX.ring(c.at.x, c.at.y - 10, c.col, Math.min(a, 420), 0.55); c.FX.burst(c.at.x, c.at.y - 24, c.col, 40, 280); for (const e of near(a)) c.hit(e, c.power * b); }
+    if (k === "nova") { c.FX.boom(c.at.x, c.at.y - 20, c.col, Math.min(a, 170) * 0.5); c.FX.ring(c.at.x, c.at.y - 10, c.col, Math.min(a, 420), 0.55); c.FX.burst(c.at.x, c.at.y - 24, c.col, 40, 280); for (const e of near(a)) c.hit(e, c.power * b); }
     else if (k === "chain") { let from = { x: c.at.x, y: c.at.y - 12 }; const left = c.foes().slice(); for (let i = 0; i < a && left.length; i++) { left.sort((p, q) => dist(p, from) - dist(q, from)); const e = left.shift(); c.FX.beam(from.x, from.y - up, e.x, e.y - up, c.col, 4); c.hit(e, c.power * b); from = e; } }
-    else if (k === "rain") { for (let i = 0; i < a; i++) c.after(i * 0.09, () => { const f = c.foes().filter(e => dist(e, c.at) < 340); const t = f.length ? pick(f) : { x: c.at.x + rand(-150, 150), y: c.at.y + rand(-60, 60) }; const p = { x: t.x + rand(-10, 10), y: t.y }; c.FX.glyph(p.x, p.y - 110, e2, { vy: 420, vx: 0, life: 0.25, size: 22 }); c.after(0.22, () => { c.FX.burst(p.x, p.y - 8, c.col, 12, 130); c.FX.ring(p.x, p.y, c.col, d, 0.3); for (const e of c.foes()) if (dist(e, p) < d) c.hit(e, c.power * b); }); }); }
+    else if (k === "rain") { for (let i = 0; i < a; i++) c.after(i * 0.09, () => { const f = c.foes().filter(e => dist(e, c.at) < 340); const t = f.length ? pick(f) : { x: c.at.x + rand(-150, 150), y: c.at.y + rand(-60, 60) }; const p = { x: t.x + rand(-10, 10), y: t.y }; c.FX.glyph(p.x, p.y - 110, e2, { vy: 420, vx: 0, life: 0.25, size: 22 }); c.after(0.22, () => { c.FX.boom(p.x, p.y - 8, c.col, Math.max(24, d * 0.6)); c.FX.ring(p.x, p.y, c.col, d, 0.3); for (const e of c.foes()) if (dist(e, p) < d) c.hit(e, c.power * b); }); }); }
     else if (k === "beam") { const f = c.foes(); if (!f.length) continue; const t = f.reduce((m, e) => dist(e, c.at) < dist(m, c.at) ? e : m), ang = Math.atan2(t.y - c.at.y, t.x - c.at.x), ux = Math.cos(ang), uy = Math.sin(ang); for (let i = -1; i <= 1; i++) c.FX.beam(c.at.x - uy * i * b * 0.3, c.at.y - up + ux * i * b * 0.3, c.at.x + ux * 520, c.at.y - up + uy * 520, c.col, 7); for (const e of f) { const dx = e.x - c.at.x, dy = e.y - c.at.y; if (dx * ux + dy * uy > 0 && Math.abs(dx * uy - dy * ux) < b / 2 + 14) c.hit(e, c.power * a); } }
     else if (k === "stun") for (const e of near(a)) { e.stun = e.boss ? b * 0.4 : b; c.FX.glyph(e.x, e.y - 40, "💫"); }
     else if (k === "slow") for (const e of near(a)) e.slow = b;
@@ -1511,9 +1512,9 @@ function cast(ops, c) {
     else if (k === "big") { const f = c.foes().slice().sort((p, q) => q.hp - p.hp).slice(0, 1); for (const e of f) { c.FX.slash(e.x, e.y - up, c.col, 1, 40); c.FX.burst(e.x, e.y - up, c.col, 24, 200); c.hit(e, c.power * a); } }
     else if (k === "weak") { for (const e of c.foes().slice().sort((p, q) => p.hp - q.hp).slice(0, a)) { c.FX.beam(c.at.x, c.at.y - up * 2, e.x, e.y - up, c.col, 3); c.hit(e, c.power * b); } }
     else if (k === "drain") { let n = 0; for (const e of near(a)) { c.FX.beam(e.x, e.y - up, c.at.x, c.at.y - up * 2, c.col, 2); c.hit(e, c.power * b); n++; } c.heal(Math.min(0.5, n * d)); }
-    else if (k === "heal") c.heal(a);
-    else if (k === "shield") c.shield(a);
-    else if (k === "buff") c.buff(a, b, d);
+    else if (k === "heal") { c.heal(a); c.FX.pilar(c.at.x, c.at.y + 4, "#48f090", 96, "+"); }
+    else if (k === "shield") { c.shield(a); c.FX.bolha(c.at.x, c.at.y + 4, "#70c8ff", 42); }
+    else if (k === "buff") { c.buff(a, b, d); c.FX.pilar(c.at.x, c.at.y + 4, "#ffb030", 86, "▲"); }
     else if (k === "clone") c.ally(a, b);
     else if (k === "gold") { c.gold(a); c.FX.text(c.at.x, c.at.y - 80, `+${a} 💧`, "#ffe27a", 16); }
     else if (k === "magnet") c.magnet();
@@ -4416,6 +4417,21 @@ const Mobs = (() => {
 })();
 
 /* ===== partículas e textos flutuantes ===== */
+/* ---- efeitos de combate: luz macia, faíscas em estrela, ondas de choque, cometas e explosões (nada de riscos soltos) ---- */
+const LUZES = new Map();
+function luz(cor) { // bolinha de luz pronta para cada cor, desenhada uma vez só
+  let c = LUZES.get(cor);
+  if (!c) {
+    c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+    g.fillStyle = cor; g.beginPath(); g.arc(32, 32, 32, 0, 6.29); g.fill();
+    const m = g.createRadialGradient(32, 32, 0, 32, 32, 32); m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(0.3, "rgba(0,0,0,.75)"); m.addColorStop(1, "rgba(0,0,0,0)");
+    g.globalCompositeOperation = "destination-in"; g.fillStyle = m; g.fillRect(0, 0, 64, 64);
+    LUZES.set(cor, c);
+  }
+  return c;
+}
+function brilho(g, x, y, r, cor, alfa) { if (r <= 0.3 || alfa <= 0.01) return; g.globalAlpha = Math.min(1, alfa); g.drawImage(luz(cor), x - r, y - r, r * 2, r * 2); }
+function estrela(g, x, y, r, giro, pontas = 4, miolo = 0.3) { g.beginPath(); for (let i = 0; i < pontas * 2; i++) { const a = giro + i * Math.PI / pontas, m = i % 2 ? r * miolo : r; g.lineTo(x + Math.cos(a) * m, y + Math.sin(a) * m); } g.closePath(); g.fill(); }
 function makeFX() {
   const list = [];
   const FX = {
@@ -4423,9 +4439,20 @@ function makeFX() {
     add(o) { if (list.length < 700) list.push(Object.assign({ t: 0, life: 0.8, x: 0, y: 0, vx: 0, vy: 0, g: 0, size: 3, color: "#fff", kind: "px" }, o)); },
     burst(x, y, color, n = 12, speed = 110, o = {}) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = speed * (0.35 + Math.random() * 0.65); FX.add(Object.assign({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.25, g: 220, color, life: 0.4 + Math.random() * 0.5, size: 2 + Math.random() * 3 }, o)); } },
     text(x, y, text, color = "#fff", size = 14) { FX.add({ kind: "text", x, y, vy: -38, text, color, size, life: 1.1 }); },
-    ring(x, y, color, r = 60, life = 0.4) { FX.add({ kind: "ring", x, y, color, r, life }); },
-    beam(x, y, x2, y2, color, w = 4) { FX.add({ kind: "beam", x, y, x2, y2, color, size: w, life: 0.25 }); },
-    slash(x, y, color, dir = 1, r = 26) { FX.add({ kind: "slash", x, y, color, dir, r, life: 0.22 }); },
+    ring(x, y, color, r = 60, life = 0.4) { FX.add({ kind: "ring", x, y, color, r, life: life + 0.08 }); },
+    beam(x, y, x2, y2, color, w = 4) { FX.add({ kind: "cometa", x, y, x2, y2, color, size: w, life: 0.34, arco: (Math.random() - 0.5) * 50 - 18 }); },
+    slash(x, y, color, dir = 1, r = 26) { FX.add({ kind: "slash", x, y, color, dir, r, life: 0.26 }); },
+    flash(x, y, color, r = 40, life = 0.25) { FX.add({ kind: "flash", x, y, color, r, life }); },
+    boom(x, y, color, r = 44) { // explosão: clarão, onda no chão, fumaça e faíscas
+      FX.flash(x, y, color, r, 0.3);
+      for (let i = 0; i < 5; i++) FX.add({ kind: "fumaca", x: x + (Math.random() - 0.5) * r, y: y + (Math.random() - 0.5) * r * 0.5, vx: (Math.random() - 0.5) * 40, vy: -18 - Math.random() * 30, r: r * (0.22 + Math.random() * 0.2), color: "#2a1c34", life: 0.6 + Math.random() * 0.3 });
+      FX.burst(x, y, color, 10, r * 3.4);
+    },
+    pilar(x, y, color, h = 90, simbolo = "+") { // coluna de luz que sobe do chão (cura e força)
+      FX.add({ kind: "pilar", x, y, color, r: h, life: 0.9 });
+      for (let i = 0; i < 6; i++) FX.add({ kind: "text", x: x + (Math.random() - 0.5) * 34, y: y - Math.random() * h * 0.5, vy: -34 - Math.random() * 40, text: simbolo, color, size: 11 + Math.random() * 8, life: 0.7 + Math.random() * 0.5 });
+    },
+    bolha(x, y, color, r = 34) { FX.add({ kind: "bolha", x, y, color, r, life: 1.1 }); },
     glyph(x, y, text, o = {}) { FX.add(Object.assign({ kind: "text", x, y, vy: -45, text, size: 20, life: 1 }, o)); },
     update(dt) {
       FX.shake = Math.max(0, FX.shake - dt * 30);
@@ -4438,14 +4465,57 @@ function makeFX() {
     draw(ctx) {
       ctx.save();
       for (const p of list) {
-        const k = p.t / p.life;
-        ctx.globalAlpha = Math.max(0, 1 - k * k);
+        const k = p.t / p.life, some = Math.max(0, 1 - k * k);
+        ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = some;
         ctx.fillStyle = ctx.strokeStyle = p.color;
-        if (p.kind === "px") { const s = Math.max(1, p.size * (1 - k * 0.6)); ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), Math.ceil(s), Math.ceil(s)); }
+        if (p.kind === "px") { // faísca: halo macio + estrelinha branca no miolo
+          const s = Math.max(1, p.size * (1 - k * 0.6));
+          brilho(ctx, p.x, p.y, s * 2.3, p.color, some * 0.85);
+          ctx.globalAlpha = some; ctx.fillStyle = p.size > 3.4 ? "#fffaf0" : p.color; estrela(ctx, p.x, p.y, s * 1.1, k * 5 + p.size, 4, 0.35);
+        }
         else if (p.kind === "text") { ctx.font = `900 ${p.size}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(12,4,22,.9)"; ctx.strokeText(p.text, p.x, p.y); ctx.fillText(p.text, p.x, p.y); }
-        else if (p.kind === "ring") { ctx.lineWidth = 5 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * Math.sqrt(k), p.r * Math.sqrt(k) * 0.45, 0, 0, 6.283); ctx.stroke(); }
-        else if (p.kind === "beam") { ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = p.size * (1 - k) + 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x2, p.y2); ctx.stroke(); ctx.globalCompositeOperation = "source-over"; }
-        else if (p.kind === "slash") { ctx.lineWidth = 7 * (1 - k) + 1; ctx.beginPath(); const a = -1.3 + k * 1.6; ctx.arc(p.x, p.y, p.r, p.dir > 0 ? a - 0.9 : Math.PI - a - 0.9, p.dir > 0 ? a + 0.9 : Math.PI - a + 0.9); ctx.stroke(); }
+        else if (p.kind === "ring") { // onda de choque no chão: disco de luz com borda viva
+          const r = Math.max(1, p.r * (1 - (1 - k) * (1 - k)));
+          ctx.globalAlpha = some * 0.22; ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.45, 0, 0, 6.283); ctx.fill();
+          ctx.globalAlpha = some; ctx.lineWidth = Math.min(9, 2 + r * 0.06) * (1 - k) + 1; ctx.stroke();
+          ctx.strokeStyle = "#fff8ec"; ctx.globalAlpha = some * 0.7; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 0.92, r * 0.41, 0, 0, 6.283); ctx.stroke();
+        }
+        else if (p.kind === "cometa") { // bola de energia que voa em arco, deixa rastro e estoura no alvo
+          const v = Math.min(1, k / 0.72), em = u => [p.x + (p.x2 - p.x) * u, p.y + (p.y2 - p.y) * u + p.arco * 4 * u * (1 - u)], grosso = 4 + p.size * 0.7;
+          ctx.globalCompositeOperation = "lighter";
+          if (k < 0.72) {
+            for (let i = 9; i >= 0; i--) { const [x, y] = em(Math.max(0, v - i * 0.045)); brilho(ctx, x, y, grosso * (1.9 - i * 0.15), p.color, 0.95 - i * 0.085); }
+            const [x, y] = em(v); brilho(ctx, x, y, grosso * 1.1, "#ffffff", 1);
+          } else {
+            const q = (k - 0.72) / 0.28; brilho(ctx, p.x2, p.y2, grosso * (2 + q * 2.4), p.color, 1 - q);
+            ctx.globalAlpha = 1 - q; ctx.fillStyle = "#fff8ec"; estrela(ctx, p.x2, p.y2, grosso * (1.4 + q * 2), q * 2, 5, 0.3);
+          }
+        }
+        else if (p.kind === "slash") { // corte: meia-lua cheia com fio branco e estalo
+          const d = p.dir > 0 ? 1 : -1, abre = Math.min(1, k * 2.4), a0 = -1.9, a1 = a0 + 3.1 * abre, R = p.r * (1.05 + k * 0.25);
+          const antes = ctx.getTransform(); ctx.translate(p.x, p.y); ctx.scale(d, 1);
+          for (const [cor, esc, gordo, alfa] of [[p.color, 1.12, 0.62, 0.55], [p.color, 1, 0.42, 1], ["#fffaf0", 0.97, 0.18, 1]]) {
+            ctx.globalAlpha = some * alfa; ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(0, 0, R * esc, a0, a1); ctx.arc(-R * gordo * 0.55, R * gordo * 0.25, R * esc * (1 - gordo * 0.35), a1, a0, true); ctx.closePath(); ctx.fill();
+          }
+          ctx.setTransform(antes);
+          ctx.globalCompositeOperation = "lighter"; brilho(ctx, p.x, p.y, p.r * 0.9, p.color, (1 - k) * 0.7); ctx.globalAlpha = (1 - k); ctx.fillStyle = "#fffaf0"; estrela(ctx, p.x, p.y, p.r * 0.55 * (1 - k * 0.5), k * 3, 4, 0.16);
+        }
+        else if (p.kind === "flash") { ctx.globalCompositeOperation = "lighter"; brilho(ctx, p.x, p.y, p.r * (0.6 + k * 0.9), p.color, 1 - k); brilho(ctx, p.x, p.y, p.r * 0.5 * (1 - k), "#ffffff", 1 - k); if (k < 0.6) { ctx.globalAlpha = 1 - k / 0.6; ctx.fillStyle = "#fff8ec"; estrela(ctx, p.x, p.y, p.r * (0.7 + k), k * 2, 8, 0.28); } }
+        else if (p.kind === "fumaca") brilho(ctx, p.x, p.y, p.r * (1 + k * 1.3), p.color, (1 - k) * 0.75);
+        else if (p.kind === "pilar") {
+          const w = 20 * (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) * 0.6);
+          ctx.globalCompositeOperation = "lighter";
+          for (let i = 0; i < 7; i++) brilho(ctx, p.x, p.y - i * p.r / 6, w * 1.5, p.color, some * (0.5 - i * 0.05));
+          brilho(ctx, p.x, p.y - p.r * 0.35, w * 0.6, "#ffffff", some * 0.55);
+          ctx.globalAlpha = some; ctx.strokeStyle = p.color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(p.x, p.y, w * 1.4 + k * 10, (w * 1.4 + k * 10) * 0.36, 0, 0, 6.283); ctx.stroke();
+        }
+        else if (p.kind === "bolha") { // escudo: bolha de vidro em volta do palhaço
+          const r = p.r * (k < 0.18 ? 0.5 + k / 0.18 * 0.6 : 1.1 - Math.min(0.1, k - 0.18)), a = k > 0.7 ? (1 - k) / 0.3 : 1, cy = p.y - r * 0.9;
+          brilho(ctx, p.x, cy, r * 1.45, p.color, a * 0.3);
+          ctx.globalAlpha = a * 0.16; ctx.fillStyle = p.color; ctx.beginPath(); ctx.ellipse(p.x, cy, r * 0.86, r * 1.08, 0, 0, 6.283); ctx.fill();
+          ctx.globalAlpha = a * 0.9; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.globalAlpha = a * 0.9; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.ellipse(p.x, cy, r * 0.64, r * 0.84, 0, 3.5, 4.5); ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -6247,7 +6317,6 @@ function aboutEvent(id) {
 /* ---- tarefas do dia ---- */
 const QUESTS = {
   talk: { text: "Converse com 3 palhaços", goal: 3, prize: 120 },
-  show: { text: "Acerte 8 tempos num show", goal: 8, prize: 150, max: true },
   wave: { text: "Vença 2 ondas na Batalha", goal: 2, prize: 200 },
   rpg: { text: "Sobreviva 2 minutos no RPG", goal: 120, prize: 250, max: true },
   inv: { text: "Chegue a 60% de pavor na Invasão", goal: 60, prize: 250, max: true },
@@ -6256,7 +6325,7 @@ const QUESTS = {
 };
 function quests() {
   const day = new Date().toDateString();
-  if (state.quests?.day !== day) state.quests = { day, list: Object.keys(QUESTS).sort(() => Math.random() - 0.5).slice(0, 3).map(k => ({ k, n: 0, done: false })) };
+  if (state.quests?.day !== day || state.quests.list.some(q => !QUESTS[q.k])) state.quests = { day, list: Object.keys(QUESTS).sort(() => Math.random() - 0.5).slice(0, 3).map(k => ({ k, n: 0, done: false })) };
   return state.quests.list;
 }
 function quest(k, v = 1) {
@@ -7048,6 +7117,43 @@ const Salto = (() => {
   return { ar, suave, tempo: h => 2 * Math.sqrt(2 * h / G) };
 })();
 
+/* ===== LAÇOS: a amizade entre dois palhaços cresce sozinha enquanto eles conversam no Circo ===== */
+const Lacos = (() => {
+  const NIVEL = [0, 3, 8, 15, 25, 40];
+  const NOME = ["Colegas", "Amigos", "Parceiros", "Confidentes", "Irmãos de circo", "Lenda a dois"];
+  const chave = (a, b) => Math.min(a, b) + "-" + Math.max(a, b);
+  function todos() { // os laços do modo antigo vêm junto
+    if (!state.lacos) { state.lacos = {}; for (const [k, l] of Object.entries(state.noite?.lacos || {})) state.lacos[k] = { xp: l.xp || 0 }; }
+    return state.lacos;
+  }
+  const nivel = xp => NIVEL.reduce((r, x, i) => xp >= x ? i : r, 0);
+  const de = (a, b) => nivel(todos()[chave(a, b)]?.xp || 0);
+  const forca = ids => ids.reduce((n, a, i) => n + ids.slice(i + 1).reduce((m, b) => m + de(a, b), 0), 0);
+  function unir(a, b) { // cada conversa aproxima a dupla; subir de nível paga sozinho
+    const k = chave(a, b), l = todos()[k] || (todos()[k] = { xp: 0 }), antes = nivel(l.xp);
+    l.xp++;
+    const lv = nivel(l.xp);
+    if (lv > antes) {
+      gain(60 * lv); state.saque += 10 * lv; UI.hud();
+      UI.toast(`💞 ${short(a)} e ${short(b)}: ${NOME[lv]}! +${60 * lv} 💧 +${10 * lv} 🎟️`); Sound.sfx("levelup");
+    }
+    return lv;
+  }
+  function painel() {
+    const lista = Object.entries(todos()).filter(([k]) => k.split("-").every(i => state.owned[i])).sort((x, y) => y[1].xp - x[1].xp).slice(0, 20);
+    const box = el("div", "lacos");
+    for (const [k, l] of lista) {
+      const [a, b] = k.split("-").map(Number), lv = nivel(l.xp), linha = el("div", "laco"), meio = el("div"), i = el("i"), u = el("u");
+      u.style.width = (lv >= 5 ? 100 : (l.xp - NIVEL[lv]) / (NIVEL[lv + 1] - NIVEL[lv]) * 100) + "%"; i.append(u);
+      meio.append(el("b", "", `${short(a)} e ${short(b)}`), el("span", "", `${NOME[lv]} ${"♥".repeat(lv)}${"♡".repeat(5 - lv)}`), i);
+      linha.append(UI.portrait(a, 1.1), meio, UI.portrait(b, 1.1)); box.append(linha);
+    }
+    UI.modal(el("h2", "", "💞 Laços"), el("p", "hint", "Deixe os palhaços no Circo: quanto mais conversam, mais amigos ficam. Amigos conversam mais e rendem mais 💧."),
+      lista.length ? box : el("p", "", "Ainda não há laços. Espere dois palhaços conversarem."), UI.button("Fechar", () => UI.close(), "big gold wide"));
+  }
+  return { unir, forca, de, painel };
+})();
+
 /* ===== CIRCO: um circo vivo ===== */
 scenes.stage = (() => {
   const FX = makeFX();
@@ -7291,6 +7397,17 @@ scenes.stage = (() => {
     const mid = ell({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     a.goal = ell({ x: mid.x - 28 * S(), y: mid.y }); b.goal = ell({ x: mid.x + 28 * S(), y: mid.y });
     talk = { a, b, lines: c.lines, i: 0, t: 0, wait: 6 };
+    mimo(a, b);
+  }
+  /* conversa entre palhaços rende um pouquinho (com limite por dia) */
+  function mimo(a, b) {
+    const lv = Lacos.unir(a.id, b.id), ganho = 6 + lv * 2;
+    const dia = new Date().toDateString();
+    if (state.mimo?.dia !== dia) state.mimo = { dia, n: 0 };
+    if (state.mimo.n >= 100) return;
+    state.mimo.n++; gain(ganho); FX.text(a.x, a.y - 84 * S(), `+${ganho} 💧`, "#ffe27a", 14);
+    if (state.mimo.n % 4 === 0) { state.saque++; UI.hud(); FX.text(a.x, a.y - 102 * S(), "+1 🎟️", "#ff9a8a", 15); Sound.sfx("pop"); }
+    save();
   }
   function autonomous() {
     const a = pick(actors.filter(free));
@@ -7462,8 +7579,7 @@ scenes.stage = (() => {
   /* ---- pedidos ---- */
   const REQ = [
     { icon: "🍿", tool: "corn", lines: ["Minha barriga sumiu num truque!", "Pipoca. Por favor."] },
-    { icon: "🥧", tool: "pie", lines: ["Aposto que não me acerta uma torta.", "Quero uma torta na cara!"] },
-    { icon: "🎪", tool: "show", lines: ["Quero holofote!", "Ensaiei a semana toda!"] }
+    { icon: "🥧", tool: "pie", lines: ["Aposto que não me acerta uma torta.", "Quero uma torta na cara!"] }
   ];
   function fulfil(kind) {
     if (!request || request.tool !== kind) return;
@@ -7475,7 +7591,7 @@ scenes.stage = (() => {
 
   function use(kind) {
     if (kind === "balloons") { balloonParty(); fulfil("balloons"); }
-    else if (kind === "show") { chooseGame(); return; }
+    else if (kind === "lacos") { Lacos.painel(); return; }
     else if (kind === "sleep") lullaby();
     else { tool = tool === kind ? "hand" : kind; if (tool !== "hand") UI.toast(tool === "troll" ? "😈 Escolha o trote e toque num palhaço" : "🍿 Toque no chão para jogar pipoca"); }
     build();
@@ -7504,7 +7620,7 @@ scenes.stage = (() => {
       gameEls = { hud };
       UI.panel(...nodes); return;
     }
-    for (const [k, icon, name] of [["troll", "😈", "Trollar"], ["corn", "🍿", "Pipoca"], ["show", "🎪", "Show"], ["sleep", "🌙", sleeping ? "Acordar" : "Dormir"]]) {
+    for (const [k, icon, name] of [["troll", "😈", "Trollar"], ["corn", "🍿", "Pipoca"], ["lacos", "💞", "Laços"], ["sleep", "🌙", sleeping ? "Acordar" : "Dormir"]]) {
       const b = UI.button("", () => use(k), "tool" + (tool === k || (k === "sleep" && sleeping) ? " on" : ""));
       b.append(el("em", "", icon), el("span", "", name)); tools.append(b);
     }
@@ -7533,8 +7649,8 @@ scenes.stage = (() => {
   function daily() {
     const d = new Date(), today = d.toDateString(), yesterday = new Date(Date.now() - 864e5).toDateString();
     if (state.daily === today || typeof Passos !== "undefined" && Passos.ativo()) return false;
-    const streak = state.daily === yesterday ? state.streak + 1 : 1, prize = 150 + Math.min(streak, 7) * 50;
-    UI.modal(el("h2", "", "🎁 Presente do Abismo"), el("p", "", `Dia ${streak} seguido no circo. Há ${prize} 💧 lágrimas na caixa.`),
+    const streak = state.daily === yesterday ? state.streak + 1 : 1, prize = 1350; // dá para uma invocação de 10
+    UI.modal(el("h2", "", "🎁 Presente do Abismo"), el("p", "", `Dia ${streak} seguido no circo. Há ${prize} 💧 na caixa: dá para invocar 10 palhaços de uma vez!`),
       UI.button("Abrir a caixa", () => { if (state.daily === today) return; state.daily = today; state.streak = streak; gain(prize); save(); UI.close(); Sound.sfx("win"); for (let i = 0; i < 60; i++) FX.add({ x: view.w / 2, y: view.h * 0.45, vx: rand(-180, 180), vy: rand(-260, -40), g: 320, color: pick(["#ffd860", "#ff6090", "#70e0ff", "#a0ff80"]), life: rand(0.8, 1.6), size: rand(3, 6) }); }, "big gold wide"));
     return true;
   }
@@ -7652,7 +7768,7 @@ scenes.stage = (() => {
           if (talk.i >= talk.lines.length) talk = null;
           else { const [id, line] = talk.lines[talk.i], who = actors.find(o => o.id === id); if (!who) { talk = null; return; } const other = who === a ? b : a; who.dir = other.x > who.x ? 1 : -1; const dur = readTime(line); actors.forEach(o => o.sayT = 0); say(who, line, dur); if (Math.random() < 0.35) { set(who, pick(["attack", "cheer", "cast"]), 0.6); } talk.i++; talk.t = dur + 0.1; }
         }
-      } else if (!sleeping && !busy() && !scene && (nextTalk -= dt) <= 0) { nextTalk = rand(3, 6); conversation(); }
+      } else if (!sleeping && !busy() && !scene && (nextTalk -= dt) <= 0) { nextTalk = rand(3, 6) * (1 - Math.min(0.5, Lacos.forca(actors.map(a => a.id)) * 0.04)); conversation(); /* amigos puxam mais assunto */ }
       if (!game) sceneTick(dt);
       if (!sleeping && !busy() && !scene && (nextAct -= dt) <= 0) { nextAct = rand(1, 2.4); autonomous(); }
       if (!orb && (nextOrb -= dt) <= 0) { nextOrb = rand(40, 70); orb = { x: -20, y: rand(view.h * 0.2, view.h * 0.45), v: 20 + income() }; }
@@ -8386,18 +8502,18 @@ scenes.battle = (() => {
   const RELICS = [
     { id: "atk", icon: "🔨", name: "Marreta de Feira", desc: "+15% de dano" },
     { id: "hp", icon: "🧸", name: "Enchimento Extra", desc: "+20% de vida" },
-    { id: "en", icon: "⏳", name: "Areia Apressada", desc: "Habilidades carregam 20% mais rápido" },
-    { id: "crit", icon: "🃏", name: "Carta Marcada", desc: "+10% de chance de crítico" },
-    { id: "vamp", icon: "🦇", name: "Dente de Leite", desc: "Golpes curam 3% do dano" },
-    { id: "crowd", icon: "📣", name: "Megafone Rouco", desc: "A plateia enche 40% mais rápido" },
-    { id: "shield", icon: "🛡️", name: "Lona Remendada", desc: "Começa cada onda com escudo" },
-    { id: "gold", icon: "👛", name: "Bolso do Avareza", desc: "+30% de lágrimas por vitória" }
+    { id: "en", icon: "⏳", name: "Areia Apressada", desc: "Poderes enchem 20% mais rápido" },
+    { id: "crit", icon: "🃏", name: "Carta Marcada", desc: "Mais golpes em dobro (10%)" },
+    { id: "vamp", icon: "🦇", name: "Dente de Leite", desc: "Bater recupera um pouco de vida" },
+    { id: "crowd", icon: "📣", name: "Megafone Rouco", desc: "Super ataque enche 40% mais rápido" },
+    { id: "shield", icon: "🛡️", name: "Lona Remendada", desc: "Começa toda luta com escudo" },
+    { id: "gold", icon: "👛", name: "Bolso do Avareza", desc: "+30% de 💧 por vitória" }
   ];
   const MODS = [
     null,
-    { name: "🩸 Lua de Sangue", desc: "inimigos batem 30% mais forte · prêmio +50%", atk: 1.3, prize: 1.5 },
-    { name: "🌫️ Neblina Grossa", desc: "inimigos com 35% mais vida · prêmio +50%", hp: 1.35, prize: 1.5 },
-    { name: "🐾 Correria", desc: "inimigos 50% mais rápidos · prêmio +30%", spd: 1.5, prize: 1.3 }
+    { name: "🩸 Lua de Sangue", desc: "Inimigos batem mais forte. Prêmio maior!", atk: 1.3, prize: 1.5 },
+    { name: "🌫️ Neblina Grossa", desc: "Inimigos com mais vida. Prêmio maior!", hp: 1.35, prize: 1.5 },
+    { name: "🐾 Correria", desc: "Inimigos mais rápidos. Prêmio maior!", spd: 1.5, prize: 1.3 }
   ];
   const mod = () => (state.wave % 5 && state.wave % 3 === 0) ? MODS[1 + Math.floor(state.wave / 3) % 3] : null;
   const rel = k => state.relics.filter(x => x === k).length;
@@ -8504,15 +8620,15 @@ scenes.battle = (() => {
     FX.shake = 6; slow = Math.max(slow, 0.18); Sound.sfx(["heal", "shield", "buff"].includes(sk.aType) ? "heal" : "magic");
     const strike = () => {
       if (phase !== "fight") return;
-      if (sk.aType === "heal") for (const o of living(allies)) { const v = Math.round(o.max * sk.aMult); o.hp = Math.min(o.max, o.hp + v); FX.text(o.x, high(o) - 10, `+${v}`, "#60ffa0", 15); for (let i = 0; i < 10; i++) FX.add({ x: o.x + rand(-14, 14), y: o.y - rand(0, 40), vy: -rand(30, 80), color: "#80ffb0", life: 0.9 }); }
-      else if (sk.aType === "shield") for (const o of living(allies)) { o.shield = Math.round(o.max * sk.aMult); FX.ring(o.x, o.y, "#80d0ff", 38, 0.6); }
-      else if (sk.aType === "buff") for (const o of living(allies)) { o.buff = 6; FX.text(o.x, high(o) - 12, "⬆ FÚRIA", "#ffd040", 12); FX.burst(o.x, o.y - 20, col, 12, 90, { g: -120 }); }
+      if (sk.aType === "heal") for (const o of living(allies)) { const v = Math.round(o.max * sk.aMult); o.hp = Math.min(o.max, o.hp + v); FX.text(o.x, high(o) - 10, `+${v}`, "#60ffa0", 16); FX.pilar(o.x, o.y, "#48f090", 95 * S(), "+"); }
+      else if (sk.aType === "shield") for (const o of living(allies)) { o.shield = Math.round(o.max * sk.aMult); FX.bolha(o.x, o.y, "#70c8ff", 40 * S()); }
+      else if (sk.aType === "buff") for (const o of living(allies)) { o.buff = 6; FX.text(o.x, high(o) - 12, "MAIS FORÇA", "#ffd040", 12); FX.pilar(o.x, o.y, "#ffb030", 85 * S(), "▲"); }
       else if (!first) return;
-      else if (sk.aType === "aoe" || sk.aType === "stun") { FX.shake = 12; Sound.sfx("boom"); for (const f of living(foes)) { FX.ring(f.x, f.y, col, 45); FX.burst(f.x, high(f), col, 16, 170); hurt(f, power * 0.75, a); if (sk.aType === "stun") f.stun = f.type === "boss" ? 1 : 2.2; } }
-      else if (sk.aType === "multi") for (let i = 0; i < 5; i++) setTimeout(() => { if (phase !== "fight") return; const f = pick(living(foes)); if (f) { shoot(a, f, power * 0.38, col, 520); } }, i * 90);
-      else if (sk.aType === "drain") { const got = hurt(first, power * 1.2, a); a.hp = Math.min(a.max, a.hp + got); for (let i = 0; i < 4; i++) FX.beam(a.x, high(a) + i * 4, first.x, high(first), col, 7); FX.text(a.x, high(a) - 20, `+${got}`, "#60ffa0"); }
-      else if (sk.aType === "dash") { FX.beam(a.x, high(a), first.x, high(first), col, 14); a.x = first.x - 24; a.y = first.y; play(a, "attack", 0.4); FX.slash(first.x, high(first), col, 1, 38); hurt(first, power * 1.5, a, true); }
-      else { FX.slash(first.x, high(first), col, 1, 40); FX.burst(first.x, high(first), col, 30, 220); hurt(first, power * 1.6, a, true); }
+      else if (sk.aType === "aoe" || sk.aType === "stun") { FX.shake = 12; Sound.sfx("boom"); living(foes).forEach((f, i) => setTimeout(() => { if (phase !== "fight" || f.hp <= 0) return; FX.boom(f.x, high(f), col, 46 * S()); FX.ring(f.x, f.y, col, 52 * S()); hurt(f, power * 0.75, a); if (sk.aType === "stun") { f.stun = f.type === "boss" ? 1 : 2.2; FX.text(f.x, high(f) - 22, "💫 PARADO", "#ffe27a", 13); } }, i * 70)); }
+      else if (sk.aType === "multi") for (let i = 0; i < 5; i++) setTimeout(() => { if (phase !== "fight") return; const f = pick(living(foes)); if (f) { FX.flash(a.x + 14, high(a), col, 18); shoot(a, f, power * 0.38, col, 520); } }, i * 90);
+      else if (sk.aType === "drain") { const got = hurt(first, power * 1.2, a); a.hp = Math.min(a.max, a.hp + got); for (let i = 0; i < 5; i++) setTimeout(() => FX.beam(first.x, high(first) + rand(-14, 14), a.x, high(a), "#ff3860", 5), i * 70); FX.slash(first.x, high(first), "#ff3860", 1, 32 * S()); FX.pilar(a.x, a.y, "#ff5878", 70 * S(), "♥"); FX.text(a.x, high(a) - 20, `+${got}`, "#60ffa0"); }
+      else if (sk.aType === "dash") { for (let i = 0; i < 6; i++) FX.flash(a.x + (first.x - 24 - a.x) * i / 6, high(a) + (high(first) - high(a)) * i / 6, col, 22, 0.18 + i * 0.04); a.x = first.x - 24; a.y = first.y; play(a, "attack", 0.4); FX.slash(first.x, high(first), col, 1, 46 * S()); FX.boom(first.x, high(first), col, 38 * S()); hurt(first, power * 1.5, a, true); }
+      else { FX.shake = 14; FX.slash(first.x, high(first), col, 1, 50 * S()); setTimeout(() => FX.slash(first.x, high(first), "#fff2c0", -1, 42 * S()), 110); FX.boom(first.x, high(first), col, 48 * S()); FX.ring(first.x, first.y, col, 70 * S()); hurt(first, power * 1.6, a, true); }
     };
     setTimeout(strike, 260);
     build();
@@ -8539,30 +8655,30 @@ scenes.battle = (() => {
       Sound.sfx("win");
       const t = pick(living(allies)); if (t) bark(t, voice(t.id, "w"), 3);
       setTimeout(() => { if (phase === "won" && sceneName === "battle") (n % 2 === 0 || n % 5 === 0 ? offerRelic : offerTrick)(); }, 1600);
-    } else { remember("lose", { n, who: [...state.team] }); const t = pick(allies); if (t) bark(t, voice(t.id, "l"), 3.5); state.relics = []; banner = { text: "DERROTA... as relíquias se perderam", t: 3, color: "#ff7090" }; Sound.sfx("lose"); }
+    } else { remember("lose", { n, who: [...state.team] }); const t = pick(allies); if (t) bark(t, voice(t.id, "l"), 3.5); state.relics = []; banner = { text: "DERROTA... os bônus se perderam", t: 3, color: "#ff7090" }; Sound.sfx("lose"); }
     trick = ""; timer = 0; save(); build();
   }
 
   function offerRelic() {
     const pool = RELICS.filter(r => rel(r.id) < 3).sort(() => Math.random() - 0.5).slice(0, 3);
     if (!pool.length) return;
-    UI.modal(el("h2", "", "Relíquia do circo"), el("p", "hint", "Vale até a próxima derrota. Escolha uma."),
+    UI.modal(el("h2", "", "🎁 Escolha um bônus"), el("p", "hint", "Fica com você até perder uma luta."),
       ...pool.map(r => UI.button(`${r.icon} ${r.name} — ${r.desc}`, () => { state.relics.push(r.id); save(); UI.close(); Sound.sfx("levelup"); build(); }, "wide purple")));
   }
 
   /* truques: valem só para a próxima onda */
   const TRICKS = [
-    ["carga", "⚡", "Ensaio geral", "O time entra com as habilidades pela metade"],
-    ["escudo", "🎪", "Lona dobrada", "Todos entram com escudo de 30% da vida"],
-    ["furia", "🔥", "Cara feia", "+25% de dano na próxima onda"],
-    ["claque", "👏", "Claque paga", "A plateia já começa 60% cheia"],
-    ["susto", "👻", "Susto na coxia", "Os inimigos entram atordoados por 3 segundos"],
-    ["gorjeta", "👛", "Chapéu no chão", "Próxima vitória paga 60% a mais"]
+    ["carga", "⚡", "Ensaio geral", "Poderes começam meio cheios"],
+    ["escudo", "🎪", "Lona dobrada", "Todos começam com escudo"],
+    ["furia", "🔥", "Cara feia", "Seu time bate 25% mais forte"],
+    ["claque", "👏", "Claque paga", "Super ataque começa quase cheio"],
+    ["susto", "👻", "Susto na coxia", "Inimigos começam parados por 3 segundos"],
+    ["gorjeta", "👛", "Chapéu no chão", "A próxima vitória paga mais"]
   ];
   let trick = "";
   function offerTrick() {
     const pool = [...TRICKS].sort(() => Math.random() - 0.5).slice(0, 3);
-    UI.modal(el("h2", "", "Truque de bastidor"), el("p", "hint", "Vale só para a próxima onda. Escolha um."),
+    UI.modal(el("h2", "", "✨ Ajuda para a próxima luta"), el("p", "hint", "Escolha uma."),
       ...pool.map(([id, ic, nome, desc]) => UI.button(`${ic} ${nome}: ${desc}`, () => { trick = id; UI.close(); Sound.sfx("levelup"); build(); }, "wide purple")));
   }
   function aplicarTruque() {
@@ -8589,21 +8705,21 @@ scenes.battle = (() => {
     }
     const go1 = UI.button(phase === "fight" ? "Em combate..." : `⚔️ Lutar — onda ${state.wave}`, begin, "big red"); go1.disabled = phase === "fight";
     syn = syn && phase === "fight" ? syn : synergies();
-    crowdBtn = UI.button("🎪 PLATEIA", encore, "wide gold crowd"); crowdBar = el("b"); crowdBtn.append(crowdBar);
-    const relics = state.relics.length ? "Relíquias: " + RELICS.filter(r => rel(r.id)).map(r => r.icon + (rel(r.id) > 1 ? "×" + rel(r.id) : "")).join(" ") : "Vença ondas pares e chefes para juntar relíquias (até 3 de cada).";
+    crowdBtn = UI.button("🎪 SUPER ATAQUE", encore, "wide gold crowd"); crowdBar = el("b"); crowdBtn.append(crowdBar);
+    const relics = state.relics.length ? "Seus bônus: " + RELICS.filter(r => rel(r.id)).map(r => r.icon + (rel(r.id) > 1 ? "×" + rel(r.id) : "")).join(" ") : "A cada 2 vitórias você escolhe um bônus.";
     const m = mod();
     const auto = UI.button(state.auto ? "Auto: sim" : "Auto: não", () => { state.auto = !state.auto; save(); build(); }, state.auto ? "green" : "");
     const speed = UI.button(`Velocidade ${state.speed === 2 ? "2x" : "1x"}`, () => { state.speed = state.speed === 2 ? 1 : 2; build(); });
     const guia = el("div", "efeitos");
     guia.append(el("p", "hint", "Barra amarela cheia = toque no palhaço para usar."));
     for (const id of state.team) { const sk = D.CLOWN_SKILLS[id], [ic, , explica] = efeito(sk), p = el("p"); const fn = funcao(id); p.append(el("i", "", fn.icone), el("b", "", `${short(id)} · ${fn.nome}`), document.createTextNode(` — ${fn.faz}. ${ic} ${explica(Math.round(sk.aMult * 100))}`)); guia.append(p); }
-    const plat = el("p"); plat.append(el("i", "", "🎪"), el("b", "", "PLATEIA"), document.createTextNode(" cheia: cura o time e todos usam a habilidade")); guia.append(plat);
+    const plat = el("p"); plat.append(el("i", "", "🎪"), el("b", "", "SUPER ATAQUE"), document.createTextNode(" cheio: cura o time e todos usam o poder")); guia.append(plat);
     UI.panel(row, phase === "fight" ? crowdBtn : UI.row(go1), UI.row(auto, speed, UI.button("Mudar time", () => go("book"))),
       m && phase !== "fight" ? el("p", "hint warn", `${m.name}: ${m.desc}`) : "",
-      trick && phase !== "fight" ? el("p", "hint ok", "Truque pronto: " + TRICKS.find(x => x[0] === trick)[2]) : "",
+      trick && phase !== "fight" ? el("p", "hint ok", "Ajuda pronta: " + TRICKS.find(x => x[0] === trick)[2]) : "",
       UI.mais("batalha", "❓ Ajuda e bônus", guia,
-        el("p", "hint", syn.list.length ? "✦ Bônus do time: " + syn.list.join("  ✦ ") : "Dica: 2 palhaços da mesma função dão bônus ao time."),
-        el("p", "hint", relics), el("p", "hint", `Toque num inimigo para atacar ele primeiro. Chefe vai pisar? Toque nele! Recorde: onda ${state.bestWave}.`)));
+        el("p", "hint", syn.list.length ? "✦ Bônus do time: " + syn.list.join("  ✦ ") : "Dica: dois palhaços do mesmo tipo deixam o time mais forte."),
+        el("p", "hint", relics), el("p", "hint", `Toque num inimigo para atacar ele primeiro. Quando o chefe levantar o pé, toque nele! Seu recorde: onda ${state.bestWave}.`)));
     paintBars();
   }
   function paintBars() {
@@ -8748,22 +8864,22 @@ scenes.rpg = (() => {
     W("whip", "➰", "Chicote do Domador", "Estala dos dois lados"),
     W("orbit", "🔪", "Facas Giratórias", "Facas giram ao seu redor"),
     W("pie", "🥧", "Torta Bomba", "Tortas explosivas caem nos inimigos"),
-    W("bolt", "⚡", "Raio da Lona", "Raios em inimigos aleatórios"),
-    W("frost", "❄️", "Riso Gelado", "Onda que fere e deixa lento"),
-    W("corn", "🍿", "Nuvem de Pipoca", "Aura que queima quem chega perto"),
-    W("boom", "🎩", "Cartola Bumerangue", "Vai, atravessa tudo e volta"),
-    W("ink", "🫗", "Poça de Tinta", "Poças que corroem quem pisa"),
-    W("horn", "🎺", "Corneta do Picadeiro", "Sopro em cone que empurra a multidão"),
-    W("cards", "🃏", "Baralho Marcado", "Leque de cartas que atravessam"),
+    W("bolt", "⚡", "Raio da Lona", "Raios caem nos inimigos"),
+    W("frost", "❄️", "Riso Gelado", "Gelo em volta: fere e deixa lento"),
+    W("corn", "🍿", "Nuvem de Pipoca", "Fere quem chega perto"),
+    W("boom", "🎩", "Cartola Bumerangue", "Vai e volta, ferindo tudo"),
+    W("ink", "🫗", "Poça de Tinta", "Poças no chão que ferem"),
+    W("horn", "🎺", "Corneta do Picadeiro", "Sopra e empurra os inimigos"),
+    W("cards", "🃏", "Baralho Marcado", "Joga várias cartas"),
     P("dmg", "🗡️", "Lâmina Afiada", "+15% de dano"),
-    P("rate", "⏱️", "Mãos Rápidas", "Armas recarregam 8% mais rápido"),
-    P("multi", "🎯", "Malabarismo", "+1 projétil a cada 2 níveis"),
-    P("area", "🎈", "Lona Larga", "+10% de área"),
-    P("speed", "👟", "Sapatos Grandes", "+8% de velocidade"),
-    P("magnet", "🧲", "Nariz Magnético", "Puxa gemas de mais longe"),
+    P("rate", "⏱️", "Mãos Rápidas", "Ataca 8% mais rápido"),
+    P("multi", "🎯", "Malabarismo", "+1 tiro a cada 2 níveis"),
+    P("area", "🎈", "Lona Larga", "Ataques maiores (+10%)"),
+    P("speed", "👟", "Sapatos Grandes", "Anda 8% mais rápido"),
+    P("magnet", "🧲", "Nariz Magnético", "Pega gemas de mais longe"),
     P("hp", "❤️", "Coração de Pano", "+30 de vida máxima e cura"),
-    P("regen", "🪡", "Auto-Remendo", "Regenera vida aos poucos"),
-    P("luck", "🍀", "Trevo Murcho", "Mais sorte em baús e postes"),
+    P("regen", "🪡", "Auto-Remendo", "Recupera vida aos poucos"),
+    P("luck", "🍀", "Trevo Murcho", "Prêmios melhores"),
     P("xp", "👑", "Coroa de Lata", "+10% de experiência")
   ];
   const BY = Object.fromEntries(UPG.map(u => [u.id, u]));
@@ -8798,8 +8914,8 @@ scenes.rpg = (() => {
   /* melhorias permanentes, compradas com lágrimas entre uma noite e outra */
   const META = [
     ["might", "💪", "Força", "+6% de dano", 8, 300], ["vida", "❤️", "Vitalidade", "+12% de vida", 8, 300], ["pes", "👟", "Pernas", "+4% de velocidade", 5, 250],
-    ["ima", "🧲", "Faro", "+15% de alcance das gemas", 5, 200], ["sorte", "🍀", "Sorte", "Baús melhores", 5, 400], ["ganho", "💧", "Ganância", "+12% de lágrimas", 8, 350],
-    ["troca", "🎲", "Segunda Opinião", "+1 sorteio, pulo e banimento", 4, 500], ["volta", "🕯️", "Vela Reserva", "Levanta uma vez por noite", 1, 3000]
+    ["ima", "🧲", "Faro", "Pega gemas de mais longe", 5, 200], ["sorte", "🍀", "Sorte", "Baús melhores", 5, 400], ["ganho", "💧", "Ganância", "+12% de lágrimas", 8, 350],
+    ["troca", "🎲", "Trocar Opções", "+1 chance de sortear, pular ou remover", 4, 500], ["volta", "🕯️", "Vida Extra", "Levanta 1 vez por partida", 1, 3000]
   ];
   const meta = k => int(state.rpgMeta && state.rpgMeta[k], 0, 0, 10);
   const metaCost = m => Math.round(m[5] * Math.pow(1.7, meta(m[0])));
@@ -8879,12 +8995,12 @@ scenes.rpg = (() => {
     const done = () => { choosing = false; UI.close(); };
     const fid = run.friends.length ? pick(run.friends).id : heroId;
     const say = t => el("p", "quote", `${short(fid)}: “${t}”`);
-    if (ev.k === "altar") UI.modal(el("h2", "", "🕯️ O altar do abismo"), el("p", "", "Ele pede um pedaço de você e oferece um truque dobrado."), say("Eu não faria. Mas eu não faço muita coisa que preste."),
-      UI.button("Pagar 30% da vida: dois níveis", () => { done(); hero.hp = Math.max(1, hero.hp - hero.max * 0.3); run.xp += run.need * 2.2; Sound.sfx("boo"); }, "wide red"),
-      UI.button("Só acender uma vela (+15% vida)", () => { done(); hero.hp = Math.min(hero.max, hero.hp + hero.max * 0.15); Sound.sfx("heal"); }, "wide"));
-    else UI.modal(el("h2", "", "👻 Uma alma perdida"), el("p", "", "Ela não lembra o caminho de casa."), say("Dá pra gente levar. Ou perguntar quanto ela tem no bolso."),
-      UI.button("Guiar até a luz (cura total)", () => { done(); hero.hp = hero.max; for (const id of [heroId, ...run.friends.map(f => f.id)]) if (state.owned[id]) state.owned[id].bond += 2; friendSays(null, "Ela acenou. Eu não chorei. Foi poeira."); Sound.sfx("heal"); }, "wide green"),
-      UI.button("Cobrar o pedágio (+80 💧, vêm inimigos)", () => { done(); gain(80); for (let i = 0; i < 14; i++) spawn(pick(["bat", "ghost", "ghost"])); friendSays(null, "Agora ela chamou os primos."); Sound.sfx("scream"); }, "wide"));
+    if (ev.k === "altar") UI.modal(el("h2", "", "🕯️ O altar do abismo"), el("p", "", "Troque um pouco de vida por níveis?"), say("Eu não faria. Mas eu não faço muita coisa que preste."),
+      UI.button("Perder 30% da vida e ganhar 2 níveis", () => { done(); hero.hp = Math.max(1, hero.hp - hero.max * 0.3); run.xp += run.need * 2.2; Sound.sfx("boo"); }, "wide red"),
+      UI.button("Não. Só recuperar 15% da vida", () => { done(); hero.hp = Math.min(hero.max, hero.hp + hero.max * 0.15); Sound.sfx("heal"); }, "wide"));
+    else UI.modal(el("h2", "", "👻 Uma alma perdida"), el("p", "", "Escolha o que fazer com ela."), say("Dá pra gente levar. Ou perguntar quanto ela tem no bolso."),
+      UI.button("Ajudar: vida cheia", () => { done(); hero.hp = hero.max; for (const id of [heroId, ...run.friends.map(f => f.id)]) if (state.owned[id]) state.owned[id].bond += 2; friendSays(null, "Ela acenou. Eu não chorei. Foi poeira."); Sound.sfx("heal"); }, "wide green"),
+      UI.button("Cobrar: +80 💧, mas vêm inimigos", () => { done(); gain(80); for (let i = 0; i < 14; i++) spawn(pick(["bat", "ghost", "ghost"])); friendSays(null, "Agora ela chamou os primos."); Sound.sfx("scream"); }, "wide"));
   }
 
   function start(id) {
@@ -8955,7 +9071,7 @@ scenes.rpg = (() => {
     if (!banning || !run.offer) run.offer = draw();
     const pool = run.offer.map(id => BY[id]);
     const close = () => { choosing = false; run.offer = null; UI.close(); };
-    const nodes = [el("h2", "", banning ? "Banir qual?" : `Nível ${run.lvl}!`), el("p", "", banning ? "Ele não volta mais nesta noite." : `Armas ${owned(true)}/6 · Itens ${owned(false)}/6`)];
+    const nodes = [el("h2", "", banning ? "Tirar qual da partida?" : `Nível ${run.lvl}! Escolha um`), el("p", "", banning ? "Ele não aparece mais nesta partida." : `Armas ${owned(true)}/6 · Itens ${owned(false)}/6`)];
     if (!pool.length) nodes.push(UI.button("❤️ Curar e ganhar lágrimas", () => { close(); hero.hp = hero.max; gain(20); }, "wide green"));
     for (const u of pool) {
       const b = UI.button("", () => {
@@ -8966,7 +9082,7 @@ scenes.rpg = (() => {
     }
     if (banning) nodes.push(UI.button("Voltar", () => offer(false), "wide"));
     else if (pool.length) {
-      const re = UI.button(`🎲 Sortear (${run.reroll})`, () => { run.reroll--; run.offer = null; offer(false); }), sk = UI.button(`⏭️ Pular (${run.skip})`, () => { run.skip--; close(); run.xp += run.need * 0.25; }), bn = UI.button(`🚫 Banir (${run.banish})`, () => { offer(true); });
+      const re = UI.button(`🎲 Sortear (${run.reroll})`, () => { run.reroll--; run.offer = null; offer(false); }), sk = UI.button(`⏭️ Pular (${run.skip})`, () => { run.skip--; close(); run.xp += run.need * 0.25; }), bn = UI.button(`🚫 Tirar (${run.banish})`, () => { offer(true); });
       re.disabled = !run.reroll; sk.disabled = !run.skip; bn.disabled = !run.banish; nodes.push(UI.row(re, sk, bn));
     }
     UI.modal(...nodes);
@@ -9044,7 +9160,7 @@ scenes.rpg = (() => {
   function panel() {
     if (run && !run.over) {
       ui.dash = UI.button("💨 Salto", dash, "big purple cd"); ui.sig = UI.button(`✨ ${POW[heroId].r.n}`, ability, "big gold cd");
-      UI.panel(UI.row(ui.dash, ui.sig), el("p", "hint", "Arraste para andar."), UI.mais("rpgOp", "⚙️ Opções", UI.row(UI.button(run.auto ? "🤖 Piloto: ligado" : "🤖 Piloto automático", () => setAuto(!run.auto), run.auto ? "on" : ""), UI.button("🌙 Vigília", vigiar, "purple"), UI.button("🏳️ Sair com o prêmio", () => end(true), "red"))));
+      UI.panel(UI.row(ui.dash, ui.sig), el("p", "hint", "Arraste o dedo para andar. O ataque é automático."), UI.mais("rpgOp", "⚙️ Opções", UI.row(UI.button(run.auto ? "🤖 Piloto: ligado" : "🤖 Piloto automático", () => setAuto(!run.auto), run.auto ? "on" : ""), UI.button("🌙 Vigília", vigiar, "purple"), UI.button("🏳️ Sair com o prêmio", () => end(true), "red"))));
       return;
     }
     if (!squad().includes(heroId)) heroId = squad()[0];
@@ -9060,7 +9176,7 @@ scenes.rpg = (() => {
     if (state.rpgBest < MAPAS[mapaSel].need) mapaSel = 0;
     const mapas = el("div", "row mapas");
     MAPAS.forEach((M, i) => { const aberto = state.rpgBest >= M.need, b = UI.button(aberto ? `${M.icon} ${M.nome}` : `🔒 ${M.nome}`, () => { if (!aberto) return UI.toast(`Sobreviva ${M.need / 60} minutos numa noite para abrir.`); mapaSel = i; panel(); }, i === mapaSel ? "on" : ""); mapas.append(b); });
-    UI.panel(UI.row(UI.button(`🗺️ Jogar com ${short(heroId)}`, () => start(heroId), "big red"), UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), el("p", "hint", "Toque num palhaço para escolher o herói."), grid,
+    UI.panel(UI.row(UI.button(`🗺️ Jogar com ${short(heroId)}`, () => start(heroId), "big red"), UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), el("p", "hint", "Escolha seu palhaço e toque em Jogar. Sobreviva o máximo que puder."), grid,
       UI.mais("rpgMais", "⚙️ Lugares e poderes", mapas, el("p", "hint", `Chefe deste lugar: ${MAPAS[mapaSel].dono}. Recorde: ${Math.floor(state.rpgBest / 60)}m${state.rpgBest % 60}s.`), UI.row(UI.button("🔮 Poderes permanentes", lojaMeta, "big gold")), info));
   }
 
@@ -9370,7 +9486,7 @@ scenes.rpg = (() => {
       if (lv("corn")) { const r = (44 + lv("corn") * 7) * area() * (run.evo.corn ? 1.6 : 1); g.fillStyle = run.evo.corn ? "rgba(200,60,255,.14)" : "rgba(255,220,120,.12)"; g.beginPath(); g.ellipse(hero.x, hero.y - 10, r, r * 0.8, 0, 0, 6.3); g.fill(); g.fillStyle = run.evo.corn ? "#d890ff" : "#fff0b0"; for (let i = 0; i < 16; i++) { const a = i * 0.9 + t * (1 + i % 3 * 0.4), q = r * (0.45 + (i * 7 % 10) / 18); g.fillRect(hero.x + Math.cos(a) * q - 2, hero.y - 10 + Math.sin(a) * q * 0.8 - 2, 4, 4); } }
       for (const z of run.zonas) { if (z.k === "pa") { const k = clamp(1 - z.t / 1.3, 0, 1); g.fillStyle = `rgba(255,70,60,${0.14 + k * 0.25})`; g.beginPath(); g.ellipse(z.x, z.y, z.r * k, z.r * 0.66 * k, 0, 0, 6.3); g.fill(); g.strokeStyle = "#ff6050"; g.lineWidth = 2; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.66, 0, 0, 6.3); g.stroke(); }
         else { g.strokeStyle = `rgba(230,220,240,${Math.min(0.55, z.t)})`; g.lineWidth = 1.2; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.beginPath(); g.moveTo(z.x, z.y); g.lineTo(z.x + Math.cos(a) * z.r, z.y + Math.sin(a) * z.r * 0.66); g.stroke(); } for (const f of [0.35, 0.66, 1]) { g.beginPath(); for (let i = 0; i <= 8; i++) { const a = i / 8 * 6.283, x = z.x + Math.cos(a) * z.r * f, y = z.y + Math.sin(a) * z.r * 0.66 * f; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } } }
-      for (const q of run.sopros) { const k = 1 - q.t / 0.3; g.strokeStyle = q.evo ? "#ffd860" : "#c8e0ff"; g.globalAlpha = 1 - k; for (let i = 0; i < 3; i++) { g.lineWidth = 5 - i; g.beginPath(); g.arc(hero.x, hero.y - 16, q.r * clamp(k + 0.35 - i * 0.18, 0.05, 1), q.a - q.w, q.a + q.w); g.stroke(); } g.globalAlpha = 1; }
+      for (const q of run.sopros) { const k = 1 - q.t / 0.3, r = q.r * clamp(k + 0.35, 0.1, 1), y = hero.y - 16, cor = q.evo ? "#ffd860" : "#a8d0ff"; g.save(); for (const [e, dentro, alfa, c] of [[1.08, 0.55, 0.3, cor], [1, 0.72, 0.6, cor], [1, 0.92, 0.9, "#ffffff"]]) { g.globalAlpha = (1 - k) * alfa; g.fillStyle = c; g.beginPath(); g.arc(hero.x, y, r * e, q.a - q.w, q.a + q.w); g.arc(hero.x, y, r * dentro, q.a + q.w * 0.85, q.a - q.w * 0.85, true); g.closePath(); g.fill(); } g.globalAlpha = 1 - k; for (let i = -2; i <= 2; i++) { const a = q.a + i * q.w * 0.42; brilho(g, hero.x + Math.cos(a) * r, y + Math.sin(a) * r, 11, cor, 1 - k); } g.restore(); }
       const things = [];
       for (const q of run.lamps) if (vis(q)) things.push({ y: q.y, f: () => { Art.shadow(g, q.x, q.y, 9); g.fillStyle = "rgba(255,190,110,.10)"; g.beginPath(); g.ellipse(q.x, q.y, 34, 13, 0, 0, 6.3); g.fill(); const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(q.x + x, q.y + y, w, h); }; R(-7, -5, 14, 5, "#08040c"); R(-2.5, -66, 5, 62, "#08040c"); R(-1, -64, 1.5, 58, "#4c4458"); R(-9, -68, 18, 3, "#08040c"); R(-7, -82, 14, 15, "#08040c"); R(-4.5, -80, 9, 11, Math.sin(t * 9 + q.x) > -0.8 ? "#d8a860" : "#b88848"); R(-1, -80, 2, 11, "#08040c"); R(-9, -85, 18, 4, "#08040c"); R(-2, -90, 4, 5, "#08040c"); } });
       for (const p of run.props) if (vis(p)) things.push({ y: p.y, f: () => prop(g, p, t) });
@@ -14080,17 +14196,17 @@ const Guia = (() => {
   const falta = id => state.novato && ABRE[id] ? Math.max(0, ABRE[id] - vitorias()) : 0;
 
   const T = [
-    ["stage", "🎪", "O Circo", ["É a casa do bando. Toque num palhaço para conversar, fazer carinho e ganhar lágrimas; toques seguidos fazem combo.", "Um ❗ quer dizer que ele tem algo para contar. Conversar aumenta a confiança e libera a história dele.", "Fome, Humor e Energia: jogue 🍿 Pipoca para a fome, faça 🎪 Show ou 😈 Trollar para o humor e mande 🌙 Dormir para a energia. Circo contente rende mais lágrimas por minuto, mesmo com o jogo fechado (até 4 horas).", "👥 Meu time: arraste os palhaços para os lugares para escolher quem fica no circo (até 7). 📜 Tarefas dá prêmios. ⛶ mostra o picadeiro em tela cheia.", "Juntar certos palhaços (como os sete pecados ou os quatro cavaleiros) libera cenas só deles.", "Em Jogos há 3 desafios por dia, em modos diferentes, que pagam 🎟️ e um bônus por completar todos."]],
-    ["money", "💧", "Lágrimas e Ingressos", ["💧 Lágrimas: ganhas no Circo, Batalha, Campanha, RPG, Marcha, tarefas e presente diário. Servem para invocar e apostar nas mesas.", "🎟️ Ingressos: ganhos na Batalha, Campanha, RPG, Marcha, Invasão e pôquer. Sobem o nível dos palhaços e compram roupas, pets, móveis, o ovo misterioso e estilos de arte."]],
+    ["stage", "🎪", "O Circo", ["É a casa do bando. Toque num palhaço para conversar, fazer carinho e ganhar lágrimas; toques seguidos fazem combo.", "Um ❗ quer dizer que ele tem algo para contar. Conversar aumenta a confiança e libera a história dele.", "Fome, Humor e Energia: jogue 🍿 Pipoca para a fome, use 😈 Trollar para o humor e mande 🌙 Dormir para a energia. 💞 Laços: palhaços que conversam ficam amigos e rendem mais. Circo contente rende mais lágrimas por minuto, mesmo com o jogo fechado (até 4 horas).", "👥 Meu time: arraste os palhaços para os lugares para escolher quem fica no circo (até 7). 📜 Tarefas dá prêmios. ⛶ mostra o picadeiro em tela cheia.", "Juntar certos palhaços (como os sete pecados ou os quatro cavaleiros) libera cenas só deles.", "Em Jogos há 3 desafios por dia, em modos diferentes, que pagam 🎟️ e um bônus por completar todos."]],
+    ["money", "💧", "Lágrimas e Ingressos", ["💧 Lágrimas: ganhas no Circo, Batalha, Campanha, RPG, Marcha, tarefas, conversas dos palhaços no Circo e no presente diário (1.350 💧 por dia: uma invocação de 10). Servem para invocar e apostar nas mesas.", "🎟️ Ingressos: ganhos na Batalha, Campanha, RPG, Marcha, Invasão e pôquer. Sobem o nível dos palhaços e compram roupas, pets, móveis, o ovo misterioso e estilos de arte."]],
     ["summon", "🎁", "Invocar", ["Uma invocação custa 150 💧; dez de uma vez custam 1.350 💧 e garantem pelo menos uma Rara.", "Lendária é garantida a cada 40 invocações e Alfa a cada 150.", "Repetidos viram fragmentos ✦, que sobem as estrelas do palhaço.", "🗝️ Camarim Secreto (aba Coleção): 5 palhaços lendários que não saem na invocação. Abrem nos níveis 5, 10, 15, 20 e 25 da conta e custam de 8.000 a 35.000 💧."]],
     ["book", "📖", "Coleção e evolução", ["Toque num palhaço para ver ataque, vida, habilidade e história.", "Suba o nível com 🎟️ e as estrelas com ✦. Os dois deixam o palhaço mais forte em todos os modos."]],
     ["camp", "🎪", "A Caravana do Abismo (campanha)", ["10 capítulos, cada um com fases, diálogos e um chefe. Toque num inimigo para focar o ataque nele.", "Apare golpes anunciados com a Reverência e guarde o Riso para atordoar. Usar palhaços diferentes em seguida faz sequência.", "O confete 🎊 compra melhorias no Camarim. Vencer um capítulo entrega roupa, móvel ou pet exclusivo.", "A conversa de cada capítulo traz um palhaço convidado para a luta do chefe: com ❤️ o chefe começa abalado; com 🪙 ele chega furioso, mas paga 50% mais 💧."]],
-    ["battle", "⚔️", "Batalha", ["Seu time de até 5 enfrenta ondas cada vez mais fortes. Quando a barra amarela de um palhaço encher, toque nele para usar a habilidade.", "Cada palhaço tem uma função (🛡️ Tanque, ⚔️ Lutador, 🎯 Atirador, 💥 Área, 💚 Curandeiro, 🕸️ Amaldiçoador, 🎺 Animador); duas iguais dão sinergia. Ondas pares e chefes oferecem relíquias, que valem até a primeira derrota.", "Entre as outras ondas você escolhe um truque de bastidor. O ! enchendo avisa o golpe do inimigo; quando o chefe preparar o pisão, toque nele para cancelar."]],
-    ["rpg", "🗺️", "RPG: uma noite no abismo", ["Só o palhaço escolhido entra na noite. Arraste o dedo para andar; as armas atacam sozinhas. Pegue experiência, escolha armas e itens a cada nível e abra baús.", "Sobreviva 10 minutos até amanhecer. Poderes permanentes são comprados com 💧. Há piloto automático.", "Três lugares, cada um com seu chefe (abrem com 3 e 5 minutos de recorde). Duas armas evoluídas certas viram uma fusão no próximo baú."]],
+    ["battle", "⚔️", "Batalha", ["1. Toque em Lutar. Seu time ataca sozinho.", "2. Barra amarela cheia? Toque no palhaço para usar o poder dele.", "3. A cada vitória você ganha 💧 e 🎟️, e às vezes escolhe um bônus. Se perder, os bônus somem.", "Dica: quando o chefe levantar o pé, toque nele para parar o pisão."]],
+    ["rpg", "🗺️", "RPG: uma noite no abismo", ["1. Arraste o dedo para andar. Seu palhaço ataca sozinho.", "2. Pegue as gemas azuis para subir de nível e escolher armas.", "3. Sobreviva o máximo que puder. Aos 10 minutos amanhece e você vence.", "Poste de luz: encoste nele para ganhar um item."]],
     ["hell", "🔥", "Inferno de Lona", ["O circo por baixo do circo, visto pelos seus olhos. Só aparecem os palhaços que você já invocou, cada um no seu emprego.", "Arraste para andar e virar. Toque num palhaço para conversar (ou chamar para te acompanhar), em objetos para mexer, no mapa para ampliar e no elevador para trocar de andar.", "Há 15 páginas do Livro do Abismo e 9 segredos escondidos. Paredes com rachadura podem não ser paredes."]],
     ["atr", "👁️", "Atrações em 1ª Pessoa", ["Cinco passeios vistos pelos seus olhos: trem-fantasma, montanha desgovernada, vigia da noite, salão dos espelhos e passeio no circo.", "Para andar, arraste o dedo: para cima anda, para os lados vira. Um toque rápido joga torta, escolhe ou conversa.", "Cada atração guarda seu recorde e paga ingressos no fim."]],
     ["inv", "😈", "Invasão", ["O bando invade uma vila e age sozinho: você toca num palhaço para acompanhar ou dar ordens.", "No 👁️ POV você pode 🎮 assumir o controle de um palhaço: arraste para andar e toque para jogar torta nos guardas.", "😱 Assustar! e 🤫 Esconder! valem mais quando o jogo pede na hora. 👁️ POV mostra a noite pelos olhos do palhaço: arraste para olhar em volta e toque num rosto para trocar.", "Espalhe o terror e cumpra o contrato da noite para ganhar mais 🎟️. As noites sem fim encadeiam uma vila na outra."]],
-    ["march", "🥁", "Marcha", ["Seu time marcha e luta sozinho. Você ganha 🎟️ a cada onda.", "Quando o botão 🔥 Fúria encher, toque nele: o time fica muito mais forte por alguns segundos.", "Gaste as moedas 🪙 em Melhorias. Chefes derrubam equipamento e, às vezes, pets.", "Cada palhaço tem uma função; tanques e lutadores vão na frente, curandeiros atrás."]],
+    ["march", "🥁", "Marcha", ["1. Toque em Começar. O time marcha e luta sozinho.", "2. Toque nos palhaços para usar poderes. Botão 🔥 Fúria cheio: toque!", "3. Gaste as moedas 🪙 em Melhorias para ir mais longe.", "Você ganha 🎟️ a cada onda."]],
     ["poker", "♠️", "Pôquer e Vinte e Um", ["As fichas são as suas lágrimas. No pôquer, vale a melhor mão de 5 cartas entre as 7; provocar faz o palhaço pagar mais.", "Cada palhaço tem manias: um gesto quando blefa e outro com mão forte. Confirme 3 vezes nas cartas abertas e fica anotado no 📓 Caderno.", "Torneio da Semana: 500 💧, cegas que sobem, sem recompra, prêmio em 🎟️ para o pódio.", "Mãos de pôquer vencidas com lucro dão 🎟️.", "No Vinte e Um, chegue mais perto de 21 que a banca sem passar."]],
     ["shop", "🛒", "Loja, móveis e pets", ["Móveis ficam no picadeiro e os palhaços usam sozinhos, recuperando fome, humor ou energia.", "Roupas vestem cada palhaço. Só um pet fica ativo; pets raros dão bônus de lágrimas e vêm de capítulos, generais da Marcha ou do ovo misterioso.", "Na aba Cenários você muda o circo de lugar: navio pirata, casa na árvore, cemitério e parque. Cada um tem um bicho que apronta com os palhaços."]],
     ["ui", "⚙️", "Botões do topo", ["O botão ⚙️ no topo tem som, velocidade, como jogar e recomeçar. Os visuais (estilos de arte) ficam na Loja, na aba 🎨 Visual.", "Seu retrato no canto abre o perfil: nível da conta, fotos e molduras ganhas nos modos; lá também dá para recomeçar do zero (guarde uma cópia antes). Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
@@ -14162,13 +14278,13 @@ const Desafios = (() => {
   const POOL = {
     wave: ["battle", "Vença 5 ondas na Batalha", 5, 70], camp: ["camp", "Vença 2 lutas na Caravana", 2, 80],
     rpg: ["rpg", "Sobreviva 4 minutos no RPG", 240, 90, true], inv: ["inv", "Chegue a 80% de pavor na Invasão", 80, 80, true],
-    march: ["march", "Vença a onda 20 na Marcha", 20, 90, true], show: ["stage", "Acerte 10 tempos num show", 10, 60, true],
+    march: ["march", "Vença a onda 20 na Marcha", 20, 90, true],
     poker: ["poker", "Ganhe 2 mãos de pôquer", 2, 70], bj: ["bj", "Ganhe 3 vezes no Vinte e Um", 3, 60]
   };
   const BONUS = 150;
   function hoje() {
     const dia = new Date().toDateString();
-    if (state.desafios?.dia !== dia) {
+    if (state.desafios?.dia !== dia || state.desafios.lista.some(x => !POOL[x.k])) {
       const abertos = Object.keys(POOL).filter(k => !Guia.falta(POOL[k][0]));
       state.desafios = { dia, bonus: false, lista: abertos.sort(() => Math.random() - 0.5).slice(0, 3).map(k => ({ k, n: 0, ok: false })) };
     }
