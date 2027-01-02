@@ -93,6 +93,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .hint.warn{color:#ff9aa8}
 .efeitos p{display:flex;gap:6px;align-items:baseline;margin:3px 0;font-size:12.5px;line-height:1.3;color:#eadfd2}.efeitos p.hint{color:#ffd978;font-weight:700}.efeitos i{font-style:normal;flex:0 0 18px;text-align:center}.efeitos b{color:#ffd978;white-space:nowrap}
 .cell .efeito-ic{font-size:14px;line-height:1.2}
+.cell span.funcao{font-size:8.5px;color:#9fe0c0;font-weight:700}.vaga .fnic{position:absolute;top:1px;left:2px;font-style:normal;font-size:10px}
 .who{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-height:50px}
 .who>div{flex:1;display:flex;flex-direction:column;min-width:0}.who>div b{font:400 15px "IM Fell English SC",Georgia,serif;color:#f0d090;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who>div span{font-size:12px;color:#ff8ca4}
 .who .btn{flex:0 0 auto}
@@ -1605,6 +1606,23 @@ for (const s of SECRETOS) {
   F(s.id, { so: f.so, ab: f.ab, re: f.re });
   P(s.id, s.r, s.m, s.i);
 }
+
+/* ===== FUNÇÕES: o papel de cada palhaço na Batalha e na Marcha =====
+   [ícone, nome, o que faz, vida x, dano x, vai à distância] */
+const FUNCOES = {
+  tanque: ["🛡️", "Tanque", "aguenta pancada e chama os inimigos", 1.55, 0.85, false],
+  lutador: ["⚔️", "Lutador", "bate de perto com muita força", 1.05, 1.08, false],
+  atirador: ["🎯", "Atirador", "atira de longe, rápido e forte", 0.85, 1.05, true],
+  area: ["💥", "Área", "cada ataque atinge quem está perto do alvo", 0.9, 0.85, true],
+  curandeiro: ["💚", "Curandeiro", "cada ataque cura o colega mais ferido", 0.9, 0.7, true],
+  maldito: ["🕸️", "Amaldiçoador", "o inimigo atingido apanha mais e bate menos", 0.9, 0.8, true],
+  animador: ["🎺", "Animador", "o time inteiro causa +10% de dano", 1, 0.8, true]
+};
+const FUNCAO_IDS = { tanque: [7, 13, 23, 29, 32, 40], lutador: [2, 3, 10, 19, 33, 35], atirador: [4, 6, 16, 21, 28, 38], area: [5, 12, 15, 18, 24, 26, 37, 39, 42], curandeiro: [9, 14, 25, 31], animador: [20, 27, 34, 41], maldito: [1, 8, 11, 17, 22, 30, 36] };
+const FUNCAO_DE = {};
+for (const [k, ids] of Object.entries(FUNCAO_IDS)) for (const id of ids) FUNCAO_DE[id] = k;
+function funcao(id) { const k = FUNCAO_DE[id] || "lutador", [icone, nome, faz, vida, dano, longe] = FUNCOES[k]; return { k, icone, nome, faz, vida, dano, longe }; }
+const ORDEM_MARCHA = ["tanque", "lutador", "area", "atirador", "maldito", "animador", "curandeiro"]; // quem vai na frente
 
 /* ===== esqueletos sobre as pinturas (coordenadas na figura de 440 px de altura)
    a = braços [ombro, cotovelo, mão, raio, raioMão] · l = pernas [quadril, joelho, tornozelo, ponta, raio]
@@ -6441,7 +6459,7 @@ function chooseSquad(after) {
     info.textContent = `Time: ${sel.length}/7. Arraste para cima para entrar, para baixo para sair.${sel.length ? "" : " Vazio = escolha automática."}`;
     vagas.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
       const id = sel[i], v = el("div", "vaga" + (id ? " cheia" : "")); v.dataset.vaga = i;
-      if (id) { v.append(UI.portrait(id, 1.7), el("span", "", short(id))); arrastavel(v, id, true); } else v.append(el("b", "", "+"));
+      if (id) { v.append(UI.portrait(id, 1.7), el("span", "", short(id)), el("em", "fnic", funcao(id).icone)); arrastavel(v, id, true); } else v.append(el("b", "", "+"));
       if (i < 5) v.append(el("i", "", "⚔️"));
       return v;
     }));
@@ -8067,7 +8085,7 @@ scenes.book = (() => {
     const o = state.owned[sel], c = card(sel), lore = D.CLOWN_LORE[sel] || {}, sk = D.CLOWN_SKILLS[sel], st = stats(sel);
     const head = el("div", "info");
     const title = el("h3", "", o ? c.name : "???"); title.style.color = RAR[c.rarity].color;
-    head.append(title, el("small", "", `${c.rarity} · ${job(sel).icon} ${job(sel).job}${o ? ` · Nv.${o.lvl} · ${o.stars}★ · ✦${o.frags}` : ""}`));
+    head.append(title, el("small", "", `${c.rarity} · ${job(sel).icon} ${job(sel).job}${o ? ` · Nv.${o.lvl} · ${o.stars}★ · ✦${o.frags}` : ""}`), el("p", "hint ok", `${funcao(sel).icone} ${funcao(sel).nome}: ${funcao(sel).faz} (Batalha e Marcha)`));
     if (o) {
       head.append(el("p", "", `⚔️ ${st.atk}  ❤️ ${st.hp}  💫 ${sk.aName}`), el("p", "hint", lore.text || c.skill));
       if (lore.quote) head.append(el("p", "quote", `“${lore.quote}”`));
@@ -8359,12 +8377,12 @@ scenes.battle = (() => {
   ];
   const mod = () => (state.wave % 5 && state.wave % 3 === 0) ? MODS[1 + Math.floor(state.wave / 3) % 3] : null;
   const rel = k => state.relics.filter(x => x === k).length;
-  const ROLE = t => ["heal", "shield"].includes(t) ? "Guardião" : t === "buff" ? "Animador" : ["aoe", "multi", "stun"].includes(t) ? "Artilheiro" : "Duelista";
-  const ROLE_BONUS = { "Guardião": ["+25% de vida", b => b.hp += 0.25], "Animador": ["habilidades 20% mais rápidas", b => b.en += 0.2], "Artilheiro": ["+15% de dano", b => b.atk += 0.15], "Duelista": ["+12% de crítico", b => b.crit += 0.12] };
+  const ROLE_BONUS = { tanque: ["+25% de vida", b => b.hp += 0.25], lutador: ["+12% de crítico", b => b.crit += 0.12], atirador: ["+15% de dano", b => b.atk += 0.15], area: ["+12% de dano", b => b.atk += 0.12], curandeiro: ["+15% de vida", b => b.hp += 0.15], maldito: ["+12% de dano", b => b.atk += 0.12], animador: ["habilidades 20% mais rápidas", b => b.en += 0.2] };
+  const animo = () => 1 + 0.1 * Math.min(2, living(allies).filter(a => a.fn.k === "animador").length);
   function synergies() {
     const b = { hp: 0, atk: 0, crit: 0, en: 0, list: [] }, count = {};
-    for (const id of state.team) { const r = ROLE(D.CLOWN_SKILLS[id].aType); count[r] = (count[r] || 0) + 1; }
-    for (const [r, n] of Object.entries(count)) if (n >= 2) { ROLE_BONUS[r][1](b); b.list.push(`2× ${r}: ${ROLE_BONUS[r][0]}`); }
+    for (const id of state.team) { const r = funcao(id).k; count[r] = (count[r] || 0) + 1; }
+    for (const [r, n] of Object.entries(count)) if (n >= 2) { ROLE_BONUS[r][1](b); b.list.push(`2× ${FUNCOES[r][1]}: ${ROLE_BONUS[r][0]}`); }
     const pairs = new Set();
     for (const d of DUOS) if (state.team.includes(d[0]) && state.team.includes(d[1])) pairs.add(`${short(d[0])} + ${short(d[1])}`);
     if (pairs.size) { b.atk += Math.min(3, pairs.size) * 0.06; b.list.push(`Entrosados (${[...pairs].slice(0, 2).join(", ")}): +${Math.min(3, pairs.size) * 6}% dano`); }
@@ -8372,7 +8390,6 @@ scenes.battle = (() => {
   }
   let crowd = 0, focus = null, crowdBtn = null, crowdBar = null, syn = null, chatT = 0;
   function bark(u, text) { for (const a of allies) a.sayT = 0; u.say = text; u.sayT = readTime(text); }
-  const RANGED = new Set(["aoe", "heal", "buff", "stun", "drain"]);
   /* o que cada habilidade faz, em palavras simples: [ícone, rótulo do botão, explicação] — segue o que cast() realmente faz */
   const EFEITO = {
     heal: ["💚", "Cura time", v => `cura o time todo (+${v}% da vida)`],
@@ -8389,9 +8406,9 @@ scenes.battle = (() => {
   const S = () => Math.min(view.unit, view.w / 225, view.h / 180) * 0.86;
 
   function unitAlly(id, i) {
-    const st = stats(id), sk = D.CLOWN_SKILLS[id], ranged = RANGED.has(sk.aType) || [1, 11, 21, 22].includes(id);
-    const hp = st.hp * 3 * (1 + syn.hp + rel("hp") * 0.2);
-    return { side: 0, id, i, sk, ranged, hp, max: hp, atk: st.atk * (1 + syn.atk + rel("atk") * 0.15), x: -40 - i * 20, y: 0, cd: rand(0.3, 0.9), en: 0, anim: "walk", at: 0, dur: 0, shield: rel("shield") ? hp * 0.25 * rel("shield") : 0, buff: 0, stun: 0, flash: 0, say: "", sayT: 0 };
+    const st = stats(id), sk = D.CLOWN_SKILLS[id], fn = funcao(id), ranged = fn.longe;
+    const hp = st.hp * 3 * fn.vida * (1 + syn.hp + rel("hp") * 0.2);
+    return { side: 0, id, i, sk, fn, ranged, hp, max: hp, atk: st.atk * fn.dano * (1 + syn.atk + rel("atk") * 0.15), x: -40 - i * 20, y: 0, cd: rand(0.3, 0.9), en: 0, anim: "walk", at: 0, dur: 0, shield: rel("shield") ? hp * 0.25 * rel("shield") : 0, buff: 0, stun: 0, flash: 0, say: "", sayT: 0 };
   }
   const TYPES = { bat: { hp: 55, atk: 12, spd: 70, range: 30, cd: 0.9 }, skull: { hp: 90, atk: 15, spd: 45, range: 34, cd: 1.1 }, ghost: { hp: 70, atk: 17, spd: 38, range: 150, cd: 1.6, ranged: true }, pumpkin: { hp: 150, atk: 18, spd: 40, range: 34, cd: 1.4 }, spider: { hp: 80, atk: 14, spd: 85, range: 32, cd: 0.8 }, brute: { hp: 320, atk: 30, spd: 28, range: 40, cd: 1.8 }, boss: { hp: 900, atk: 40, spd: 22, range: 60, cd: 1.7 } };
   const forca = n => (1 + (n - 1) * 0.14) * Math.pow(1.045, n - 1); // força das ondas: cresce um pouco mais rápido a cada andar
@@ -8426,6 +8443,8 @@ scenes.battle = (() => {
 
   function hurt(target, dmg, from, crit) {
     if (target.hp <= 0) return 0;
+    if (from && from.side === 1 && from.curse > 0) dmg *= 0.88;
+    if (target.side === 1) { if (from?.fn?.k === "maldito") target.curse = 3; if (target.curse > 0) dmg *= 1.12; if (from?.side === 0) dmg *= animo(); }
     if (target.shield > 0) { const take = Math.min(target.shield, dmg); target.shield -= take; dmg -= take; FX.burst(target.x, high(target), "#80d0ff", 5, 60); }
     dmg = Math.round(dmg);
     target.hp -= dmg; target.flash = 0.18;
@@ -8481,7 +8500,7 @@ scenes.battle = (() => {
     for (let i = 0; i < 70; i++) FX.add({ x: rand(0, view.w), y: rand(-40, view.h * 0.3), vx: rand(-30, 30), vy: rand(80, 220), color: pick(["#ffd860", "#ff6090", "#70e0ff", "#a0ff80"]), life: rand(1, 2), size: rand(3, 6) });
     living(allies).forEach((a, i) => { a.hp = Math.min(a.max, a.hp + a.max * 0.25); a.buff = 6; setTimeout(() => { if (phase === "fight") { a.en = 100; a.stun = 0; cast(a); } }, i * 220); });
   }
-  function shoot(from, to, dmg, color, speed = 330) { shots.push({ x: from.x + (from.side ? -14 : 14), y: high(from), to, dmg, color, speed, from }); Sound.sfx("shoot"); }
+  function shoot(from, to, dmg, color, speed = 330, basico = false) { shots.push({ basico, x: from.x + (from.side ? -14 : 14), y: high(from), to, dmg, color, speed, from }); Sound.sfx("shoot"); }
 
   function finish(win) {
     phase = win ? "won" : "lost";
@@ -8540,7 +8559,7 @@ scenes.battle = (() => {
       const fill = el("b"); fill.style.cssText = "display:block;height:100%;width:0"; bar.append(fill);
       const sk = D.CLOWN_SKILLS[id], [ic, rotulo, explica] = efeito(sk);
       b.title = explica(Math.round(sk.aMult * 100)); b.setAttribute("aria-label", `${short(id)}: ${b.title}`);
-      b.append(UI.portrait(id, 1.5), el("span", "efeito-ic", ic), el("span", "", rotulo), bar);
+      b.append(el("span", "funcao", `${funcao(id).icone} ${funcao(id).nome}`), UI.portrait(id, 1.5), el("span", "efeito-ic", ic), el("span", "", rotulo), bar);
       b.addEventListener("click", () => { Sound.init(); const a = allies.find(a => a.id === id); if (a) cast(a); });
       row.append(b); btns.push({ id, b, fill, u });
     }
@@ -8553,11 +8572,11 @@ scenes.battle = (() => {
     const speed = UI.button(`Velocidade ${state.speed === 2 ? "2x" : "1x"}`, () => { state.speed = state.speed === 2 ? 1 : 2; build(); });
     const guia = el("div", "efeitos");
     guia.append(el("p", "hint", "Barra amarela cheia = toque no palhaço para usar."));
-    for (const id of state.team) { const sk = D.CLOWN_SKILLS[id], [ic, , explica] = efeito(sk), p = el("p"); p.append(el("i", "", ic), el("b", "", short(id)), document.createTextNode(" " + explica(Math.round(sk.aMult * 100)))); guia.append(p); }
+    for (const id of state.team) { const sk = D.CLOWN_SKILLS[id], [ic, , explica] = efeito(sk), p = el("p"); const fn = funcao(id); p.append(el("i", "", fn.icone), el("b", "", `${short(id)} · ${fn.nome}`), document.createTextNode(` — ${fn.faz}. ${ic} ${explica(Math.round(sk.aMult * 100))}`)); guia.append(p); }
     const plat = el("p"); plat.append(el("i", "", "🎪"), el("b", "", "PLATEIA"), document.createTextNode(" cheia: cura o time e todos usam a habilidade")); guia.append(plat);
     UI.panel(row, phase === "fight" ? crowdBtn : UI.row(go1), guia, UI.row(auto, speed, UI.button("Mudar time", () => go("book"))),
       m && phase !== "fight" ? el("p", "hint warn", `${m.name}: ${m.desc}`) : "",
-      el("p", "hint", syn.list.length ? "✦ Bônus do time: " + syn.list.join("  ✦ ") : "Dica: 2 palhaços do mesmo tipo dão bônus ao time."),
+      el("p", "hint", syn.list.length ? "✦ Bônus do time: " + syn.list.join("  ✦ ") : "Dica: 2 palhaços da mesma função dão bônus ao time."),
       trick && phase !== "fight" ? el("p", "hint ok", "Truque pronto: " + TRICKS.find(x => x[0] === trick)[2]) : "",
       el("p", "hint", relics),
       el("p", "hint", `Toque num inimigo para atacar ele primeiro. Chefe vai pisar? Toque nele! Recorde: onda ${state.bestWave}.`));
@@ -8591,9 +8610,10 @@ scenes.battle = (() => {
       else if (a.anim === "walk") play(a, "idle", 0);
       a.cd -= d;
       if (a.cd <= 0 && f && f.x < view.w - 6 && Math.abs(f.x - a.x) <= range + 8 && (a.ranged || Math.abs(f.y - a.y) < 22)) {
-        a.cd = 1.05; play(a, "attack", 0.42); a.en = Math.min(100, a.en + 9);
+        a.cd = a.fn.k === "atirador" ? 0.9 : 1.05; play(a, "attack", 0.42);
+        if (a.fn.k === "curandeiro") { const o = living(allies).filter(x => x.hp < x.max).sort((p, q) => p.hp / p.max - q.hp / q.max)[0]; if (o) { const v = Math.max(1, Math.round(o.max * 0.03)); o.hp = Math.min(o.max, o.hp + v); FX.beam(a.x, high(a), o.x, high(o), "#60ffa0", 2); FX.text(o.x, high(o) - 8, `+${v}`, "#60ffa0", 11); } } a.en = Math.min(100, a.en + 9);
         const crit = Math.random() < 0.14 + syn.crit + rel("crit") * 0.1, dmg = a.atk * rand(0.85, 1.15) * (crit ? 1.8 : 1) * (a.buff > 0 ? 1.35 : 1);
-        if (a.ranged) setTimeout(() => { if (phase === "fight" && f.hp > 0) shoot(a, f, dmg, a.sk.aColor); }, 130 / k);
+        if (a.ranged) setTimeout(() => { if (phase === "fight" && f.hp > 0) shoot(a, f, dmg, a.sk.aColor, 330, true); }, 130 / k);
         else setTimeout(() => { if (phase === "fight") { FX.slash(f.x - 6, high(f), a.sk.aColor, 1); hurt(f, dmg, a, crit); } }, 150 / k);
       }
     }
@@ -8609,13 +8629,14 @@ scenes.battle = (() => {
         const sc = forca(state.wave);
         for (let j = 0; j < 3; j++) foes.push({ side: 1, type: "bat", i: 7 + j, hp: 55 * sc, max: 55 * sc, atk: 12 * sc, spd: 70, range: 30, every: 0.9, x: view.w + 20 + j * 22, y: laneY(j, 3), cool: 1, stun: 0, flash: 0, attack: 0, shield: 0, buff: 0 });
       }
-      f.stun -= d; f.flash -= dt; f.attack -= d;
+      f.stun -= d; f.flash -= dt; f.attack -= d; f.curse -= d;
       if (f.stun > 0) { f.pisao = 0; continue; }
       if (f.pisao > 0) { // preparando: ainda dá tempo de interromper
         if ((f.pisao -= d) <= 0) { f.pisao = 0; f.cool = f.every; f.attack = 0.3; banner = { text: "💥 PISÃO DO MESTRE!", t: 1, color: "#ff6070" }; FX.shake = 16; Sound.sfx("boom"); FX.ring(f.x, f.y, "#ff5060", 170, 0.6); for (const o of living(allies)) hurt(o, f.atk * 1.1, f); }
         continue;
       }
-      const a = nearest(f, allies);
+      const perto = o => Math.hypot(o.x - f.x, (o.y - f.y) * 2) * (o.fn.k === "tanque" ? 0.45 : 1);
+      const a = living(allies).reduce((m, o) => !m || perto(o) < perto(m) ? o : m, null);
       if (!a) continue;
       const range = f.range * S(), tx = a.x + range * 0.85, dx = f.x - a.x;
       if (f.x > view.w - 24 || dx > range || (!f.ranged && Math.abs(f.y - a.y) > 14)) {
@@ -8631,7 +8652,7 @@ scenes.battle = (() => {
     for (let i = shots.length - 1; i >= 0; i--) {
       const p = shots[i], t = p.to, tx = t.x, ty = high(t), dx = tx - p.x, dy = ty - p.y, m = Math.hypot(dx, dy), v = p.speed * d;
       if (t.hp <= 0) { shots.splice(i, 1); continue; }
-      if (m <= v + 6) { shots.splice(i, 1); hurt(t, p.dmg, p.from); } else { p.x += dx / m * v; p.y += dy / m * v; FX.add({ x: p.x, y: p.y, color: p.color, life: 0.22, size: 4 }); }
+      if (m <= v + 6) { shots.splice(i, 1); hurt(t, p.dmg, p.from); if (p.basico && p.from.fn?.k === "area") { FX.ring(tx, t.y, p.color, 55 * S(), 0.35); for (const o of living(foes)) if (o !== t && Math.hypot(o.x - t.x, (o.y - t.y) * 2) < 70 * S()) hurt(o, p.dmg * 0.4, p.from); } } else { p.x += dx / m * v; p.y += dy / m * v; FX.add({ x: p.x, y: p.y, color: p.color, life: 0.22, size: 4 }); }
     }
     paintBars();
     if (!living(foes).length) finish(true);
@@ -8667,6 +8688,7 @@ scenes.battle = (() => {
         } else {
           const lunge = u.attack > 0 ? -Math.sin(u.attack / 0.3 * Math.PI) * 12 : 0;
           Mobs.monster(g, u.type, u.stun > 0 ? 0 : t + u.i * 0.17, u.x + lunge, u.y, s * (big ? 1.7 : 1), false, u.type === "ghost" ? 0.85 : 1, clamp(u.flash / 0.18, 0, 1));
+          if (u.curse > 0) { g.font = `${12 * s}px system-ui`; g.textAlign = "center"; g.fillText("🕸️", u.x + 16 * s, u.y - (big ? 90 : 46) * s); }
           // aviso do próximo golpe: o "!" enche antes de o inimigo bater
           const prep = u.pisao > 0 ? 1 - u.pisao / 1.6 : phase === "fight" && u.cool > 0 && u.cool < 0.55 && u.x < view.w - 10 && u.stun <= 0 ? 1 - u.cool / 0.55 : -1;
           if (prep >= 0) {
@@ -10322,8 +10344,8 @@ scenes.march = (() => {
       if (q >= 2) { run.banner = { text: `${PECAS[slot][0]} ${nome}!`, t: 1.8 }; Sound.sfx("brilho"); }
     } else coins(6 + q * 8);
   }
-  const maxHp = id => Math.round((70 + stats(id).hp * 0.55) * (1 + lv("hp") * 0.15) * (1 + bonus(id, "t")) * (1 + medals() * 0.08));
-  const atkOf = id => (6 + stats(id).atk * 0.3) * (1 + lv("atk") * 0.12) * (1 + bonus(id, "a")) * (1 + medals() * 0.1);
+  const maxHp = id => Math.round((70 + stats(id).hp * 0.55) * funcao(id).vida * (1 + lv("hp") * 0.15) * (1 + bonus(id, "t")) * (1 + medals() * 0.08));
+  const atkOf = id => (6 + stats(id).atk * 0.3) * funcao(id).dano * (1 + lv("atk") * 0.12) * (1 + bonus(id, "a")) * (1 + medals() * 0.1);
   const cost = k => Math.round(25 * Math.pow(1.45, lv(k)));
   const ground = () => view.h * 0.8;
   const S = () => clamp(Math.min(view.h / 250, view.w / 330), 0.8, 2);
@@ -10335,13 +10357,14 @@ scenes.march = (() => {
     ataque: ["⚔️", "Avanço", "+20% de dano; todos levam 20% a mais", 1.2, 1.2]
   };
   const forma = () => FORMAS[save_().forma] || FORMAS.linha;
-  function ordemBando() { const ids = squad(), i = ids.indexOf(save_().frente); return i > 0 ? [ids[i], ...ids.slice(0, i), ...ids.slice(i + 1)] : ids; }
+  const porFuncao = () => [...squad()].sort((a, b) => ORDEM_MARCHA.indexOf(funcao(a).k) - ORDEM_MARCHA.indexOf(funcao(b).k));
+  function ordemBando() { const ids = porFuncao(), i = ids.indexOf(save_().frente); return i > 0 ? [ids[i], ...ids.slice(0, i), ...ids.slice(i + 1)] : ids; }
   function formar() {
     const ids = ordemBando(); run.party.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); run.party.forEach((p, i) => p.i = i);
   }
   function makeParty() {
     const ids = ordemBando();
-    return ids.map((id, i) => { const max = maxHp(id); return { id, i, n: ids.length, hp: max, max, atk: atkOf(id), cd: rand(0.2, 1), pow: 3 + i * 1.5, attack: 0, cast: 0, hurt: 0, ranged: card(id).hp < card(id).atk * 5 }; });
+    return ids.map((id, i) => { const max = maxHp(id); return { id, i, n: ids.length, hp: max, max, atk: atkOf(id), cd: rand(0.2, 1), pow: 3 + i * 1.5, attack: 0, cast: 0, hurt: 0, ranged: funcao(id).longe, fn: funcao(id) }; });
   }
   function place(p) { const s = S(); const t = lugar(p); p.x = t.x; p.y = t.y; }
   const lugar = p => { const s = S(); return { x: view.w * 0.57 - p.i * Math.min(50 * s, view.w * (p.n > 5 ? 0.082 : 0.105)) + (p.i === 0 && save_().forma === "muralha" ? 16 * s : 0), y: ground() + [-26, 40, 7][p.i % 3] * s }; };
@@ -10371,8 +10394,11 @@ scenes.march = (() => {
   const buff = k => run.buffs[k] ? run.buffs[k][0] : 1;
   function healAll(f) { for (const p of run.party) if (p.hp > 0 && f > 0) { p.hp = Math.min(p.max, p.hp + p.max * f); FX.glyph(p.x, p.y - 60 * S(), "💚"); } }
   function coins(n) { const v = Math.round(n * (1 + lv("coins") * 0.15) * (1 + medals() * 0.1)); save_().coins += v; run.earned += v; run.rep.moedas += v; return v; }
+  const animo = () => 1 + 0.1 * Math.min(2, alive().filter(p => p.fn.k === "animador").length);
   function damage(e, dmg) {
     if (e.hp <= 0) return;
+    if (e.curse > 0) dmg *= 1.12;
+    dmg *= animo();
     if (e.mark > 0) dmg *= e.markT || 1.3;
     e.hp -= dmg; e.flash = 0.12;
     FX.text(e.x + rand(-8, 8), e.y - 56 * S(), `${Math.round(dmg)}`, "#fff", 11);
@@ -10404,6 +10430,7 @@ scenes.march = (() => {
       ally: (n, s) => { for (let i = 0; i < n; i++) run.allies.push({ id: p.id, x: view.w * 0.5 + i * 30, y: ground() + (i % 2) * 18, t: s, cd: 0.3, attack: 0, atk: p.atk * 0.7 }); },
       gold: n => gain(n), magnet() {}, tp() {}, wall: s => run.wall = s, after: (s, fn) => run.timers.push({ t: s, fn }), hazard: h => { if (h.k === "mine") { h.x = rand(view.w * 0.55, view.w * 0.92); h.y = ground() + rand(-4, 24); } run.hazards.push(h); }
     });
+    if (p.fn.k === "maldito") for (const e of run.foes) if (e.hp > 0 && e.x < view.w) e.curse = 5;
   }
   function strike(g) {
     run.banner = { text: `${g.icon} ${g.ult}`, t: 2 }; FX.shake = 18; Sound.sfx("boom"); Sound.sfx("magic");
@@ -10440,8 +10467,8 @@ scenes.march = (() => {
   function panel() {
     const m = save_();
     if (!run) {
-      const team = el("div", "row wrap"); for (const id of squad()) { const c = el("div", "cell"); c.append(UI.portrait(id, 1.4), el("span", "", short(id))); team.append(c); }
-      const list = el("div", "info"); for (const id of squad()) list.append(el("p", "hint", `${short(id)} · ${POW[id].m.n}: ${POW[id].m.d}`));
+      const team = el("div", "row wrap"); for (const id of squad()) { const c = el("div", "cell"); c.append(UI.portrait(id, 1.4), el("span", "", short(id)), el("span", "funcao", `${funcao(id).icone} ${funcao(id).nome}`)); team.append(c); }
+      const list = el("div", "info efeitos"); for (const id of porFuncao()) { const f = funcao(id), l = el("p"); l.append(el("i", "", f.icone), el("b", "", `${short(id)} · ${f.nome}`), document.createTextNode(` — ${f.faz}. ${POW[id].m.n}: ${POW[id].m.d}`)); list.append(l); }
       UI.panel(UI.row(UI.button(`🥁 Marchar da onda ${m.wave}`, start, "big red"), UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), UI.row(UI.button("🎒 Equipamento", equipamento), UI.button(`🎖️ ${medals()} Recomeçar`, renascer), UI.button("📋 Relatório", relatorio)), el("p", "hint", `Recorde: onda ${m.best}. O time é o elenco do Circo (até 7). Toque no tambor no ritmo para entrar em frenesi; toque num soldado para focar.`), team, list, shop(), UI.button("↺ Voltar à onda 1 (mantém melhorias)", () => { m.wave = 1; save(); panel(); }, "wide"));
       return;
     }
@@ -10449,7 +10476,7 @@ scenes.march = (() => {
     ui.skills = run.party.map(p => { const b = UI.button("", () => useSkill(p), "skill"); const fill = el("i"); b.append(UI.portrait(p.id, 1.35), fill, el("span", "", POW[p.id].m.n)); skills.append(b); return { b, fill, p }; });
     const desc = el("p", "hint"), escreve = () => desc.textContent = `${forma()[1]}: ${forma()[2]}. Na frente: ${short(run.party[0].id)}.`;
     const bForma = UI.button(`${forma()[0]} ${forma()[1]}`, () => { const k = Object.keys(FORMAS); m.forma = k[(k.indexOf(m.forma || "linha") + 1) % k.length]; bForma.textContent = `${forma()[0]} ${forma()[1]}`; escreve(); Sound.sfx("drum"); save(); });
-    const bFrente = UI.button("🚩 Trocar a frente", () => { const ids = ordemBando(); m.frente = ids[1] || ids[0]; if (ids.length > 2) { const i = squad().indexOf(ids[0]); m.frente = squad()[(i + 1) % ids.length]; } formar(); escreve(); Sound.sfx("honk"); save(); });
+    const bFrente = UI.button("🚩 Trocar a frente", () => { const ids = ordemBando(); m.frente = ids[1] || ids[0]; if (ids.length > 2) { const base = porFuncao(); m.frente = base[(base.indexOf(ids[0]) + 1) % base.length]; } formar(); escreve(); Sound.sfx("honk"); save(); });
     escreve();
     const auto = UI.button(m.auto ? "🤖 Auto" : "✋ Manual", () => { m.auto = !m.auto; auto.textContent = m.auto ? "🤖 Auto" : "✋ Manual"; });
     const spd = UI.button(`⏩ ${run.speed}x`, () => { run.speed = run.speed === 4 ? 1 : run.speed + 1; spd.textContent = `⏩ ${run.speed}x`; });
@@ -10530,14 +10557,14 @@ scenes.march = (() => {
       if ((p.cd -= dt) <= 0) {
         const range = view.w * (p.ranged ? 0.6 : 0.48);
         const t = focus && focus.x - p.x < range * 1.3 ? focus : foes.filter(e => e.x < view.w - 14 && (e.x - p.x < range || !e.moving)).sort((a, b) => a.x - b.x)[0];
-        if (t) { p.cd = (p.ranged ? 1.15 : 0.95) * Math.pow(0.94, lv("haste")) * (1 - Math.min(0.4, bonus(p.id, "m"))) / (buff("rate") * (frenzy ? 1.6 : 1)); p.attack = 0.36; run.shots.push({ x: p.x + 10 * s, y: p.y - 40 * s, t: t, dmg: p.atk * forma()[3] * buff("dmg") * (frenzy ? 1.3 : 1), col: D.CLOWN_SKILLS[p.id].aColor, sx: p.x, k: 0, icon: job(p.id).icon }); Sound.sfx("shoot"); }
+        if (t) { if (p.fn.k === "curandeiro") { const o = alive().filter(x => x.hp < x.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (o) { const v = o.max * 0.03; o.hp = Math.min(o.max, o.hp + v); FX.beam(p.x, p.y - 40 * s, o.x, o.y - 40 * s, "#60ffa0", 2); FX.glyph(o.x, o.y - 60 * s, "💚"); } } p.cd = (p.fn.k === "atirador" ? 0.85 : 1) * (p.ranged ? 1.15 : 0.95) * Math.pow(0.94, lv("haste")) * (1 - Math.min(0.4, bonus(p.id, "m"))) / (buff("rate") * (frenzy ? 1.6 : 1)); p.attack = 0.36; run.shots.push({ x: p.x + 10 * s, y: p.y - 40 * s, t: t, dmg: p.atk * forma()[3] * buff("dmg") * (frenzy ? 1.3 : 1), col: D.CLOWN_SKILLS[p.id].aColor, sx: p.x, k: 0, icon: job(p.id).icon, fn: p.fn.k }); Sound.sfx("shoot"); }
       }
     }
     for (let i = run.shots.length - 1; i >= 0; i--) {
       const q = run.shots[i], t = q.t;
       const dx = t.x - q.x, dy = t.y - 30 * s - q.y, d = Math.hypot(dx, dy), v = 460 * dt;
       q.k += dt;
-      if (d <= v || q.k > 1.5) { run.shots.splice(i, 1); if (t.hp > 0) { damage(t, t.type === "shield" && q.k < 2 ? q.dmg * 0.7 : q.dmg); t.kb = 0.12; } } else { q.x += dx / d * v; q.y += dy / d * v; }
+      if (d <= v || q.k > 1.5) { run.shots.splice(i, 1); if (t.hp > 0) { if (q.fn === "maldito") t.curse = 3; damage(t, t.type === "shield" && q.k < 2 ? q.dmg * 0.7 : q.dmg); t.kb = 0.12; if (q.fn === "area") { FX.ring(t.x, t.y - 10, q.col, 50 * s, 0.35); for (const o of run.foes) if (o !== t && o.hp > 0 && Math.abs(o.x - t.x) < 55 * s) damage(o, q.dmg * 0.4); } } } else { q.x += dx / d * v; q.y += dy / d * v; }
     }
     for (let i = run.hazards.length - 1; i >= 0; i--) {
       const z = run.hazards[i], c = center(); z.t -= dt; z.a = (z.a || 0) + dt * 4; z.tick = (z.tick || 0) - dt;
@@ -10548,7 +10575,7 @@ scenes.march = (() => {
     for (let i = run.allies.length - 1; i >= 0; i--) { const f = run.allies[i]; f.t -= dt; f.attack -= dt; if ((f.cd -= dt) <= 0) { const t = foes.find(e => e.x < view.w); if (t) { f.cd = 0.8; f.attack = 0.36; run.shots.push({ x: f.x, y: f.y - 40 * s, t, dmg: f.atk, col: "#c8a0ff", k: 0, icon: "✨" }); } } if (f.t <= 0) run.allies.splice(i, 1); }
     const front = Math.max(...alive().map(p => p.x), 0);
     for (const e of run.foes) {
-      e.flash -= dt; e.attack -= dt; e.kb -= dt; e.moving = false; if (e.hp <= 0) continue;
+      e.flash -= dt; e.attack -= dt; e.kb -= dt; e.curse -= dt; e.moving = false; if (e.hp <= 0) continue;
       if (afflictions(e, dt, run.foes, damage)) continue;
       const def = FOE[e.type], stop = Math.min(view.w - 34, front + (def[2] + (e.boss ? 16 : 0)) * s + (run.wall > 0 ? 50 * s : 0)); // arqueiro nunca para fora da tela
       if (e.kb > 0 && !e.boss) e.x += 40 * dt;
@@ -10556,8 +10583,9 @@ scenes.march = (() => {
       else if ((e.cd -= dt) <= 0) {
         e.cd = e.boss ? 1.7 : 1.3; e.attack = 0.45;
         const targets = alive(); if (!targets.length) continue;
-        const t = def[2] > 100 ? pick(targets) : targets.reduce((a, b) => b.x > a.x ? b : a);
-        const dmg = run.shield > 0 || run.wall > 0 ? 0 : e.dmg * Math.pow(0.94, lv("armor")) * forma()[4];
+        const tanques = targets.filter(p => p.fn.k === "tanque");
+        const t = def[2] > 100 ? pick(tanques.length && Math.random() < 0.6 ? tanques : targets) : targets.reduce((a, b) => b.x > a.x ? b : a);
+        const dmg = run.shield > 0 || run.wall > 0 ? 0 : e.dmg * (e.curse > 0 ? 0.88 : 1) * Math.pow(0.94, lv("armor")) * forma()[4];
         const leva = p => p.i === 0 && m.forma === "muralha" ? 0.55 : 1;
         if (def[2] > 100) FX.beam(e.x - 10, e.y - 34 * s, t.x, t.y - 34 * s, "#d8c8a0", 2);
         if (e.boss && Math.random() < 0.35) { for (const p of targets) { p.hp -= dmg * 0.6 * leva(p); p.hurt = 0.4; } FX.shake = 14; FX.ring(e.x, e.y, "#ff5040", view.w * 0.6, 0.5); Sound.sfx("boom"); }
@@ -10589,7 +10617,7 @@ scenes.march = (() => {
     if (!fall) {
       const bw = (e.boss ? 52 : 26) * s; g.fillStyle = "#12041c"; g.fillRect(e.x - bw / 2, e.y + 6, bw, 5); g.fillStyle = e.boss ? "#ff4050" : "#e87858"; g.fillRect(e.x - bw / 2 + 1, e.y + 7, (bw - 2) * clamp(e.hp / e.max, 0, 1), 3);
       g.font = "12px system-ui"; g.textAlign = "center";
-      const st = e.stun > 0 ? "💫" : e.charm > 0 ? "💗" : e.dotT > 0 ? "☠️" : e.mark > 0 ? "🎯" : "";
+      const st = e.stun > 0 ? "💫" : e.charm > 0 ? "💗" : e.dotT > 0 ? "☠️" : e.mark > 0 ? "🎯" : e.curse > 0 ? "🕸️" : "";
       if (st) g.fillText(st, e.x, e.y - 84 * k + Math.sin(t * 6) * 2);
     }
   }
@@ -10641,7 +10669,8 @@ scenes.march = (() => {
         Art.shadow(g, p.x, p.y, 15 * s);
         if (run && (run.shield > 0 || run.wall > 0)) Scenery.glow(g, p.x, p.y - 30 * s, 40 * s, "rgba(140,200,255,.35)");
         if (run && run.frenzy > 0) Scenery.glow(g, p.x, p.y - 30 * s, 40 * s, "rgba(255,140,50,.4)");
-        Art.blit(g, p.id, anim, anim === "attack" ? 0.6 - p.attack / 0.36 * 0.6 : anim === "hurt" ? 0.35 - p.hurt : t + p.i * 0.13, p.x, p.y, s * 0.68, false, { who: p });
+        const salto = !p.ranged && p.attack > 0 ? Math.sin(Math.PI * clamp(1 - p.attack / 0.36, 0, 1)) * 26 * s : 0;
+        Art.blit(g, p.id, anim, anim === "attack" ? 0.6 - p.attack / 0.36 * 0.6 : anim === "hurt" ? 0.35 - p.hurt : t + p.i * 0.13, p.x + salto, p.y, s * 0.68, false, { who: p });
         if (run) { g.fillStyle = "#12041c"; g.fillRect(p.x - 15 * s, p.y + 6, 30 * s, 5); g.fillStyle = p.hp < p.max * 0.3 ? "#ff5060" : "#58e890"; g.fillRect(p.x - 15 * s + 1, p.y + 7, (30 * s - 2) * clamp(p.hp / p.max, 0, 1), 3); }
       }]);
       if (run) {
@@ -14588,12 +14617,12 @@ const Guia = (() => {
     ["summon", "🎁", "Invocar", ["Uma invocação custa 150 💧; dez de uma vez custam 1.350 💧 e garantem pelo menos uma Rara.", "Lendária é garantida a cada 40 invocações e Alfa a cada 150.", "Repetidos viram fragmentos ✦, que sobem as estrelas do palhaço.", "🗝️ Camarim Secreto (aba Coleção): 5 palhaços lendários que não saem na invocação. Abrem nos níveis 5, 10, 15, 20 e 25 da conta e custam de 8.000 a 35.000 💧."]],
     ["book", "📖", "Coleção e evolução", ["Toque num palhaço para ver ataque, vida, habilidade e história.", "Suba o nível com 💧 e as estrelas com ✦. Os dois deixam o palhaço mais forte em todos os modos."]],
     ["camp", "🎪", "A Caravana do Abismo (campanha)", ["10 capítulos, cada um com fases, diálogos e um chefe. Toque num inimigo para focar o ataque nele.", "Apare golpes anunciados com a Reverência e guarde o Riso para atordoar. Usar palhaços diferentes em seguida faz sequência.", "O confete 🎊 compra melhorias no Camarim. Vencer um capítulo entrega roupa, móvel ou pet exclusivo.", "A conversa de cada capítulo traz um palhaço convidado para a luta do chefe: com ❤️ o chefe começa abalado; com 🪙 ele chega furioso, mas paga 50% mais 💧."]],
-    ["battle", "⚔️", "Batalha", ["Seu time de até 5 enfrenta ondas cada vez mais fortes. Quando a barra amarela de um palhaço encher, toque nele para usar a habilidade.", "Dois do mesmo tipo dão sinergia. Ondas pares e chefes oferecem relíquias, que valem até a primeira derrota.", "Entre as outras ondas você escolhe um truque de bastidor. O ! enchendo avisa o golpe do inimigo; quando o chefe preparar o pisão, toque nele para cancelar."]],
+    ["battle", "⚔️", "Batalha", ["Seu time de até 5 enfrenta ondas cada vez mais fortes. Quando a barra amarela de um palhaço encher, toque nele para usar a habilidade.", "Cada palhaço tem uma função (🛡️ Tanque, ⚔️ Lutador, 🎯 Atirador, 💥 Área, 💚 Curandeiro, 🕸️ Amaldiçoador, 🎺 Animador); duas iguais dão sinergia. Ondas pares e chefes oferecem relíquias, que valem até a primeira derrota.", "Entre as outras ondas você escolhe um truque de bastidor. O ! enchendo avisa o golpe do inimigo; quando o chefe preparar o pisão, toque nele para cancelar."]],
     ["rpg", "🗺️", "RPG: uma noite no abismo", ["Só o palhaço escolhido entra na noite. Arraste o dedo para andar; as armas atacam sozinhas. Pegue experiência, escolha armas e itens a cada nível e abra baús.", "Sobreviva 10 minutos até amanhecer. Poderes permanentes são comprados com 💧. Há piloto automático.", "Três lugares, cada um com seu chefe (abrem com 3 e 5 minutos de recorde). Duas armas evoluídas certas viram uma fusão no próximo baú."]],
     ["hell", "🔥", "Inferno de Lona", ["O circo por baixo do circo, visto pelos seus olhos. Só aparecem os palhaços que você já invocou, cada um no seu emprego.", "Arraste para andar e virar. Toque num palhaço para conversar (ou chamar para te acompanhar), em objetos para mexer, no mapa para ampliar e no elevador para trocar de andar.", "Há 15 páginas do Livro do Abismo e 9 segredos escondidos. Paredes com rachadura podem não ser paredes."]],
     ["atr", "👁️", "Atrações em 1ª Pessoa", ["Cinco passeios vistos pelos seus olhos: trem-fantasma, montanha desgovernada, vigia da noite, salão dos espelhos e passeio no circo.", "Para andar, arraste o dedo: para cima anda, para os lados vira. Um toque rápido joga torta, escolhe ou conversa.", "Cada atração guarda seu recorde e paga ingressos no fim."]],
     ["inv", "😈", "Invasão", ["O bando invade uma vila e age sozinho: você toca num palhaço para acompanhar ou dar ordens.", "No 👁️ POV você pode 🎮 assumir o controle de um palhaço: arraste para andar e toque para jogar torta nos guardas.", "😱 Assustar! e 🤫 Esconder! valem mais quando o jogo pede na hora. 👁️ POV mostra a noite pelos olhos do palhaço: arraste para olhar em volta e toque num rosto para trocar.", "Espalhe o terror e cumpra o contrato da noite para ganhar mais 🎟️. As noites sem fim encadeiam uma vila na outra."]],
-    ["march", "🥁", "Marcha", ["O circo desfila contra o exército em ondas sem fim. As habilidades têm tempo de recarga.", "Moedas de marcha 🪙 compram melhorias; chefes derrubam equipamento. Generais podem soltar pets raros.", "Da onda 15 em diante você pode recomeçar com medalhas, que deixam o bando mais forte para sempre.", "Escolha a formação (Desfile, Muralha ou Avanço) e quem vai na frente. A cada 10 ondas, derrubar o Marechal paga 🎟️, em dobro na primeira vez."]],
+    ["march", "🥁", "Marcha", ["O circo desfila contra o exército em ondas sem fim. As habilidades têm tempo de recarga.", "Cada palhaço tem uma função; tanques e lutadores marcham na frente, curandeiros atrás.", "Moedas de marcha 🪙 compram melhorias; chefes derrubam equipamento. Generais podem soltar pets raros.", "Da onda 15 em diante você pode recomeçar com medalhas, que deixam o bando mais forte para sempre.", "Escolha a formação (Desfile, Muralha ou Avanço) e quem vai na frente. A cada 10 ondas, derrubar o Marechal paga 🎟️, em dobro na primeira vez."]],
     ["noite", "🌙", "Espetáculo Noturno", ["Monte o programa: a ordem importa e repetir o mesmo tipo de número cansa a plateia. Toque APLAUSO quando a luz cruzar a faixa dourada.", "Mande palhaços em carroças para voltar com prêmios; quem viaja não se apresenta.", "Palhaços que dividem o palco criam laços, com cenas e presentes.", "Há quatro tipos de número: aplauso no tempo, sequência para decorar, suspense (segure e solte) e malabarismo. Algumas plateias têm manias, escritas no alto do palco."]],
     ["poker", "♠️", "Pôquer e Vinte e Um", ["As fichas são as suas lágrimas. No pôquer, vale a melhor mão de 5 cartas entre as 7; provocar faz o palhaço pagar mais.", "Cada palhaço tem manias: um gesto quando blefa e outro com mão forte. Confirme 3 vezes nas cartas abertas e fica anotado no 📓 Caderno.", "Torneio da Semana: 500 💧, cegas que sobem, sem recompra, prêmio em 🎟️ para o pódio.", "Mãos de pôquer vencidas com lucro dão 🎟️.", "No Vinte e Um, chegue mais perto de 21 que a banca sem passar."]],
     ["shop", "🛒", "Loja, móveis e pets", ["Móveis ficam no picadeiro e os palhaços usam sozinhos, recuperando fome, humor ou energia.", "Roupas vestem cada palhaço. Só um pet fica ativo; pets raros dão bônus de lágrimas e vêm de capítulos, generais da Marcha ou do ovo misterioso.", "Na aba Cenários você muda o circo de lugar: navio pirata, casa na árvore, cemitério e parque. Cada um tem um bicho que apronta com os palhaços."]],
