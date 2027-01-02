@@ -1883,6 +1883,15 @@ const ChibiArt = (() => {
     if (k === "blind") { cel(P("M82 166 Q180 150 278 166 L276 204 Q180 190 84 204 Z"), c, { lw: 5, deco: () => stripes(shade(c, -0.25), 82, 280, 14, 140, 220) }); tube([[272, 180], [304, 196], [300, 228]], 10, c); return; }
     for (const [x, d] of [[L, -1], [Rr, 1]]) {
       if (k === "buttons") { dot(x, y, 25, s.eye[1], 5); g.fillStyle = CRM; for (const [a, b] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) g.fill(ell(x + a, y + b, 3.6, 3.6)); stroke(P(`M${x - 7} ${y - 7} L${x + 7} ${y + 7} M${x + 7} ${y - 7} L${x - 7} ${y + 7}`), 2.5, CRM); continue; }
+      if (k === "porcelain") { // olhos enormes de boneca
+        if (closed) { stroke(P(`M${x - 30} ${y} Q${x} ${y + 18} ${x + 30} ${y}`), 7); for (let i = -1; i < 2; i++) stroke(P(`M${x + i * 16} ${y + 9} l${i * 5} 12`), 4); continue; }
+        const o = ell(x, y + 4, 33, 39); g.fillStyle = "#fffafc"; g.fill(o); g.save(); g.clip(o); dot(x, y + 9, 28, s.eye[1], 4); g.fillStyle = INK; g.fill(ell(x, y + 11, 14, 18)); shine(x - 11, y - 5, 10, 12); shine(x + 11, y + 24, 5, 5); g.restore(); stroke(o, 5);
+        stroke(P(`M${x - 36} ${y - 6} Q${x} ${y - 50} ${x + 36} ${y - 6}`), 10); for (let i = 0; i < 3; i++) stroke(P(`M${x + d * (22 + i * 6)} ${y - 28 + i * 9} l${d * 16} ${-12 + i * 3}`), 5); continue;
+      }
+      if (k === "pie") { // olho de desenho antigo, com a fatia faltando
+        if (closed) { stroke(P(`M${x - 20} ${y} Q${x} ${y - 18} ${x + 20} ${y}`), 8); continue; }
+        const o = ell(x - d * 10, y, 27, 40); g.fillStyle = "#fffdf2"; g.fill(o); stroke(o, 6); g.fillStyle = INK; g.beginPath(); g.moveTo(x - d * 10, y + 10); g.ellipse(x - d * 10, y + 10, 17, 25, 0, -0.35, TAU - 1.15); g.closePath(); g.fill(); continue;
+      }
       if (k === "hollow") { g.fillStyle = INK; g.fill(ell(x, y, 31, 34, d * -0.2)); if (!closed) { glow(x, y + 3, 20, c); g.fillStyle = c; g.fill(ell(x, y + 3, 5, 5)); } continue; }
       const socket = k === "evil" || k === "glow" || k === "crazy";
       if (socket) { g.fillStyle = INK; g.fill(ell(x, y, 34, 30, d * -0.18)); stroke(P(`M${x - 24} ${y + 33} q24 9 46 -2`), 3, shade(s.skin, -0.28)); }
@@ -2078,16 +2087,17 @@ const ChibiArt = (() => {
   const cache = new Map();
   const BOX = { cape: [50, 250, 260, 220], legL: [40, 380, 160, 100], legR: [160, 380, 160, 100], torso: [56, 250, 250, 210], collar: [70, 240, 220, 170], armL: [50, 260, 140, 180], armR: [170, 260, 140, 180], prop: [80, 60, 320, 430], hairB: [20, 0, 320, 320], face: [60, 56, 240, 250], hairF: [0, 0, 360, 260], hat: [0, -10, 360, 250], hback: [60, 370, 250, 110], hbody: [0, 290, 310, 140], hfront: [40, 370, 250, 110], hhead: [240, 170, 190, 210] };
   function part(id, name, state = "") {
-    const key = id + name + state;
+    const novo = Skins.on(), key = (novo ? Skins.art() : "") + id + name + state; // aqui "state" é a expressão do rosto
     let c = cache.get(key);
     if (c !== undefined) return c;
-    const s = SPEC[id - 1], [x, y, w, h] = BOX[name];
+    const s = novo ? Skins.ficha(SPEC[id - 1], id) : SPEC[id - 1], [x, y, w, h] = BOX[name];
     const empty = (name === "cape" && !s.cape) || (name === "prop" && !s.prop) || (name === "collar" && s.col[0] === "none") || (name === "hat" && s.hat[0] === "none");
     if (empty) c = null;
     else {
       c = document.createElement("canvas"); c.width = Math.ceil(w * R); c.height = Math.ceil(h * R);
       g = c.getContext("2d"); g.scale(R, R); g.translate(-x, -y);
       ({ cape: () => cape(s), legL: () => leg(s, -1), legR: () => leg(s, 1), torso: () => torso(s), collar: () => { g.translate(180, 272); g.scale(1.18, 1.22); g.translate(-180, -266); collar(s); }, armL: () => arm(s, -1), armR: () => arm(s, 1), prop: () => { if (s.prop !== "rope") g.translate(s.prop === "scythe" ? 10 : 24, 0); prop(s); }, hairB: () => hairBack(s), face: () => face(s, state), hairF: () => hairFront(s), hat: () => hat(s), hback: () => horseLegs(s, true), hbody: () => horseBody(s), hfront: () => horseLegs(s, false), hhead: () => horseHead(s) })[name]();
+      if (novo) Skins.tingir(c);
     }
     cache.set(key, c);
     return c;
@@ -2120,7 +2130,10 @@ const ChibiArt = (() => {
     ctx.save();
     ctx.translate(180 + p.x, 466 + (mounted ? p.y * 0.4 : p.y)); ctx.rotate(p.rot); ctx.transform(1, 0, -p.lean, p.sy, 0, 0);
     if (s.small) ctx.scale(0.86, 0.86);
+    const novo = Skins.on(), F = novo && Skins.FORMA[state.art];
+    if (novo && !mounted) { const pula = state.art === "retro" && (anim === "idle" || anim === "walk") ? Math.abs(Math.sin(t * 5 + id)) * 0.05 : 0; ctx.scale(F.corpo * (1 + pula * 0.6), F.corpo * (1 - pula)); } // 1930: tudo quica no compasso
     ctx.translate(-180, -466);
+    if (novo) Skins.atras(ctx, id, t);
     if (p.glow > 0.05) { const gr = ctx.createRadialGradient(180, 260, 10, 180, 260, 250); const col = RIMS[D.CARDS[id - 1].rarity]; gr.addColorStop(0, col + "99"); gr.addColorStop(1, col + "00"); ctx.globalAlpha = p.glow; ctx.fillStyle = gr; ctx.fillRect(-70, 0, 500, 510); ctx.globalAlpha = 1; }
     const trot = anim === "walk" || anim === "attack" ? Math.sin(t * 12) : 0;
     if (mounted) {
@@ -2136,9 +2149,9 @@ const ChibiArt = (() => {
     put(ctx, id, "torso");
     around(ctx, 140, 292, p.aL, () => put(ctx, id, "armL"));
     ctx.restore();
-    ctx.save(); ctx.translate(0, p.hy * 0.35); put(ctx, id, "collar"); ctx.restore();
+    ctx.save(); ctx.translate(0, p.hy * 0.35); put(ctx, id, "collar"); if (novo) Skins.corpo(ctx, id, t); ctx.restore();
     // cabeça
-    ctx.save(); ctx.translate(hunch * 2.2, p.hy + hunch * 1.6); around(ctx, 180, 268, p.head, () => { put(ctx, id, "face", p.state); put(ctx, id, "hairF"); put(ctx, id, "hat"); }); ctx.restore();
+    ctx.save(); ctx.translate(hunch * 2.2, p.hy + hunch * 1.6); if (novo) { ctx.translate(180, 268); ctx.scale(F.cab, F.cab); ctx.translate(-180, -268); } around(ctx, 180, 268, p.head, () => { put(ctx, id, "face", p.state); put(ctx, id, "hairF"); put(ctx, id, "hat"); if (novo) Skins.cabeca(ctx, id, t); }); ctx.restore();
     // braço direito e o que ele segura
     ctx.save(); ctx.translate(0, p.hy * 0.35);
     around(ctx, 220, 292, p.aR, () => { if (s.prop === "balloon" || s.prop === "scythe") around(ctx, 294, 396, -p.aR * 0.8 + Math.sin(t * 2) * 0.05, () => put(ctx, id, "prop")); else put(ctx, id, "prop"); put(ctx, id, "armR"); });
@@ -2645,11 +2658,12 @@ const PixArt = (() => {
 })();
 
 /* ===== estilos de arte: o botão 🎨 alterna entre todas as versões que o circo já teve ===== */
-const ART_STYLES = [["pintura", "Pintura das cartas"], ["chibi", "Chibi cartoon"], ["pixelart", "Pixel art chibi"], ["cartas", "Cartas vivas"], ["pixel", "Pintura pixelada"]];
+const ART_STYLES = [["pintura", "Pintura das cartas"], ["chibi", "Chibi cartoon"], ["pixelart", "Pixel art chibi"], ["cartas", "Cartas vivas"], ["pixel", "Pintura pixelada"], ["gotico", "Bonequinhas góticas"], ["diabo", "Diabinhos"], ["vodu", "Vodu de pano"], ["retro", "Desenho de 1930"]];
 const Art = (() => {
   const cards = SPR_CARD.map(src => { const i = new Image(); i.src = src; return i; });
-  const BASE = () => state.art === "chibi" || state.art === "pixelart" || state.art === "cartas";
-  const height = id => state.art === "chibi" ? (id >= 33 && id <= 36 ? 86 : 70) : state.art === "pixelart" ? 74 : state.art === "cartas" ? 100 : PaintArt.height(id);
+  const NOVO = () => ["gotico", "diabo", "vodu", "retro"].includes(state.art);
+  const BASE = () => NOVO() || state.art === "chibi" || state.art === "pixelart" || state.art === "cartas";
+  const height = id => state.art === "chibi" || NOVO() ? (id >= 33 && id <= 36 ? 86 : 70) : state.art === "pixelart" ? 74 : state.art === "cartas" ? 100 : PaintArt.height(id);
 
   function card(ctx, id, anim, t, H, wear) {
     const im = cards[id - 1]; if (!im || !im.naturalWidth) return;
@@ -2727,8 +2741,8 @@ const Art = (() => {
     if (state.art === "cartas") { ctx.scale(flip ? -1 : 1, 1); if (anim === "sleep") { ctx.translate(H * 0.4, -10); ctx.rotate(-1.5); } if (opt.rot) { ctx.translate(0, -H / 2); ctx.rotate(opt.rot); ctx.translate(0, H / 2); } ctx.scale(opt.sx || 1, opt.sy || 1); card(ctx, id, anim, t, H, wear); }
     else {
       delete inner.alpha;
-      const sheet = state.art === "chibi" ? ChibiArt : PixArt;
-      sheet.blit(ctx, id, anim, t, 0, 0, state.art === "chibi" ? H / 73 : H / 56, flip, inner);
+      const vetor = state.art === "chibi" || NOVO(), sheet = vetor ? ChibiArt : PixArt;
+      sheet.blit(ctx, id, anim, t, 0, 0, vetor ? H / 73 : H / 56, flip, inner);
     }
     if (flip) ctx.scale(-1, 1);
     for (const slot of ["neck", "face", "head"]) Loja.drawWear(ctx, wear, slot, head, t, H);
@@ -2793,9 +2807,12 @@ const CircoFX = (() => {
     if (!who) return base(g, id, anim, t, x, y, scale, flip, opt);
     const now = performance.now() / 1000;
     let s = W.get(who);
-    if (!s) W.set(who, s = { face: flip ? -1 : 1, anim, last: now, p: [], acc: 0, passo: -1, prox: R(3, 12) });
+    if (!s) W.set(who, s = { face: flip ? -1 : 1, pede: flip ? -1 : 1, desde: now, anim, last: now, p: [], acc: 0, passo: -1, prox: R(3, 12) });
     const dt = Math.min(0.06, now - s.last); s.last = now;
-    const alvo = flip ? -1 : 1;
+    const pede = flip ? -1 : 1;
+    if (pede !== s.pede) { s.pede = pede; s.desde = now; } // só vira se o novo lado durar: tremidas não esmagam o boneco
+    if (s.alvo === undefined || now - s.desde > 0.12) s.alvo = s.pede;
+    const alvo = s.alvo;
     s.face += clamp(alvo - s.face, -dt * 13, dt * 13);
     const k = Math.max(0.12, Math.abs(s.face)), dir = alvo, H = Art.height(id) * scale;
     const vista = g.getTransform().a !== 0;
@@ -2913,8 +2930,9 @@ const Mobs = (() => {
     k.drawImage(src, 0, 0); return out;
   }
   function get(key, paint) {
-    let c = cache.get(key);
-    if (!c) { c = document.createElement("canvas"); c.width = 112; c.height = 132; g = c.getContext("2d"); paint(); c = rim(c); cache.set(key, c); }
+    const full = Skins.on() ? state.art + key : key;
+    let c = cache.get(full);
+    if (!c) { c = document.createElement("canvas"); c.width = 112; c.height = 132; g = c.getContext("2d"); paint(); c = rim(c); if (Skins.on()) c = Skins.sprite(c); cache.set(full, c); }
     if (!isPix()) return c;
     let p = cache.get("px" + key);
     if (!p) cache.set("px" + key, p = pixelate(c));
@@ -3325,6 +3343,106 @@ const Soldados = (() => {
   return { draw };
 })();
 
+/* ===== quatro estilos novos: cor, textura e enfeites para palhaços, bichos e inimigos ===== */
+const Skins = (() => {
+  const NOMES = ["gotico", "diabo", "vodu", "retro"];
+  const on = () => NOMES.includes(state.art), art = () => state.art;
+  const TAU = Math.PI * 2, INK = "#170b14";
+  /* rampas: sombra, meio-tom e luz */
+  const RAMPA = { gotico: [[20, 9, 34], [118, 74, 132], [250, 238, 248]], diabo: [[34, 2, 10], [208, 34, 48], [255, 222, 166]], vodu: [[38, 22, 12], [150, 112, 72], [238, 218, 178]], retro: [[22, 17, 18], [134, 124, 112], [250, 241, 216]] };
+  const FORCA = { gotico: 0.6, diabo: 0.62, vodu: 0.7, retro: 1 };
+  /* recolore uma tela já pintada (uma vez só, fica guardada) */
+  function tingir(c, estilo = state.art) {
+    const w = c.width, h = c.height, k = c.getContext("2d", { willReadFrequently: true }), d = k.getImageData(0, 0, w, h), o = d.data, R = RAMPA[estilo], f = FORCA[estilo];
+    for (let i = 0; i < o.length; i += 4) {
+      if (!o[i + 3]) continue;
+      const r = o[i], g = o[i + 1], b = o[i + 2], l = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+      let q = f, A, B, t;
+      if (l < 0.5) { A = R[0]; B = R[1]; t = l * 2; } else { A = R[1]; B = R[2]; t = (l - 0.5) * 2; }
+      let nr = A[0] + (B[0] - A[0]) * t, ng = A[1] + (B[1] - A[1]) * t, nb = A[2] + (B[2] - A[2]) * t;
+      if (estilo === "retro" && r > 90 && r > g * 1.6 && r > b * 1.35) { nr = 60 + l * 260; ng = 16 + l * 60; nb = 18 + l * 50; } // o vermelho sobrevive ao preto e branco
+      if (estilo === "diabo" && r > 180 && g > 150 && b < 140) q = 0.1; // olhos amarelos continuam acesos
+      o[i] = r + (nr - r) * q; o[i + 1] = g + (ng - g) * q; o[i + 2] = b + (nb - b) * q;
+      if (estilo === "vodu") { const p = i / 4, x = p % w, y = (p / w) | 0, trama = ((x % 4 === 0) !== (y % 4 === 0) ? -15 : 4) + ((x * 7 + y * 13) % 11) - 5; if (l > 0.18) { o[i] += trama; o[i + 1] += trama; o[i + 2] += trama; } }
+    }
+    k.putImageData(d, 0, 0); return c;
+  }
+  /* o que muda no desenho de cada palhaço */
+  function ficha(s, id) {
+    const e = state.art;
+    if (e === "gotico") return Object.assign({}, s, { skin: "#f1e8ee", eye: ["porcelain", ["#8a4cc8", "#c8365c", "#3c8c9c", "#b87830"][id % 4]], mouth: s.mouth === "none" ? "none" : ["smile", "purse", "frown"][id % 3], nose: s.nose ? "#a82c50" : null, mk: [["cheeks", "#e05c8c"], ["tears", "#4c2c70"], ["crack", "#3c2438"]][id % 3] });
+    if (e === "diabo") return Object.assign({}, s, { eye: ["evil", "#ffe030"], mouth: ["teeth", "laugh", "tongue", "teeth"][id % 4], nose: "point", mk: ["stripes", "#5c0610"] });
+    if (e === "vodu") return Object.assign({}, s, { skin: "#d8bc8c", eye: ["buttons", ["#2c1c18", "#6c2030", "#28485c", "#3c4c28"][id % 4]], mouth: s.mouth === "none" ? "none" : "stitch", nose: "#7c3c2c", mk: ["stitchline", "#4c2c1c"] });
+    return Object.assign({}, s, { skin: "#f7efd8", eye: ["pie", INK], mouth: ["laugh", "grin", "tongue"][id % 3], nose: "#17101a", mk: ["cheeks", "#d8463c"] });
+  }
+  /* proporções: cabeça e corpo */
+  const FORMA = { gotico: { cab: 1.2, corpo: 0.84 }, diabo: { cab: 1.08, corpo: 0.92 }, vodu: { cab: 1.1, corpo: 0.94 }, retro: { cab: 1.04, corpo: 1 } };
+
+  const elipse = (g, x, y, rx, ry, cor, lw = 5, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fillStyle = cor; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } };
+  const forma = (g, d, cor, lw = 5) => { const p = new Path2D(d); g.fillStyle = cor; g.fill(p); if (lw) { g.lineWidth = lw; g.lineJoin = "round"; g.strokeStyle = INK; g.stroke(p); } };
+  /* atrás do boneco (espaço do desenho: pés em 180,466) */
+  function atras(g, id, t) {
+    if (state.art === "diabo") {
+      const bate = Math.sin(t * 6 + id) * 0.16;
+      for (const d of [-1, 1]) { g.save(); g.translate(180 + d * 40, 300); g.scale(d, 1); g.rotate(bate); forma(g, "M0 0 Q50 -110 168 -96 Q142 -66 156 -34 Q122 -46 112 -8 Q86 -30 70 12 Q44 -6 10 44 Z", "#7c0c24", 7); g.lineWidth = 4; g.strokeStyle = "#3c0412"; g.stroke(new Path2D("M4 6 Q56 -70 168 -96 M8 12 Q60 -36 112 -8")); g.restore(); }
+      const rab = Math.sin(t * 3 + id) * 26;
+      for (const [w, c] of [[17, INK], [9, "#c01c30"]]) { g.lineWidth = w; g.lineCap = "round"; g.strokeStyle = c; g.beginPath(); g.moveTo(200, 410); g.bezierCurveTo(290, 470, 330, 400, 320 + rab, 350); g.stroke(); }
+      forma(g, `M${320 + rab} 308 L${346 + rab} 352 L${322 + rab} 342 L${296 + rab} 356 Z`, "#c01c30", 6);
+    } else if (state.art === "gotico") {
+      const y = 150 + Math.sin(t * 1.5) * 5, aura = g.createRadialGradient(180, 250, 20, 180, 250, 230); aura.addColorStop(0, "rgba(190,130,255,.34)"); aura.addColorStop(1, "rgba(190,130,255,0)"); g.fillStyle = aura; g.fillRect(-60, 10, 480, 480);
+      for (let i = 0; i < 5; i++) { const a = t * 0.7 + i * 1.256 + id; elipse(g, 180 + Math.cos(a) * 165, y + 90 + Math.sin(a * 1.3) * 120, 6, 9, ["#c8365c", "#8a4cc8"][i % 2], 2.5, a); } // pétalas
+    }
+  }
+  /* na frente do corpo e na cabeça */
+  function corpo(g, id, t) {
+    if (state.art === "vodu") {
+      for (const [x, y, a, c] of [[150, 340, -0.7, "#d8262c"], [214, 372, 0.9, "#f0b83c"], [196, 316, 0.3, "#3a78c8"]].slice(0, 2 + id % 2)) { const px = x + Math.cos(a - 1.57) * 62, py = y + Math.sin(a - 1.57) * 62; g.lineWidth = 7; g.strokeStyle = INK; g.beginPath(); g.moveTo(x, y); g.lineTo(px, py); g.stroke(); g.lineWidth = 3; g.strokeStyle = "#e8ecf4"; g.stroke(); elipse(g, px, py, 13, 13, c, 5); elipse(g, px - 4, py - 4, 4, 4, "#fff", 0); }
+      g.setLineDash([12, 10]); g.lineWidth = 5; g.strokeStyle = "#3c2014"; g.beginPath(); g.moveTo(180, 300); g.quadraticCurveTo(170, 352, 182, 400); g.stroke(); g.setLineDash([]);
+    } else if (state.art === "retro") { for (const y of [318, 354, 390]) elipse(g, 180, y, 13, 13, "#f7efd8", 5); }
+  }
+  function cabeca(g, id, t) {
+    if (state.art === "diabo") for (const d of [-1, 1]) { forma(g, `M${180 + d * 44} 88 Q${180 + d * 56} 30 ${180 + d * 112} 4 Q${180 + d * 96} 46 ${180 + d * 92} 96 Z`, "#d8223a", 7); g.lineWidth = 4; g.strokeStyle = "#7c0c1c"; g.stroke(new Path2D(`M${180 + d * 62} 66 q${d * 14} 6 ${d * 28} 0 M${180 + d * 74} 44 q${d * 9} 5 ${d * 18} 0`)); }
+    else if (state.art === "gotico") { // laço de cetim e rosa
+      const x = id % 2 ? 106 : 254, y = 96; for (const d of [-1, 1]) forma(g, `M${x} ${y} Q${x + d * 52} ${y - 44} ${x + d * 58} ${y - 4} Q${x + d * 52} ${y + 30} ${x} ${y} Z`, "#4c1438"); elipse(g, x, y, 20, 20, "#a81c48"); g.lineWidth = 4; g.strokeStyle = "#f08cac"; g.beginPath(); g.arc(x, y, 11, 0.3, 4.6); g.stroke(); g.beginPath(); g.arc(x + 2, y + 1, 4, 2, 6); g.stroke();
+    } else if (state.art === "vodu") { forma(g, "M104 92 L142 82 L150 120 L112 130 Z", "#8c5c7c", 4); g.setLineDash([7, 6]); g.lineWidth = 3; g.strokeStyle = "#f0dcb4"; g.strokeRect(112, 92, 28, 28); g.setLineDash([]); }
+  }
+  /* bichos e inimigos: a mesma tinta, mais um enfeite no alto da criatura */
+  function enfeite(g, x, y, u) {
+    g.save(); g.translate(x, y); g.scale(u, u);
+    if (state.art === "diabo") for (const d of [-1, 1]) forma(g, `M${d * 3} 5 Q${d * 6} -7 ${d * 15} -11 Q${d * 11} -2 ${d * 12} 7 Z`, "#e0283c", 2);
+    else if (state.art === "gotico") { for (const d of [-1, 1]) forma(g, `M0 2 Q${d * 12} -9 ${d * 14} 1 Q${d * 12} 9 0 2 Z`, "#a81c58", 1.8); elipse(g, 0, 2, 3.5, 3.5, "#f08cac", 1.6); }
+    else if (state.art === "vodu") { g.lineWidth = 3; g.strokeStyle = INK; g.beginPath(); g.moveTo(2, 8); g.lineTo(11, -9); g.stroke(); g.lineWidth = 1.2; g.strokeStyle = "#eef"; g.stroke(); elipse(g, 11, -10, 4.5, 4.5, "#d8262c", 1.8); }
+    else { g.rotate(0.22); elipse(g, 0, 5, 13, 3.5, "#17101a", 1.4); forma(g, "M-8 5 Q-9 -8 0 -8 Q9 -8 8 5 Z", "#17101a", 1.4); g.fillStyle = "#c4342c"; g.fillRect(-8, 0, 16, 3); }
+    g.restore();
+  }
+  function sprite(c) {
+    const out = document.createElement("canvas"); out.width = c.width; out.height = c.height;
+    const k = out.getContext("2d", { willReadFrequently: true }); k.drawImage(c, 0, 0); tingir(out);
+    const w = out.width, h = out.height, a = k.getImageData(0, 0, w, h).data;
+    let topo = -1, soma = 0, n = 0;
+    for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 200) { if (topo < 0) topo = y; soma += x; n++; } if (topo >= 0 && y > topo + h * 0.07) break; }
+    if (n) enfeite(k, soma / n, topo + h * 0.035, w / (w > 150 ? 130 : 100));
+    return out;
+  }
+  return { on, art, tingir, ficha, FORMA, atras, corpo, cabeca, sprite, enfeiteEm: (g, u) => enfeite(g, 0, 0, u) };
+})();
+
+/* soldados são desenhados a cada quadro: vão para uma tela à parte e ganham a tinta do estilo */
+(() => {
+  const base = Soldados.draw, buf = document.createElement("canvas"), b = buf.getContext("2d");
+  const FILTRO = { gotico: "sepia(.7) hue-rotate(225deg) saturate(1.5) brightness(1.08)", diabo: "sepia(1) hue-rotate(-42deg) saturate(3.4) brightness(.95)", vodu: "sepia(1) saturate(.85) brightness(.95)", retro: "grayscale(1) sepia(.28) contrast(1.35)" };
+  Soldados.draw = (ctx, type, t, size, o = {}) => {
+    if (!Skins.on()) return base(ctx, type, t, size, o);
+    const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1, w = Math.ceil(size * 2.6 * k), h = Math.ceil(size * 2 * k);
+    if (buf.width < w || buf.height < h) { buf.width = Math.max(buf.width, w); buf.height = Math.max(buf.height, h); }
+    b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, w + 2, h + 2); b.setTransform(k, 0, 0, k, w / 2, h * 0.8);
+    base(b, type, t, size, o);
+    ctx.save(); if ("filter" in ctx) ctx.filter = FILTRO[state.art];
+    ctx.drawImage(buf, 0, 0, w, h, -w / 2 / k, -h * 0.8 / k, w / k, h / k); ctx.restore();
+    ctx.save(); ctx.translate(0, -size * 1.02); Skins.enfeiteEm(ctx, size / 120); ctx.restore();
+  };
+})();
+
 /* ===== MÓVEIS DO PICADEIRO: comprados com o saque da Invasão, e usados pelos palhaços ===== */
 const Moveis = (() => {
   /* u: como o palhaço usa {a:animação, z:altura, dx, dy, d:duração, fx:efeito, n:vagas}
@@ -3692,7 +3810,7 @@ const Pets = (() => {
       c = document.createElement("canvas"); c.width = 74; c.height = 66; const k = c.getContext("2d", { willReadFrequently: true }); k.drawImage(big, 0, 0, 74, 66);
       const d = k.getImageData(0, 0, 74, 66), o = d.data; for (let i = 0; i < o.length; i += 4) { if (o[i + 3] > 110) { for (let q = 0; q < 3; q++) o[i + q] = Math.min(255, Math.round(o[i + q] / 26) * 26); o[i + 3] = 255; } else o[i + 3] = 0; }
       k.putImageData(d, 0, 0);
-    } else c = big;
+    } else c = Skins.on() ? Skins.sprite(big) : big;
     cache.set(key, c);
     return c;
   }
