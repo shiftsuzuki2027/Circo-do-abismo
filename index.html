@@ -2658,7 +2658,7 @@ const PixArt = (() => {
 })();
 
 /* ===== estilos de arte: o botão 🎨 alterna entre todas as versões que o circo já teve ===== */
-const ART_STYLES = [["pintura", "Pintura das cartas"], ["chibi", "Chibi cartoon"], ["pixelart", "Pixel art chibi"], ["cartas", "Cartas vivas"], ["pixel", "Pintura pixelada"], ["gotico", "Bonequinhas góticas"], ["diabo", "Diabinhos"], ["vodu", "Vodu de pano"], ["retro", "Desenho de 1930"]];
+const ART_STYLES = [["pintura", "Pintura das cartas"], ["chibi", "Chibi cartoon"], ["pixelart", "Pixel art chibi"], ["pixel", "Pintura pixelada"], ["gotico", "Bonequinhas góticas"], ["diabo", "Diabinhos"], ["vodu", "Vodu de pano"], ["retro", "Desenho de 1930"]];
 const Art = (() => {
   const cards = SPR_CARD.map(src => { const i = new Image(); i.src = src; return i; });
   const NOVO = () => ["gotico", "diabo", "vodu", "retro"].includes(state.art);
