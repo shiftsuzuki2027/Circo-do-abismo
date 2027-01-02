@@ -325,6 +325,7 @@ header{gap:6px;padding:7px 8px;background:radial-gradient(120% 160% at 50% -40%,
 [data-scene=camp] #panel{max-height:46%;padding:8px 10px}
 [data-scene=camp] .camp-habs .portrait{width:30px!important;height:34px!important}
 [data-scene=camp] #app.lutando #panel,#app.lutando[data-scene=camp] #panel{max-height:48%}
+.skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.skins .skin{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;min-width:0;font-size:12px;line-height:1.15}.skins .skin canvas{max-width:100%}.skins .skin b{font-weight:400}.skins .skin span{font-size:11px;color:#ffe27a}.skins .skin.em{border-color:#ffe27a;box-shadow:0 0 12px #ffd86080}.skins .skin.trancada canvas{filter:brightness(.55) saturate(.6)}
 </style>
 </head>
 <body>
@@ -332,8 +333,7 @@ header{gap:6px;padding:7px 8px;background:radial-gradient(120% 160% at 50% -40%,
   <header>
     <h1>CIRCO DO<br>ABISMO</h1>
     <div class="pill">👻 <span id="souls">0</span><small id="income"></small></div>
-    <div class="pill">💰 <span id="saque">0</span></div>
-    <button type="button" class="pill" id="tk" aria-label="Bilhetes do circo">🎟️ <span id="bilhetes">0</span></button>
+    <button type="button" class="pill" id="tk" aria-label="Ingressos">🎟️ <span id="bilhetes">0</span></button>
     <button class="icon" id="style" type="button" aria-label="Estilo da arte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2 0 1.500-2 1-3-.6-1.4.4-2.500 2-2.500h3c2 0 3-1.500 3-3.500 0-5-4-9-9-9z"/><circle cx="7.500" cy="11" r="1.200"/><circle cx="11" cy="7.500" r="1.200"/><circle cx="16" cy="8.500" r="1.200"/></svg></button>
     <button class="icon" id="mute" type="button" aria-label="Som">🔊</button>
     <button class="icon" id="reset" type="button" aria-label="Recomeçar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.200-5.100M7 3v4.500h4.500"/></svg></button>
@@ -1108,6 +1108,9 @@ VOZ[37] = { v: ["Olá, dono. Você sabe quem eu sou e abriu a porta mesmo assim.
   ] };
 /* cada palhaço tem um nome próprio, sem repetir; o título da carta vem depois */
 const NOMES = ["Pipo", "Tesourinha", "Lila", "Tíbia", "Fuligem", "Guizo", "Alfinete", "Canhoto", "Serafim", "Quasímodo", "Sibilo", "Milho", "Tácito", "Anil", "Catraca", "Porcel", "Traça", "Narciso", "Fagundes", "Clave", "Zarolho", "Tarô", "Chumbinho", "Diva", "Tique", "Brasa", "Augusto", "Tostão", "Bocão", "Vulto", "Carmim", "Soneca", "Arlindo", "Marcial", "Gaspar", "Doutor Bico", "Lúcifer"];
+/* equilíbrio: cartas da mesma raridade têm a mesma força (ataque×4 + vida); o que muda é o perfil (bate mais ou aguenta mais) */
+const FORCA_BASE = { "Normal": 200, "Rara": 280, "Épica": 390, "Lendária": 540, "Alfa": 760 };
+D.CARDS.forEach(c => { const a = Math.max(0.35, Math.min(0.65, c.atk * 4 / (c.atk * 4 + c.hp))), t = FORCA_BASE[c.rarity]; c.atk = Math.round(t * a / 4); c.hp = Math.round(t * (1 - a)); });
 D.CARDS.forEach(c => { if (c.id < 37) c.name = `${NOMES[c.id - 1]}, ${c.name.replace(",", " —")}`; });
 
 /* ===== histórias: capítulos IV, V e VI de cada palhaço =====
@@ -4390,7 +4393,7 @@ const Skins = (() => {
   };
 })();
 
-/* ===== MÓVEIS DO PICADEIRO: comprados com o saque da Invasão, e usados pelos palhaços ===== */
+/* ===== MÓVEIS DO PICADEIRO: comprados com Ingressos, e usados pelos palhaços ===== */
 const Moveis = (() => {
   /* u: como o palhaço usa {a:animação, z:altura, dx, dy, d:duração, fx:efeito, n:vagas}
      e: o que melhora {fun, energy, hunger, bond, souls}
@@ -4917,7 +4920,7 @@ const RAR = { "Normal": { color: "#9fb0cc", weight: 69.6, income: 1 }, "Rara": {
 
 /* ---- estado ---- */
 const KEY = "circo2_save_v1", OLD_KEY = "circo_abismo_save_v1";
-const DEFAULT = () => ({ v: 1, souls: 1000, owned: { 1: { lvl: 1, stars: 1, frags: 0, bond: 0 }, 2: { lvl: 1, stars: 1, frags: 0, bond: 0 }, 16: { lvl: 1, stars: 1, frags: 0, bond: 0 } }, team: [1, 2, 16], wave: 1, bestWave: 0, pityA: 0, pity: 0, hunger: 85, fun: 85, energy: 90, muted: false, auto: true, speed: 1, rpgBest: 0, invBest: 0, daily: "", streak: 0, seen: 0, story: {}, talked: {}, log: [], quests: null, relics: [], art: "pintura", artV: 2, saque: 200, furn: {}, placed: [], ward: {}, wear: {}, pets: {}, pet: "", ring: [], march: null, poker: null });
+const DEFAULT = () => ({ v: 1, souls: 1500, eco: 2, owned: { 1: { lvl: 1, stars: 1, frags: 0, bond: 0 }, 2: { lvl: 1, stars: 1, frags: 0, bond: 0 }, 16: { lvl: 1, stars: 1, frags: 0, bond: 0 } }, team: [1, 2, 16], wave: 1, bestWave: 0, pityA: 0, pity: 0, hunger: 85, fun: 85, energy: 90, muted: false, auto: true, speed: 1, rpgBest: 0, invBest: 0, daily: "", streak: 0, seen: 0, story: {}, talked: {}, log: [], quests: null, relics: [], art: "pintura", artV: 2, skins: {}, moeda: 2, saque: 200, furn: {}, placed: [], ward: {}, wear: {}, pets: {}, pet: "", ring: [], march: null, poker: null });
 const int = (v, d, lo = 0, hi = 1e12) => Number.isFinite(+v) ? clamp(Math.floor(+v), lo, hi) : d;
 function sanitize(raw) {
   const d = DEFAULT(), s = Object.assign(d, raw && typeof raw === "object" ? raw : {});
@@ -4928,7 +4931,15 @@ function sanitize(raw) {
   }
   if (!Object.keys(owned).length) Object.assign(owned, DEFAULT().owned);
   s.owned = owned;
+  if (raw && raw.eco !== 2) { // economia nova: o estoque antigo é convertido uma única vez (o valor original fica guardado)
+    const a = int(raw.souls, 0);
+    if (a > 5000) { s.soulsAntes = a; s.souls = Math.min(15000, Math.round(5000 + Math.sqrt(a - 5000) * 10)); }
+    s.eco = 2;
+  }
   if (raw && raw.artV !== 2) { s.art = "pintura"; s.artV = 2; }
+  if (!s.skins || typeof s.skins !== "object") s.skins = {};
+  if (raw && !raw.skins && s.art) s.skins[s.art] = true; // quem já usava um estilo continua com ele
+  if (s.art !== "pintura" && !s.skins[s.art]) s.art = "pintura";
   for (const k of ["furn", "ward", "wear", "pets"]) if (!s[k] || typeof s[k] !== "object") s[k] = {};
   if (!Array.isArray(s.placed)) s.placed = [];
   s.placed = s.placed.filter(p => p && s.furn[p.id]).slice(0, 10);
@@ -4936,6 +4947,11 @@ function sanitize(raw) {
   s.ring = s.ring.map(Number).filter(id => owned[id]).slice(0, 7);
   if (typeof s.pet !== "string" || !s.pets[s.pet]) s.pet = "";
   s.saque = int(s.saque, 200);
+  if (raw && raw.moeda !== 2) { // moedas unidas: saque, bilhetes e ases viram Ingressos (uma vez só)
+    s.saque += int(raw.noite?.bil, 0) * 10 + int(raw.ases, 0) * 5;
+    if (s.noite) delete s.noite.bil;
+    delete s.ases; s.moeda = 2;
+  }
   if (!s.story || typeof s.story !== "object") s.story = {};
   for (const v of Object.values(s.story)) { v.ch = int(v?.ch, 0, 0, 6); if (!Array.isArray(v.picks)) v.picks = []; }
   if (!s.talked || typeof s.talked !== "object") s.talked = {};
@@ -4965,19 +4981,23 @@ function stats(id) {
   const m = (1 + (o.lvl - 1) * 0.12) * (1 + (o.stars - 1) * 0.2) * (1 + Math.min(20, Math.floor(o.bond / 10)) * 0.01) * [1, 1.04, 1.08, 1.15, 1.18, 1.22, 1.3][state.story[id]?.ch || 0];
   return { atk: Math.round(c.atk * m), hp: Math.round(c.hp * m), power: Math.round((c.atk * 4 + c.hp) * m) };
 }
-const levelCost = id => Math.round(40 * Math.pow(state.owned[id].lvl, 1.5) * (1 + RAR[card(id).rarity].income * 0.12));
+const NIVEL_RARO = { "Normal": 1, "Rara": 1.25, "Épica": 1.6, "Lendária": 2, "Alfa": 2.5 };
+const levelCost = id => Math.round(20 * Math.pow(state.owned[id].lvl, 1.25) * NIVEL_RARO[card(id).rarity] / 5) * 5;
 const starCost = id => state.owned[id].stars;
 function income() {
   const base = Object.keys(state.owned).reduce((s, id) => s + RAR[card(+id).rarity].income * (1 + (state.owned[id].stars - 1) * 0.2), 0);
   const mood = (state.hunger + state.fun + state.energy) / 300;
-  return Math.max(1, Math.round(base * (0.5 + mood)));
+  return Math.max(1, Math.round((4 + 2 * Math.sqrt(base)) * (0.5 + mood))); // almas por MINUTO
 }
 function gain(n) { state.souls += Math.round(n); UI.hud(); }
 function spend(n) { if (state.souls < n) { UI.toast(`Faltam ${Math.ceil(n - state.souls)} 👻 almas`); Sound.sfx("lose"); return false; } state.souls -= n; UI.hud(); save(); return true; }
 
+/* 🎟️ Ingressos (state.saque): a moeda de tudo o que se desbloqueia (roupas, pets, móveis, estilos) */
+function spendB(n) { if (state.saque < n) { UI.toast(`Faltam ${Math.ceil(n - state.saque)} 🎟️ — ganhe na Invasão, no Espetáculo ou no pôquer`); Sound.sfx("lose"); return false; } state.saque -= n; UI.hud(); save(); return true; }
+
 /* ---- interface ---- */
 const UI = {
-  hud() { const pulo = $("souls").parentElement, antes = this.antes ?? state.souls; this.antes = state.souls; if (state.souls - antes > Math.max(25, income() * 3)) { pulo.classList.remove("bump"); void pulo.offsetWidth; pulo.classList.add("bump"); } $("bilhetes").textContent = state.noite?.bil || 0; $("souls").textContent = state.souls >= 1e6 ? (state.souls / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : Math.floor(state.souls).toLocaleString("pt-BR"); $("income").textContent = `+${income()}/s`; $("saque").textContent = Math.floor(state.saque).toLocaleString("pt-BR"); },
+  hud() { const pulo = $("souls").parentElement, antes = this.antes ?? state.souls; this.antes = state.souls; if (state.souls - antes > 25) { pulo.classList.remove("bump"); void pulo.offsetWidth; pulo.classList.add("bump"); } $("bilhetes").textContent = Math.floor(state.saque).toLocaleString("pt-BR"); $("souls").textContent = state.souls >= 1e6 ? (state.souls / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : Math.floor(state.souls).toLocaleString("pt-BR"); $("income").textContent = `+${income()}/min`; },
   fila: [], mostrando: "",
   toast(msg) { // um aviso de cada vez, em fila, sem um apagar o outro
     if (msg === this.mostrando || this.fila.includes(msg)) return;
@@ -5127,7 +5147,7 @@ function frame(ts) {
   if (document.getElementById("abertura")) { last = 0; return; } // o picadeiro espera a abertura acabar
   const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
   last = ts; clock += dt;
-  state.souls += income() * dt;
+  state.souls += income() / 60 * dt;
   state.hunger = Math.max(5, state.hunger - dt * 0.25); state.fun = Math.max(5, state.fun - dt * 0.2); state.energy = Math.max(5, state.energy - dt * 0.12);
   if ((autosave += dt) > 1) { autosave = 0; UI.hud(); save(); }
   if (!scene) return;
@@ -5341,13 +5361,13 @@ function aboutEvent(id) {
 
 /* ---- tarefas do dia ---- */
 const QUESTS = {
-  talk: { text: "Converse com 3 palhaços", goal: 3, prize: 200 },
-  show: { text: "Acerte 8 tempos num show", goal: 8, prize: 250, max: true },
-  wave: { text: "Vença 2 ondas na Batalha", goal: 2, prize: 300 },
-  rpg: { text: "Sobreviva 2 minutos no RPG", goal: 120, prize: 350, max: true },
-  inv: { text: "Chegue a 60% de pavor na Invasão", goal: 60, prize: 350, max: true },
-  march: { text: "Marche até vencer a onda 10", goal: 10, prize: 350, max: true },
-  pie: { text: "Acerte 3 tortas na cara", goal: 3, prize: 150 }
+  talk: { text: "Converse com 3 palhaços", goal: 3, prize: 120 },
+  show: { text: "Acerte 8 tempos num show", goal: 8, prize: 150, max: true },
+  wave: { text: "Vença 2 ondas na Batalha", goal: 2, prize: 200 },
+  rpg: { text: "Sobreviva 2 minutos no RPG", goal: 120, prize: 250, max: true },
+  inv: { text: "Chegue a 60% de pavor na Invasão", goal: 60, prize: 250, max: true },
+  march: { text: "Marche até vencer a onda 10", goal: 10, prize: 250, max: true },
+  pie: { text: "Acerte 3 tortas na cara", goal: 3, prize: 100 }
 };
 function quests() {
   const day = new Date().toDateString();
@@ -5419,7 +5439,7 @@ const Talk = (() => {
     const i = await choose([a, b], t);
     await lines((i ? rb : ra).split("|"), t);
     s.picks[n] = i; s.ch = n + 1; state.owned[id].bond += 3;
-    const prize = [120, 280, 600, 800, 1100, 2000][n]; gain(prize); Sound.sfx("win");
+    const prize = [60, 120, 180, 260, 340, 500][n]; gain(prize); Sound.sfx("win");
     hearts.textContent = "♥".repeat(s.ch) + "♡".repeat(6 - s.ch);
     await say(`♥ Confidência ${s.ch}/6 · +${prize} 👻 · ${short(id)} luta ${[4, 8, 15, 18, 22, 30][n]}% melhor.`, t);
     const got = Scenery.TRUST.find(x => x[0] === Scenery.trust()); if (got) await say(`🎪 O bando confia mais em você. O circo ganhou ${got[1]}.`, t);
@@ -6155,7 +6175,7 @@ scenes.stage = (() => {
     if (e.energy) state.energy = Math.min(100, state.energy + e.energy * 0.5);
     if (e.hunger) state.hunger = Math.min(100, state.hunger + e.hunger * 0.5);
     if (e.bond) bond(a, e.bond);
-    if (e.souls && m.cd <= 0) { m.cd = 45; reward(a, e.souls); }
+    if (e.souls && m.cd <= 0) { m.cd = 45; reward(a, Math.ceil(e.souls / 3)); }
   }
   function arrive(a) {
     const use = a.use, m = use.m, u = m.it.u;
@@ -6344,7 +6364,7 @@ scenes.stage = (() => {
     set(a, "cheer", 0.9); a.goal = null; a.vz = 170; a.squash = 0.18;
     if (combo === 1) { talk = null; actors.forEach(o => o.sayT = 0); say(a, greeting(a.id)); bond(a, 1); }
     for (let i = 0; i < 4 + combo; i++) FX.glyph(a.x + rand(-20, 20), a.y - rand(30, 60) * S(), pick(["💛", "✨", "🎵"]), { vy: -rand(30, 90), vx: rand(-40, 40), size: 13 });
-    reward(a, RAR[card(a.id).rarity].income + combo);
+    reward(a, 1 + Math.floor(combo / 4));
     if (combo > 2) FX.text(a.x, a.y - 80 * S(), `COMBO x${combo}`, "#ff80b0", 16);
     state.fun = Math.min(100, state.fun + 1);
     Sound.sfx(combo % 3 === 0 ? "giggle" : "pop");
@@ -6363,7 +6383,7 @@ scenes.stage = (() => {
     if (!hit) return;
     if (!(hit.use && hit.use.m.it.u.fx === "splat")) leave(hit); set(hit, hit.use ? hit.use.m.it.u.a : "hurt", hit.use ? 9999 : 1.1); hit.cream = 5; hit.vz = 130; hit.goal = null;
     say(hit, voice(hit.id, "p"), 3); quest("pie"); sel = hit.id; build();
-    reward(hit, 8); state.fun = Math.min(100, state.fun + 6);
+    reward(hit, 3); state.fun = Math.min(100, state.fun + 6);
     actors.filter(o => o !== hit && free(o)).slice(0, 3).forEach((o, i) => setTimeout(() => { set(o, "cheer", 1.2); say(o, Falas.fresh(["HAHAHA!", "Na cara!", "Bis! Bis!", "Essa foi arte!", "Sobrou pra sobremesa!", "Ficou melhor assim!", "Eu vi em câmera lenta!", "Nota dez e um bigode de creme!", "Quem atirou, casa comigo!", "Coitado! ...De novo!", "Agora sim é maquiagem!", "O nariz sobreviveu!"]), 1.4); if (!i) Sound.sfx("giggle"); }, 250 + i * 160));
   }
   function popcorn(p) {
@@ -6397,7 +6417,7 @@ scenes.stage = (() => {
   }
   function endShow() {
     setTimeout(() => { if (scene_on) build(); }, 0);
-    const h = show.hits, n = Math.round((h * 14 + actors.length * 8) * (h >= 11 ? 2 : 1));
+    const h = show.hits, n = Math.round((h * 6 + actors.length * 3) * (h >= 11 ? 1.5 : 1));
     show = 0; state.fun = Math.min(100, state.fun + h * 3); state.energy = Math.max(5, state.energy - 12);
     if (h >= 6) actors.forEach(a => { bond(a, h >= 10 ? 2 : 1); set(a, "cheer", 1.6); });
     gain(n); quest("show", h);
@@ -6430,7 +6450,7 @@ scenes.stage = (() => {
   function endGame(score, won, text) {
     const g = game; if (!g) return;
     g.stop(); game = null;
-    const n = Math.round(score * 12 + (won ? 80 + actors.length * 16 : 10));
+    const n = Math.round(score * 4 + (won ? 40 + actors.length * 6 : 5));
     state.fun = Math.min(100, state.fun + (won ? 24 : 8)); state.energy = Math.max(5, state.energy - 10);
     actors.forEach(a => { a.hidden = false; a.goal = null; ell(a); set(a, won ? "cheer" : "hurt", 1.8); if (won) bond(a, 2); });
     gain(n); quest("show", Math.min(12, score)); save();
@@ -6458,7 +6478,7 @@ scenes.stage = (() => {
     const a = p.a; endPrank(p); set(a, "idle", 0); a.squash = 0.14;
     say(a, Falas.fresh(p.def.lines), 2.6);
     state.fun = Math.min(100, state.fun + 5);
-    if (trollCd <= 0) { trollCd = 8; reward(a, 6 + actors.length); }
+    if (trollCd <= 0) { trollCd = 8; reward(a, 4); }
     actors.filter(o => o !== a && free(o)).slice(0, 2).forEach((o, i) => { set(o, "cheer", 1.4); o.dir = a.x > o.x ? 1 : -1; if (!i) { say(o, pick(["HAHAHA!", "Bem feito!", "De novo! De novo!", "Eu não fui.", "Anota essa!"]), 1.8); Sound.sfx("giggle"); } });
   }
 
@@ -6470,7 +6490,7 @@ scenes.stage = (() => {
   ];
   function fulfil(kind) {
     if (!request || request.tool !== kind) return;
-    const a = request.a, n = 60 + actors.length * 12;
+    const a = request.a, n = 30 + actors.length * 4;
     request = null; nextReq = rand(30, 50); bond(a, 5); sel = a.id; build();
     set(a, "cheer", 1.6); say(a, pick(["Você é o melhor dono de circo!", "ISSO! Era isso!", "Meu coração de pano agradece."]));
     reward(a, n); Sound.sfx("win");
@@ -6536,7 +6556,7 @@ scenes.stage = (() => {
   function daily() {
     const d = new Date(), today = d.toDateString(), yesterday = new Date(Date.now() - 864e5).toDateString();
     if (state.daily === today) return false;
-    const streak = state.daily === yesterday ? state.streak + 1 : 1, prize = 150 + Math.min(streak, 7) * 60;
+    const streak = state.daily === yesterday ? state.streak + 1 : 1, prize = 150 + Math.min(streak, 7) * 50;
     UI.modal(el("h2", "", "🎁 Presente do Abismo"), el("p", "", `Dia ${streak} seguido no circo. Há ${prize} 👻 almas na caixa.`),
       UI.button("Abrir a caixa", () => { if (state.daily === today) return; state.daily = today; state.streak = streak; gain(prize); save(); UI.close(); Sound.sfx("win"); for (let i = 0; i < 60; i++) FX.add({ x: view.w / 2, y: view.h * 0.45, vx: rand(-180, 180), vy: rand(-260, -40), g: 320, color: pick(["#ffd860", "#ff6090", "#70e0ff", "#a0ff80"]), life: rand(0.8, 1.6), size: rand(3, 6) }); }, "big gold wide"));
     return true;
@@ -6551,7 +6571,7 @@ scenes.stage = (() => {
       if (show) { showTap(p); return; }
       if (game) { game.down(p); return; }
       if (orb && Math.hypot(p.x - orb.x, p.y - orb.y) < 30) { gain(orb.v); FX.burst(orb.x, orb.y, "#ffe27a", 30); FX.text(orb.x, orb.y, `+${orb.v} 👻`, "#ffe27a", 18); orb = null; Sound.sfx("levelup"); return; }
-      for (let i = balloons.length - 1; i >= 0; i--) { const b = balloons[i]; if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + 12) { balloons.splice(i, 1); FX.burst(b.x, b.y, b.c, 18); gain(8); FX.text(b.x, b.y, "+8 👻", b.c); state.fun = Math.min(100, state.fun + 2); Sound.sfx("pop"); actors.filter(free).forEach(a => { if (Math.abs(a.x - b.x) < 80) a.vz = 130; }); return; } }
+      for (let i = balloons.length - 1; i >= 0; i--) { const b = balloons[i]; if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + 12) { balloons.splice(i, 1); FX.burst(b.x, b.y, b.c, 18); gain(3); FX.text(b.x, b.y, "+8 👻", b.c); state.fun = Math.min(100, state.fun + 2); Sound.sfx("pop"); actors.filter(free).forEach(a => { if (Math.abs(a.x - b.x) < 80) a.vz = 130; }); return; } }
       if (tool === "corn") { popcorn(p); fulfil("corn"); return; }
       const s = S();
       const hit = o => { const x = o.x + (o.ox || 0), y = o.y - o.z - (o.lift || 0); return Math.abs(p.x - x) < 20 * s && p.y > y - 56 * s && p.y < y + 8; };
@@ -6657,7 +6677,7 @@ scenes.stage = (() => {
       } else if (!sleeping && !busy() && !scene && (nextTalk -= dt) <= 0) { nextTalk = rand(3, 6); conversation(); }
       if (!game) sceneTick(dt);
       if (!sleeping && !busy() && !scene && (nextAct -= dt) <= 0) { nextAct = rand(1, 2.4); autonomous(); }
-      if (!orb && (nextOrb -= dt) <= 0) { nextOrb = rand(40, 70); orb = { x: -20, y: rand(view.h * 0.2, view.h * 0.45), v: 40 + Math.round(income() * 8) }; }
+      if (!orb && (nextOrb -= dt) <= 0) { nextOrb = rand(40, 70); orb = { x: -20, y: rand(view.h * 0.2, view.h * 0.45), v: 20 + income() }; }
       if (orb) { orb.x += 34 * dt; orb.y += Math.sin(clock * 3) * 22 * dt; if (orb.x > view.w + 20) orb = null; }
       if (request) { request.t -= dt; if (request.t <= 0 || !actors.includes(request.a)) { request = null; nextReq = 25; } }
       else if (!sleeping && !busy() && !UI.modalOpen && (nextReq -= dt) <= 0) { const q = pick(REQ), a = pick(actors); request = Object.assign({ a, t: 30, text: pick(q.lines) }, q); }
@@ -6736,7 +6756,7 @@ const Cards = { get: id => Promise.resolve(SPR_CARD[id - 1]) };
 scenes.summon = (() => {
   const FX = makeFX();
   let seq = null;
-  const COST = { 1: 100, 10: 900 };
+  const COST = { 1: 150, 10: 1350 };
   const ORDER = ["Normal", "Rara", "Épica", "Lendária", "Alfa"], ALFA = 150;
   function rollRarity() {
     state.pity++; state.pityA++;
@@ -6970,7 +6990,7 @@ scenes.games = (() => {
     camp: ["#b8902c", () => { const n = Object.keys(state.camp?.feito || {}).length; return n ? `História ${Math.round(n / 60 * 100)}%` : "NOVO"; }],
     battle: ["#a8304c", () => `Onda ${state.wave || 1}`], rpg: ["#6c3cb0", () => state.rpgBest ? `Recorde ${Math.floor(state.rpgBest / 60)}min` : "Novo: armas e baús", true],
     inv: ["#1c7058", () => state.invBest ? `Terror ${state.invBest}%` : "O circo age sozinho", true], march: ["#a86018", () => state.march?.best ? `Onda ${state.march.best}` : "Ondas sem fim", true],
-    poker: ["#2c5c98", () => `${Math.floor(state.souls).toLocaleString("pt-BR")} 👻 na mesa`], bj: ["#883088", () => "Contra a banca"]
+    poker: ["#2c5c98", () => `${Math.floor(state.souls).toLocaleString("pt-BR")} 🎟️ na mesa`], bj: ["#883088", () => "Contra a banca"]
   };
   function build() {
     const grid = el("div", "hub");
@@ -7015,7 +7035,7 @@ scenes.shop = (() => {
   /* ---- móveis ---- */
   function buyMove(it) {
     if (state.furn[it.id]) return;
-    if (state.saque < it.price) { UI.toast(`Faltam ${it.price - state.saque} 💰 de saque. Vá à Invasão!`); Sound.sfx("lose"); return; }
+    if (state.saque < it.price) { UI.toast(`Faltam ${it.price - state.saque} 🎟️ — ganhe na Invasão, no Espetáculo ou no pôquer`); Sound.sfx("lose"); return; }
     state.saque -= it.price; state.furn[it.id] = true; party("#ffd860");
     if (state.placed.length < Moveis.MAX) place(it.id, true);
     save(); UI.hud(); build(true);
@@ -7033,14 +7053,14 @@ scenes.shop = (() => {
     const it = Moveis.BY[mi], own = state.furn[mi], out = state.placed.some(p => p.id === mi);
     const head = el("div", "info");
     head.append(el("h3", "", `${it.icon} ${it.name}`));
-    const fxs = Object.entries(it.e).map(([k, v]) => ({ fun: `+${v} humor`, energy: `+${v} energia`, hunger: `+${v} fome`, bond: `+${v} afeto`, souls: `+${v} 👻` })[k]).join(" · ");
+    const fxs = Object.entries(it.e).map(([k, v]) => ({ fun: `+${v} humor`, energy: `+${v} energia`, hunger: `+${v} fome`, bond: `+${v} afeto`, souls: `+${v} 🎟️` })[k]).join(" · ");
     head.append(el("p", "hint", `${fxs}${it.u.n ? " · cabem dois" : ""}`));
-    head.append(UI.row(own ? UI.button(out ? "📦 Guardar" : "🎪 Pôr no circo", () => out ? store(mi) : place(mi), "big " + (out ? "" : "green")) : UI.button(`Comprar · ${it.price} 💰`, () => buyMove(it), "big gold"), UI.button("Ver picadeiro", () => go("stage"))));
-    nodes.push(head, el("p", "hint", `💰 ${state.saque} de saque (ganho na Invasão) · ${Object.keys(state.furn).length}/${Moveis.LIST.length} móveis · ${state.placed.length}/${Moveis.MAX} na lona. No picadeiro, arraste para mudar de lugar.`));
+    head.append(UI.row(own ? UI.button(out ? "📦 Guardar" : "🎪 Pôr no circo", () => out ? store(mi) : place(mi), "big " + (out ? "" : "green")) : UI.button(`Comprar · ${it.price} 🎟️`, () => buyMove(it), "big gold"), UI.button("Ver picadeiro", () => go("stage"))));
+    nodes.push(head, el("p", "hint", `🎟️ ${state.saque} ingressos · ${Object.keys(state.furn).length}/${Moveis.LIST.length} móveis · ${state.placed.length}/${Moveis.MAX} na lona. No picadeiro, arraste para mudar de lugar.`));
     const grid = el("div", "grid");
     for (const x of Moveis.LIST) {
       const c = el("button", "cell" + (x.id === mi ? " on" : ""));
-      c.append(Moveis.preview(x.id, 58), el("span", "", x.name), el("small", "", state.placed.some(p => p.id === x.id) ? "NA LONA" : state.furn[x.id] ? "SEU" : `${x.price} 💰`));
+      c.append(Moveis.preview(x.id, 58), el("span", "", x.name), el("small", "", state.placed.some(p => p.id === x.id) ? "NA LONA" : state.furn[x.id] ? "SEU" : `${x.price} 🎟️`));
       c.addEventListener("click", () => { mi = x.id; Sound.sfx("click"); talk(pick(x.l)); build(true); });
       grid.append(c);
     }
@@ -7050,12 +7070,12 @@ scenes.shop = (() => {
   /* ---- fantasias ---- */
   function wear(parts) { state.wear[who] = { ...wearNow(), ...parts }; pick_ = null; anim = "cheer"; at = 0; save(); build(true); }
   function buyItem(it) {
-    if (!spend(it.price)) return;
+    if (!spendB(it.price)) return;
     state.ward[it.id] = true; party("#ff80b0"); talk(pick(["Fiquei LINDO. Assustadoramente.", "Isso era de quem antes de mim?", "Não tiro nunca mais. Literalmente.", voice(who, "w")])); wear({ [it.slot]: it.id }); UI.hud();
   }
   function buySet(set) {
     const price = setPrice(set), miss = need(set);
-    if (miss.length && !spend(price)) return;
+    if (miss.length && !spendB(price)) return;
     miss.forEach(id => state.ward[id] = true); party("#ffd860"); talk(set.line);
     state.wear[who] = { ...set.parts }; pick_ = null; anim = "cheer"; at = 0; save(); UI.hud(); build(true);
   }
@@ -7068,18 +7088,18 @@ scenes.shop = (() => {
     for (const [k, n] of [["sets", "Conjuntos"], ...Loja.SLOTS]) chips.append(UI.button(n, () => { slot = k; pick_ = null; build(true); }, "chip" + (slot === k ? " on" : "")));
     nodes.push(strip, chips);
     const set = Loja.SETS.find(s => s.id === pick_), it = Loja.BY[pick_];
-    if (set) nodes.push(UI.row(UI.button(need(set).length ? `Comprar conjunto · ${setPrice(set)} 👻` : `Vestir ${set.name}`, () => buySet(set), "big gold")));
-    else if (it) nodes.push(UI.row(state.ward[it.id] ? (wearNow()[it.slot] === it.id ? UI.button("Tirar", () => wear({ [it.slot]: "" }), "big") : UI.button(`Vestir ${it.name}`, () => wear({ [it.slot]: it.id }), "big green")) : UI.button(`Comprar ${it.name} · ${it.price} 👻`, () => buyItem(it), "big gold")));
+    if (set) nodes.push(UI.row(UI.button(need(set).length ? `Comprar conjunto · ${setPrice(set)} 🎟️` : `Vestir ${set.name}`, () => buySet(set), "big gold")));
+    else if (it) nodes.push(UI.row(state.ward[it.id] ? (wearNow()[it.slot] === it.id ? UI.button("Tirar", () => wear({ [it.slot]: "" }), "big") : UI.button(`Vestir ${it.name}`, () => wear({ [it.slot]: it.id }), "big green")) : UI.button(`Comprar ${it.name} · ${it.price} 🎟️`, () => buyItem(it), "big gold")));
     else if (slot !== "sets" && wearNow()[slot]) nodes.push(UI.row(UI.button("Tirar esta peça", () => wear({ [slot]: "" }), "big")));
     else nodes.push(el("p", "hint", "Toque para provar. Comprou uma vez, vale para qualquer palhaço."));
     const grid = el("div", "grid");
     if (slot === "sets") for (const s of Loja.SETS) {
       const c = el("button", "cell" + (pick_ === s.id ? " on" : "")), p = Art.portrait(who, 60, 70, s.parts); p.style.width = "54px"; p.style.height = "63px";
-      c.append(p, el("span", "", s.name), el("small", "", need(s).length ? `${setPrice(s)} 👻` : "SEU"));
+      c.append(p, el("span", "", s.name), el("small", "", need(s).length ? `${setPrice(s)} 🎟️` : "SEU"));
       c.addEventListener("click", () => { pick_ = s.id; Sound.sfx("click"); talk(s.line); anim = "cheer"; at = 0; build(true); }); grid.append(c);
     } else for (const x of Loja.ITEMS.filter(x => x.slot === slot)) {
       const c = el("button", "cell" + (pick_ === x.id ? " on" : ""));
-      c.append(Loja.icon(x.id), el("span", "", x.name), el("small", "", wearNow()[x.slot] === x.id ? "USANDO" : state.ward[x.id] ? "SEU" : `${x.price} 👻`));
+      c.append(Loja.icon(x.id), el("span", "", x.name), el("small", "", wearNow()[x.slot] === x.id ? "USANDO" : state.ward[x.id] ? "SEU" : `${x.price} 🎟️`));
       c.addEventListener("click", () => { pick_ = x.id; Sound.sfx("click"); anim = "cheer"; at = 0; build(true); }); grid.append(c);
     }
     nodes.push(grid);
@@ -7089,18 +7109,18 @@ scenes.shop = (() => {
   /* ---- pets ---- */
   function adopt(p) {
     if (state.pets[p.id]) { state.pet = state.pet === p.id ? "" : p.id; }
-    else { if (!spend(p.price)) return; state.pets[p.id] = true; state.pet = p.id; party("#80ffb0"); UI.hud(); }
+    else { if (!spendB(p.price)) return; state.pets[p.id] = true; state.pet = p.id; party("#80ffb0"); UI.hud(); }
     save(); Sound.sfx(p.sound); talk(p.lines[0]); build(true);
   }
   function petsPanel(nodes) {
     const p = Pets.BY[pet], own = state.pets[pet];
     const head = el("div", "info");
     head.append(el("h3", "", `${p.icon} ${p.petName}, ${p.name}`), el("p", "hint", `Apenas um pet fica no circo por vez. ${Object.keys(state.pets).length}/${Pets.LIST.length} adotados.`),
-      UI.row(UI.button(!own ? `Adotar · ${p.price} 👻` : state.pet === pet ? "🏠 Deixar em casa" : "🎪 Levar ao circo", () => adopt(p), "big " + (!own ? "gold" : state.pet === pet ? "" : "green")), UI.button("Ver picadeiro", () => go("stage"))));
+      UI.row(UI.button(!own ? `Adotar · ${p.price} 🎟️` : state.pet === pet ? "🏠 Deixar em casa" : "🎪 Levar ao circo", () => adopt(p), "big " + (!own ? "gold" : state.pet === pet ? "" : "green")), UI.button("Ver picadeiro", () => go("stage"))));
     const grid = el("div", "grid");
     for (const x of Pets.LIST) {
       const c = el("button", "cell" + (x.id === pet ? " on" : ""));
-      c.append(Pets.preview(x.id, 66), el("span", "", x.petName), el("small", "", state.pet === x.id ? "ATIVO" : state.pets[x.id] ? "SEU" : `${x.price} 👻`));
+      c.append(Pets.preview(x.id, 66), el("span", "", x.petName), el("small", "", state.pet === x.id ? "ATIVO" : state.pets[x.id] ? "SEU" : `${x.price} 🎟️`));
       c.addEventListener("click", () => { pet = x.id; Sound.sfx(x.sound); talk(pick(x.lines)); build(true); }); grid.append(c);
     }
     nodes.push(head, grid);
@@ -7145,7 +7165,7 @@ scenes.battle = (() => {
     { id: "hp", icon: "🧸", name: "Enchimento Extra", desc: "+20% de vida" },
     { id: "en", icon: "⏳", name: "Areia Apressada", desc: "Habilidades carregam 20% mais rápido" },
     { id: "crit", icon: "🃏", name: "Carta Marcada", desc: "+10% de chance de crítico" },
-    { id: "vamp", icon: "🦇", name: "Dente de Leite", desc: "Golpes curam 6% do dano" },
+    { id: "vamp", icon: "🦇", name: "Dente de Leite", desc: "Golpes curam 3% do dano" },
     { id: "crowd", icon: "📣", name: "Megafone Rouco", desc: "A plateia enche 40% mais rápido" },
     { id: "shield", icon: "🛡️", name: "Lona Remendada", desc: "Começa cada onda com escudo" },
     { id: "gold", icon: "👛", name: "Bolso do Avareza", desc: "+30% de almas por vitória" }
@@ -7180,8 +7200,9 @@ scenes.battle = (() => {
     return { side: 0, id, i, sk, ranged, hp, max: hp, atk: st.atk * (1 + syn.atk + rel("atk") * 0.15), x: -40 - i * 20, y: 0, cd: rand(0.3, 0.9), en: 0, anim: "walk", at: 0, dur: 0, shield: rel("shield") ? hp * 0.25 * rel("shield") : 0, buff: 0, stun: 0, flash: 0, say: "", sayT: 0 };
   }
   const TYPES = { bat: { hp: 55, atk: 12, spd: 70, range: 30, cd: 0.9 }, skull: { hp: 90, atk: 15, spd: 45, range: 34, cd: 1.1 }, ghost: { hp: 70, atk: 17, spd: 38, range: 150, cd: 1.6, ranged: true }, pumpkin: { hp: 150, atk: 18, spd: 40, range: 34, cd: 1.4 }, spider: { hp: 80, atk: 14, spd: 85, range: 32, cd: 0.8 }, brute: { hp: 320, atk: 30, spd: 28, range: 40, cd: 1.8 }, boss: { hp: 900, atk: 40, spd: 22, range: 60, cd: 1.7 } };
+  const forca = n => (1 + (n - 1) * 0.14) * Math.pow(1.045, n - 1); // força das ondas: cresce um pouco mais rápido a cada andar
   function wave(n) {
-    const boss = n % 5 === 0, scale = 1 + (n - 1) * 0.16, m = mod() || {};
+    const boss = n % 5 === 0, scale = forca(n), m = mod() || {};
     const pool = ["bat", "skull", "pumpkin", "spider", "ghost", "brute"].slice(0, Math.min(6, 2 + Math.floor((n - 1) / 2)));
     const list = boss ? ["boss", "skull", "bat"] : Array.from({ length: Math.min(6, 2 + Math.floor(n / 2)) }, () => pick(pool));
     return list.map((type, i) => { const t = TYPES[type]; return Object.assign({ side: 1, type, i, hp: t.hp * scale * (m.hp || 1), max: t.hp * scale * (m.hp || 1), x: view.w + 30 + i * 28, y: 0, cool: rand(0.5, 1.2), stun: 0, flash: 0, attack: 0, shield: 0, buff: 0 }, { atk: t.atk * scale * (m.atk || 1), spd: t.spd * (m.spd || 1), range: t.range, every: t.cd, ranged: !!t.ranged }); });
@@ -7216,7 +7237,7 @@ scenes.battle = (() => {
     target.hp -= dmg; target.flash = 0.18;
     if (from && from.side === 0 && target.side === 1) {
       crowd = Math.min(100, crowd + (crit ? 4 : 1.6) * (1 + rel("crowd") * 0.4));
-      if (rel("vamp") && from.hp > 0) from.hp = Math.min(from.max, from.hp + dmg * 0.06 * rel("vamp"));
+      if (rel("vamp") && from.hp > 0) from.hp = Math.min(from.max, from.hp + dmg * 0.03 * rel("vamp"));
     }
     if (target.side === 0 && target.hp > 0 && target.hp < target.max * 0.35 && !target.warned) { target.warned = true; bark(target, voice(target.id, "d")); }
     FX.text(target.x + rand(-10, 10), high(target) - 16, dmg ? `-${dmg}` : "BLOQ", target.side ? (crit ? "#ffd040" : "#fff") : "#ff6080", crit ? 20 : 13);
@@ -7272,7 +7293,7 @@ scenes.battle = (() => {
     phase = win ? "won" : "lost";
     const n = state.wave;
     if (win) {
-      const prize = Math.round((60 + n * 28) * (n % 5 === 0 ? 3 : 1) * (mod()?.prize || 1) * (1 + rel("gold") * 0.3));
+      const prize = Math.round((14 + Math.min(n, 40) * 3) * (n % 5 === 0 ? 3 : 1) * (mod()?.prize || 1) * (1 + rel("gold") * 0.3));
       gain(prize); state.bestWave = Math.max(state.bestWave, n); state.wave++; quest("wave"); remember("win", { n, who: [...state.team] });
       for (const id of state.team) state.owned[id].bond += 1;
       banner = { text: `VITÓRIA! +${prize} 👻`, t: 3, color: "#ffe27a" };
@@ -7280,13 +7301,14 @@ scenes.battle = (() => {
       for (let i = 0; i < 90; i++) FX.add({ x: rand(0, view.w), y: rand(-60, 0), vx: rand(-30, 30), vy: rand(60, 180), color: pick(["#ffd860", "#ff6090", "#70e0ff", "#a0ff80"]), life: rand(1.5, 2.8), size: rand(3, 6) });
       Sound.sfx("win");
       const t = pick(living(allies)); if (t) bark(t, voice(t.id, "w"), 3);
-      setTimeout(() => { if (phase === "won" && sceneName === "battle") offerRelic(); }, 1600);
+      setTimeout(() => { if (phase === "won" && sceneName === "battle" && (n % 2 === 0 || n % 5 === 0)) offerRelic(); }, 1600);
     } else { remember("lose", { n, who: [...state.team] }); const t = pick(allies); if (t) bark(t, voice(t.id, "l"), 3.5); state.relics = []; banner = { text: "DERROTA... as relíquias se perderam", t: 3, color: "#ff7090" }; Sound.sfx("lose"); }
     timer = 0; save(); build();
   }
 
   function offerRelic() {
-    const pool = [...RELICS].sort(() => Math.random() - 0.5).slice(0, 3);
+    const pool = RELICS.filter(r => rel(r.id) < 3).sort(() => Math.random() - 0.5).slice(0, 3);
+    if (!pool.length) return;
     UI.modal(el("h2", "", "Relíquia do circo"), el("p", "hint", "Vale até a próxima derrota. Escolha uma."),
       ...pool.map(r => UI.button(`${r.icon} ${r.name} — ${r.desc}`, () => { state.relics.push(r.id); save(); UI.close(); Sound.sfx("levelup"); build(); }, "wide purple")));
   }
@@ -7306,7 +7328,7 @@ scenes.battle = (() => {
     const go1 = UI.button(phase === "fight" ? "Em combate..." : `⚔️ Lutar — onda ${state.wave}`, begin, "big red"); go1.disabled = phase === "fight";
     syn = syn && phase === "fight" ? syn : synergies();
     crowdBtn = UI.button("🎪 PLATEIA", encore, "wide gold crowd"); crowdBar = el("b"); crowdBtn.append(crowdBar);
-    const relics = state.relics.length ? "Relíquias: " + RELICS.filter(r => rel(r.id)).map(r => r.icon + (rel(r.id) > 1 ? "×" + rel(r.id) : "")).join(" ") : "Vença ondas para juntar relíquias.";
+    const relics = state.relics.length ? "Relíquias: " + RELICS.filter(r => rel(r.id)).map(r => r.icon + (rel(r.id) > 1 ? "×" + rel(r.id) : "")).join(" ") : "Vença ondas pares e chefes para juntar relíquias (até 3 de cada).";
     const m = mod();
     const auto = UI.button(`Habilidade auto: ${state.auto ? "ON" : "OFF"}`, () => { state.auto = !state.auto; save(); build(); }, state.auto ? "green" : "");
     const speed = UI.button(`Velocidade ${state.speed === 2 ? "2x" : "1x"}`, () => { state.speed = state.speed === 2 ? 1 : 2; build(); });
@@ -7358,7 +7380,7 @@ scenes.battle = (() => {
     for (const f of living(foes)) {
       if (f.type === "boss" && !f.enraged && f.hp < f.max * 0.5) {
         f.enraged = true; f.every *= 0.7; banner = { text: "👑 \"CHEGA DE ENSAIO!\"", t: 1.8, color: "#ff6070" }; Sound.sfx("scream"); FX.shake = 16;
-        const sc = 1 + (state.wave - 1) * 0.16;
+        const sc = forca(state.wave);
         for (let j = 0; j < 3; j++) foes.push({ side: 1, type: "bat", i: 7 + j, hp: 55 * sc, max: 55 * sc, atk: 12 * sc, spd: 70, range: 30, every: 0.9, x: view.w + 20 + j * 22, y: laneY(j, 3), cool: 1, stun: 0, flash: 0, attack: 0, shield: 0, buff: 0 });
       }
       f.stun -= d; f.flash -= dt; f.attack -= d;
@@ -7366,8 +7388,8 @@ scenes.battle = (() => {
       const a = nearest(f, allies);
       if (!a) continue;
       const range = f.range * S(), tx = a.x + range * 0.85, dx = f.x - a.x;
-      if (f.x > view.w - 20 || dx > range || (!f.ranged && Math.abs(f.y - a.y) > 14)) {
-        const mx = tx - f.x, my = f.ranged ? 0 : a.y - f.y, m = Math.hypot(mx, my) || 1;
+      if (f.x > view.w - 24 || dx > range || (!f.ranged && Math.abs(f.y - a.y) > 14)) {
+        const mx = Math.min(tx, view.w - 30) - f.x, my = f.ranged ? 0 : a.y - f.y, m = Math.hypot(mx, my) || 1;
         f.x += mx / m * f.spd * d * (f.x > view.w ? 2.4 : 1); f.y += my / m * f.spd * d;
       } else if ((f.cool -= d) <= 0) {
         f.cool = f.every; f.attack = 0.3;
@@ -7388,6 +7410,7 @@ scenes.battle = (() => {
 
   return {
     music: "battle",
+    debug: () => ({ begin, fase: () => phase, vida: () => allies.map(a => Math.max(0, a.hp) / a.max), t: () => timer, foes: () => foes.filter(f => f.hp > 0).map(f => [f.type, Math.round(f.x), Math.round(f.y), Math.round(f.hp), Math.round(f.max)]), al: () => allies.map(a => [a.id, Math.round(a.x), Math.round(a.y), Math.round(a.hp), a.anim, a.ranged]), w: view.w }),
     enter() { phase = "ready"; syn = null; crowd = 0; focus = null; allies = []; foes = []; shots = []; banner = null; build(); },
     exit() { phase = "ready"; shots = []; },
     resize() { if (allies.length) allies.forEach((a, i) => { a.home = homeX(a, i); a.y = clamp(a.y, view.h * 0.54, view.h * 0.94); a.x = Math.min(a.x, view.w * 0.8); }); foes.forEach(f => { f.y = clamp(f.y, view.h * 0.54, view.h * 0.94); }); },
@@ -7557,7 +7580,7 @@ scenes.rpg = (() => {
       UI.button("Só acender uma vela (+15% vida)", () => { done(); hero.hp = Math.min(hero.max, hero.hp + hero.max * 0.15); Sound.sfx("heal"); }, "wide"));
     else UI.modal(el("h2", "", "👻 Uma alma perdida"), el("p", "", "Ela não lembra o caminho de casa."), say("Dá pra gente levar. Ou perguntar quanto ela tem no bolso."),
       UI.button("Guiar até a luz (cura total)", () => { done(); hero.hp = hero.max; for (const id of [heroId, ...run.friends.map(f => f.id)]) if (state.owned[id]) state.owned[id].bond += 2; friendSays(null, "Ela acenou. Eu não chorei. Foi poeira."); Sound.sfx("heal"); }, "wide green"),
-      UI.button("Cobrar o pedágio (+200 👻, vêm inimigos)", () => { done(); gain(200); for (let i = 0; i < 14; i++) spawn(pick(["bat", "ghost", "ghost"])); friendSays(null, "Agora ela chamou os primos."); Sound.sfx("scream"); }, "wide"));
+      UI.button("Cobrar o pedágio (+80 👻, vêm inimigos)", () => { done(); gain(80); for (let i = 0; i < 14; i++) spawn(pick(["bat", "ghost", "ghost"])); friendSays(null, "Agora ela chamou os primos."); Sound.sfx("scream"); }, "wide"));
   }
 
   function start(id) {
@@ -7596,7 +7619,7 @@ scenes.rpg = (() => {
     UI.modal(el("h2", "", "☀️ Amanheceu!"), el("p", "", "Você sobreviveu. Mas a lona ainda pode ficar escura por quanto tempo você aguentar."),
       UI.button("🌑 Seguir na Noite Sem Fim", () => { UI.close(); choosing = false; seguir(); }, "big red wide"), UI.button("Levar o prêmio", () => { choosing = false; UI.close(); end(false, true); }, "big gold wide"));
   }
-  function seguir() { run.endless = true; run.hourAt = run.t + 2; run.minutes = 0; gain(1000); run.banner = { text: "🌑 NOITE SEM FIM", t: 2.6 }; Sound.sfx("boo"); }
+  function seguir() { run.endless = true; run.hourAt = run.t + 2; run.minutes = 0; gain(200); run.banner = { text: "🌑 NOITE SEM FIM", t: 2.6 }; Sound.sfx("boo"); }
   /* piloto automático: foge do aperto, busca gemas e baús */
   function pilot() {
     let fx = 0, fy = 0, perigo = 0;
@@ -7629,7 +7652,7 @@ scenes.rpg = (() => {
     const pool = run.offer.map(id => BY[id]);
     const close = () => { choosing = false; run.offer = null; UI.close(); };
     const nodes = [el("h2", "", banning ? "Banir qual?" : `Nível ${run.lvl}!`), el("p", "", banning ? "Ele não volta mais nesta noite." : `Armas ${owned(true)}/6 · Itens ${owned(false)}/6`)];
-    if (!pool.length) nodes.push(UI.button("❤️ Curar e ganhar almas", () => { close(); hero.hp = hero.max; gain(50); }, "wide green"));
+    if (!pool.length) nodes.push(UI.button("❤️ Curar e ganhar almas", () => { close(); hero.hp = hero.max; gain(20); }, "wide green"));
     for (const u of pool) {
       const b = UI.button("", () => {
         if (banning) { run.ban.push(u.id); run.banish--; run.offer = null; offer(false); return; }
@@ -7652,9 +7675,9 @@ scenes.rpg = (() => {
       const w = Object.keys(EVOS).find(k => !run.evo[k] && lv(k) >= 5 && lv(EVOS[k][0]));
       if (w) { run.evo[w] = true; won.push([EVOS[w][1], `EVOLUÇÃO: ${EVOS[w][2]}`, EVOS[w][3], true]); continue; }
       const own = UPG.filter(u => lv(u.id) && lv(u.id) < u.max), pool = own.length ? own : options();
-      if (pool.length) { const u = pick(pool); give(u.id); won.push([u.icon, `${u.name} Nv.${lv(u.id)}`, u.desc]); } else { gain(80); won.push(["👻", "+80 almas", ""]); }
+      if (pool.length) { const u = pick(pool); give(u.id); won.push([u.icon, `${u.name} Nv.${lv(u.id)}`, u.desc]); } else { gain(25); won.push(["👻", "+25 almas", ""]); }
     }
-    const almas = Math.round((40 + run.t / 3) * n * (1 + meta("ganho") * 0.12)); gain(almas);
+    const almas = Math.round((10 + run.t / 20) * n * (1 + meta("ganho") * 0.12)); gain(almas);
     const reel = el("div", "roleta"), list = el("div"), ok = UI.button("Continuar", () => { choosing = false; UI.close(); }, "big gold wide");
     ok.disabled = true; reel.textContent = "🎁";
     UI.modal(el("h2", "", n === 5 ? "🎰 SUPER BAÚ!!!" : n === 3 ? "🎁 Baú triplo!" : "🎁 Baú"), reel, list, ok);
@@ -7688,7 +7711,7 @@ scenes.rpg = (() => {
     run.over = true; choosing = false;
     // na vigília com piloto, a próxima noite começa sozinha
     if (Vigilia.on && run.auto && !quit) { const old = run; setTimeout(() => { if (run === old && sceneName === "rpg" && Vigilia.on) { UI.close(); start(heroId); } }, 5000); } else Vigilia.fechar();
-    const prize = Math.round((run.kills * 1.2 + run.t * 1.5 + run.lvl * 10 + (dawn || run.t >= DAWN ? 2500 : 0) + (run.minutes || 0) * 600) * (1 + md("gold")) * (1 + meta("ganho") * 0.12));
+    const prize = Math.round((run.kills * 0.2 + run.t * 0.7 + run.lvl * 4 + (dawn || run.t >= DAWN ? 400 : 0) + (run.minutes || 0) * 60) * (1 + md("gold")) * (1 + meta("ganho") * 0.12));
     quest("rpg", run.t); remember("rpg", { n: Math.floor(run.t), hero: heroId, who: [heroId, ...run.friends.map(f => f.id)] });
     const record = run.t > state.rpgBest;
     state.rpgBest = Math.max(state.rpgBest, Math.floor(run.t));
@@ -7924,7 +7947,7 @@ scenes.rpg = (() => {
       run.drops.splice(i, 1);
       if (q.k === "heart") { hero.hp = Math.min(hero.max, hero.hp + hero.max * 0.3); FX.text(hero.x, hero.y - 60, "+VIDA", "#60ffa0", 16); Sound.sfx("heal"); }
       else if (q.k === "magnet") { run.gems.forEach(g => g.pull = true); Sound.sfx("magic"); }
-      else if (q.k === "coin") { gain(40); FX.text(hero.x, hero.y - 60, "+40 👻", "#ffe27a", 15); Sound.sfx("win"); }
+      else if (q.k === "coin") { gain(12); FX.text(hero.x, hero.y - 60, "+12 👻", "#ffe27a", 15); Sound.sfx("win"); }
       else if (q.k === "bomb") { FX.shake = 20; Sound.sfx("boom"); FX.ring(hero.x, hero.y, "#fff", 340, 0.6); for (const e of run.enemies) if (e.type !== "boss" && !e.elite && dist(e, hero) < 340) damage(e, 1e9); }
       else { openChest(); return; }
     }
@@ -7960,7 +7983,7 @@ scenes.rpg = (() => {
   return {
     music: "rpg", pauseOnModal: true,
     enter() { menu(); addEventListener("keydown", onKey); addEventListener("keyup", onKey); },
-    exit() { Vigilia.fechar(); if (run && !run.over) { const prize = Math.round(run.kills * 2 + run.t); gain(prize); UI.toast(`Corrida encerrada: +${prize} 👻`); } run = null; stick = null; keys = {}; removeEventListener("keydown", onKey); removeEventListener("keyup", onKey); },
+    exit() { Vigilia.fechar(); if (run && !run.over) { const prize = Math.round(run.kills * 0.2 + run.t * 0.5); gain(prize); UI.toast(`Corrida encerrada: +${prize} 👻`); } run = null; stick = null; keys = {}; removeEventListener("keydown", onKey); removeEventListener("keyup", onKey); },
     update,
     down(p) { if (run && !run.over) stick = { bx: p.x, by: p.y, x: p.x, y: p.y, id: p.id }; },
     move(p) { if (stick && stick.id === p.id) { stick.x = p.x; stick.y = p.y; const dx = p.x - stick.bx, dy = p.y - stick.by, m = Math.hypot(dx, dy); if (m > 48) { stick.bx = p.x - dx / m * 48; stick.by = p.y - dy / m * 48; } } },
@@ -8066,8 +8089,8 @@ scenes.inv = (() => {
 
   let run = null, map = MAPS[0], chosen = null, refs = null;
   let corrente = null; // noites sem fim: soma de tudo que o bando trouxe
-  const resumo = () => { const c = corrente; corrente = null; if (!c || !c.n) return; UI.modal(el("h2", "", "📋 Relatório das noites"), el("p", "", `${c.n} vila(s) invadida(s) em ${Math.max(1, Math.round((Date.now() - c.t0) / 60000))} min.`), el("p", "premio", `+${c.almas} 👻  ·  +${c.saque} 💰`), UI.button("Fechar", () => UI.close(), "big gold wide")); };
-  const vigiar = () => Vigilia.abrir(() => corrente ? [`🌙 ${corrente.n} noite(s) completas`, run ? `${map.name} · terror ${Math.round(run.terror)}%` : "Indo para a próxima vila...", `👻 ${corrente.almas} · 💰 ${corrente.saque}`] : [run ? `${map.name} · terror ${Math.round(run.terror)}%` : "A invasão acabou."]);
+  const resumo = () => { const c = corrente; corrente = null; if (!c || !c.n) return; UI.modal(el("h2", "", "📋 Relatório das noites"), el("p", "", `${c.n} vila(s) invadida(s) em ${Math.max(1, Math.round((Date.now() - c.t0) / 60000))} min.`), el("p", "premio", `+${c.saque} 🎟️`), UI.button("Fechar", () => UI.close(), "big gold wide")); };
+  const vigiar = () => Vigilia.abrir(() => corrente ? [`🌙 ${corrente.n} noite(s) completas`, run ? `${map.name} · terror ${Math.round(run.terror)}%` : "Indo para a próxima vila...", `🎟️ ${corrente.saque}`] : [run ? `${map.name} · terror ${Math.round(run.terror)}%` : "A invasão acabou."]);
   let cam = { x: 450, y: 500, z: 1, follow: -1, overview: false, drag: null, manual: 0 };
   let houses = [], bushes = [], props = [], lake = null, ground = null;
   const sprites = new Map();
@@ -8295,7 +8318,7 @@ scenes.inv = (() => {
     } else if (T.kind === "loot") {
       if (c.act <= 0) act(c, "attack", 0.6);
       if (Math.random() < dt * 5) FX.glyph(c.x + rand(-16, 16), c.y - 30, "🪙", { vx: rand(-30, 30), size: 13 });
-      if (T.work > 3.2) { T.q.looted = true; run.loot += T.q.loot; c.score += 2; addTerror(2); say(c, "loot"); FX.text(c.x, c.y - 70, `+${T.q.loot} 💰`, "#ffd050", 16); Sound.sfx("coin"); log(`💰 ${short(c.id)} limpou: ${T.q.name}.`); news(`${T.q.name} é saqueado; ladrão deixa ${pick(["um nariz vermelho", "confete", "um balão murcho", "um bilhete com \"obrigado\""])}`, T.q.loot / 30); spot(c.x, c.y); done(c); }
+      if (T.work > 3.2) { T.q.looted = true; run.loot += T.q.loot; c.score += 2; addTerror(2); say(c, "loot"); FX.text(c.x, c.y - 70, `+${T.q.loot} 🎟️`, "#ffd050", 16); Sound.sfx("coin"); log(`💰 ${short(c.id)} limpou: ${T.q.name}.`); news(`${T.q.name} é saqueado; ladrão deixa ${pick(["um nariz vermelho", "confete", "um balão murcho", "um bilhete com \"obrigado\""])}`, T.q.loot / 30); spot(c.x, c.y); done(c); }
     } else if (T.kind === "vandal") {
       if (c.act <= 0) act(c, "attack", 0.5);
       if (T.work > 2) { T.q.tags.push({ x: clamp(T.goal.x - T.q.x, 22, T.q.w - 22), y: rand(T.q.h * 0.55, T.q.h * 0.8), text: pick(TAGS), color: pick(["#ff3860", "#c070ff", "#70ffb0"]), a: rand(-0.25, 0.25) }); sprites.delete(T.q); run.tags++; addTerror(2); say(c, "vandal"); Sound.sfx("pop"); log(`🖌️ ${short(c.id)} pichou: ${T.q.name}.`); news(`Parede de ${T.q.name} amanhece com pichação; dono diz que "até ficou bonito"`); done(c); }
@@ -8334,7 +8357,7 @@ scenes.inv = (() => {
       else if (k === "lure") for (const h of folk(a)) { h.goal = { x: c.x + rand(-40, 40), y: c.y + rand(-20, 30) }; h.walk = 6; h.panic = 0; h.cool = 0; FX.glyph(h.x, h.y - 50, "🎵"); }
       else if (k === "smash") for (const p of props) { if (p.hp > 0 && D2(p, c) < a) { p.hp = 0; run.broken++; addTerror(1.5); FX.burst(p.x, p.y - 10, "#8c6440", 16, 140); } }
       else if (k === "tag") for (const q of houses.filter(q => q.tags.length < 3).sort((x, y) => D2(door(x), c) - D2(door(y), c)).slice(0, a)) { q.tags.push({ x: rand(22, q.w - 22), y: rand(q.h * 0.55, q.h * 0.8), text: pick(TAGS), color: "#ff3860", a: rand(-0.25, 0.25) }); sprites.delete(q); run.tags++; addTerror(2); FX.beam(c.x, c.y - 30, door(q).x, door(q).y - 30, "#ff3860", 3); }
-      else if (k === "loot") { run.loot += a; FX.text(c.x, c.y - 70, `+${a} 💰`, "#ffd050", 18); Sound.sfx("coin"); }
+      else if (k === "loot") { run.loot += a; FX.text(c.x, c.y - 70, `+${a} 🎟️`, "#ffd050", 18); Sound.sfx("coin"); }
       else if (k === "gold") { run.bonus += a; FX.text(c.x, c.y - 56, `+${a} 👻`, "#ffe27a", 16); }
       else if (k === "terror") addTerror(a);
       else if (k === "heal") for (const o of team) { o.stun = 0; FX.glyph(o.x, o.y - 60, "💚"); }
@@ -8471,25 +8494,23 @@ scenes.inv = (() => {
     run.over = true; run.tool = null; panel();
     const pct = Math.round(run.terror), won = pct >= 100;
     const done_ = contract.get(run) >= contract.goal;
-    const prize = Math.round((pct * 3 + run.captured * 14 + run.loot * 0.6 + run.tags * 8 + run.broken * 4 + (won ? 220 : 0)) * map.mult * 0.7 + run.bonus + (done_ ? contract.prize : 0));
     quest("inv", pct); remember("inv", { n: pct, who: run.clowns.map(c => c.id) });
-    gain(prize);
-    const saque = Math.round(run.loot + run.broken * 6 + run.tags * 5 + run.captured * 10 + pct + (won ? 60 : 0) + (done_ ? 100 : 0));
+    const saque = Math.round(run.loot + run.broken * 6 + run.tags * 5 + run.captured * 10 + pct + (won ? 60 : 0) + (done_ ? contract.prize : 0));
     state.saque += saque; UI.hud(); state.invBest = Math.max(state.invBest, pct); run.clowns.forEach(c => { if (state.owned[c.id]) state.owned[c.id].bond += 2; }); save();
     Sound.sfx(won ? "win" : "coin");
     const mvp = [...run.clowns].sort((a, b) => b.score - a.score)[0];
     if (corrente) {
-      corrente.n++; corrente.almas += prize; corrente.saque += saque;
+      corrente.n++; corrente.saque += saque;
       if (recolheu) { run = null; offer(map); panel(); return resumo(); }
       const vez = corrente, prox = MAPS[(MAPS.indexOf(map) + 1) % MAPS.length];
-      UI.toast(`Noite ${vez.n}: +${prize} 👻 +${saque} 💰. Próxima: ${prox.name}`);
+      UI.toast(`Noite ${vez.n}: +${saque} 🎟️. Próxima: ${prox.name}`);
       return void setTimeout(() => { if (corrente !== vez || sceneName !== "inv") return; run = null; map = prox; build(prox); offer(prox); start(); }, 3500);
     }
     const face = UI.portrait(mvp.id, 3);
     const grid = el("div", "stats");
     for (const [k, v] of [["Terror", pct + "%"], ["Sustos", run.scared], ["Levados", run.captured], ["Pichações", run.tags], ["Quebrados", run.broken], ["Saque", run.loot]]) { const d = el("div"); d.append(el("b", "", String(v)), el("span", "", k)); grid.append(d); }
     UI.modal(el("h2", "", won ? "A vila nunca vai esquecer" : "O sol nasceu..."), grid, face, el("p", "hint", `Destaque da noite: ${card(mvp.id).name}`), el("p", "quote", `${short(mvp.id)}: “${voice(mvp.id, pct >= 50 ? "w" : "l")}”`), gazette(pct),
-      el("p", done_ ? "hint ok" : "hint warn", `📜 ${contract.text} — ${done_ ? "cumprido, +" + contract.prize + " 👻" : "não foi desta vez"}`), el("h2", "", `+${prize} 👻  ·  +${saque} 💰`), el("p", "hint", "💰 Saque compra móveis na Loja."), UI.button("Invadir de novo", () => { UI.close(); run = null; offer(map); start(); }, "big green wide"), UI.button("Fechar", () => { UI.close(); run = null; offer(map); panel(); }, "wide"));
+      el("p", done_ ? "hint ok" : "hint warn", `📜 ${contract.text} — ${done_ ? "cumprido, +" + contract.prize + " 🎟️" : "não foi desta vez"}`), el("h2", "", `+${saque} 🎟️`), el("p", "hint", "🎟️ Ingressos compram roupas, pets, móveis e estilos."), UI.button("Invadir de novo", () => { UI.close(); run = null; offer(map); start(); }, "big green wide"), UI.button("Fechar", () => { UI.close(); run = null; offer(map); panel(); }, "wide"));
   }
 
   /* ---- painel ---- */
@@ -8502,7 +8523,7 @@ scenes.inv = (() => {
     for (const id of chosen) { const b = el("div", "cell on"); b.append(UI.portrait(id, 1.6), el("span", "", short(id)), el("small", "", STYLE[STYLES[(id * 3 + 1) % STYLES.length]].name)); grid.append(b); }
     if (!offers) offer(map);
     const deals = el("div", "deals");
-    for (const c of offers) deals.append(UI.button(`📜 ${c.text} · +${c.prize} 👻`, () => { contract = c; const y = $("panel").scrollTop; panel(); $("panel").scrollTop = y; }, "wide" + (c === contract ? " on" : "")));
+    for (const c of offers) deals.append(UI.button(`📜 ${c.text} · +${c.prize} 🎟️`, () => { contract = c; const y = $("panel").scrollTop; panel(); $("panel").scrollTop = y; }, "wide" + (c === contract ? " on" : "")));
     const go_ = UI.button(`😈 Soltar o circo (${chosen.length})`, start, "big green"); go_.id = "invStart"; go_.disabled = !chosen.length;
     UI.panel(UI.row(go_, UI.button("👥 Elenco", () => chooseSquad(panel), "big purple")), UI.button("🌙 Noites sem fim (uma vila atrás da outra)", () => { corrente = { n: 0, almas: 0, saque: 0, t0: Date.now() }; start(); }, "wide purple"), maps, el("p", "hint", "Contrato da noite:"), deals, el("p", "hint", "Os palhaços agem sozinhos. Vai o elenco do Circo (até 7). Assista."), grid);
   }
@@ -8702,7 +8723,7 @@ scenes.inv = (() => {
       g.fillStyle = "#0c040e"; g.fillRect(8, 8, w - 16, 16); g.fillStyle = "#a81c40"; g.fillRect(10, 10, (w - 20) * run.terror / 100, 12); g.strokeStyle = "#8c7040"; g.lineWidth = 1; g.strokeRect(8.5, 8.5, w - 17, 15);
       g.font = "900 11px system-ui"; g.fillStyle = "#fff"; g.fillText(`TERROR ${Math.round(run.terror)}%`, w / 2, 20);
       g.font = "900 12px system-ui"; g.lineWidth = 3; g.strokeStyle = "#0c040e";
-      const line = `🌙 ${Math.floor(run.t / 60)}:${String(Math.floor(run.t % 60)).padStart(2, "0")}   👻 ${run.scared}   🪤 ${run.captured}   💰 ${run.loot}`; g.strokeText(line, w / 2, 41); g.fillText(line, w / 2, 41);
+      const line = `🌙 ${Math.floor(run.t / 60)}:${String(Math.floor(run.t % 60)).padStart(2, "0")}   👻 ${run.scared}   🪤 ${run.captured}   🎟️ ${run.loot}`; g.strokeText(line, w / 2, 41); g.fillText(line, w / 2, 41);
       { const v = Math.min(contract.goal, contract.get(run)), tx = `📜 ${contract.text}  ${run.contractDone ? "✓" : v + "/" + contract.goal}`; g.font = "11px Spectral, Georgia, serif"; const fit = Math.min(1, (w - 20) / g.measureText(tx).width); g.font = `${11 * fit}px Spectral, Georgia, serif`; g.fillStyle = run.contractDone ? "#80f0a8" : "#f0d090"; g.strokeText(tx, w / 2, 57); g.fillText(tx, w / 2, 57); }
     }
     if (!run) title(g, "Noite de Invasão", w / 2, h * 0.16, w - 24, 24);
@@ -8713,7 +8734,7 @@ scenes.inv = (() => {
   return {
     music: "sneak", pauseOnModal: true,
     enter() { run = null; chosen = null; offers = null; contract = null; build(map); cam = { x: map.w / 2, y: map.h / 2, z: zoom(), follow: -1, overview: false, drag: null, manual: 0 }; panel(); },
-    exit() { corrente = null; Vigilia.fechar(); if (run && !run.over && run.scared) { const prize = Math.round(run.terror * 2 + run.loot * 0.5); gain(prize); const saque = Math.round(run.loot + run.broken * 6 + run.tags * 5 + run.captured * 10); state.saque += saque; UI.hud(); UI.toast(`Invasão encerrada: +${prize} 👻 · +${saque} 💰`); } run = null; refs = null; },
+    exit() { corrente = null; Vigilia.fechar(); if (run && !run.over && run.scared) { const saque = Math.round(run.loot + run.broken * 6 + run.tags * 5 + run.captured * 10); state.saque += saque; UI.hud(); UI.toast(`Invasão encerrada: +${saque} 🎟️`); } run = null; refs = null; },
     update, draw,
     down(p) {
       if (!run || run.over) return;
@@ -8805,7 +8826,7 @@ scenes.march = (() => {
       const v = coins(FOE[e.type][4] * (1 + run.wave * 0.08));
       FX.burst(e.x, e.y - 24 * S(), "#c8a0ff", e.boss ? 60 : 10, e.boss ? 260 : 120); FX.glyph(e.x, e.y - 40, "🪙"); FX.text(e.x, e.y - 70 * S(), `+${v}`, "#ffd860", 13);
       run.dying.push({ ...e, t: 0.6 }); Sound.sfx(e.boss ? "boom" : "hit");
-      if (e.boss) { gain(60 + run.wave * 8); FX.shake = 16; quest("march", run.wave); }
+      if (e.boss) { gain(20 + Math.min(100, run.wave) * 2); FX.shake = 16; quest("march", run.wave); }
       for (const p of alive()) if (lv("vamp")) p.hp = Math.min(p.max, p.hp + p.max * 0.008 * lv("vamp"));
     }
   }
@@ -8841,7 +8862,7 @@ scenes.march = (() => {
   /* ---- acontecimentos na beira da estrada ---- */
   const EVENTS = [
     ["🎪 Um circo abandonado", "A lona ainda respira.", ["Saquear o caixa", () => { const v = coins(40 + run.wave * 4); return `+${v} 🪙`; }], ["Descansar na serragem", () => { run.party.forEach(p => p.hp = p.max); return "Bando curado"; }]],
-    ["👧 Uma criança perdida", "Ela não está com medo. Isso assusta.", ["Fazer um número só pra ela", () => { gain(120 + run.wave * 10); return "Ela riu. +almas"; }], ["Dar um balão e seguir", () => { run.buffs.dmg = [1.4, 30]; return "O bando marcha leve: +dano"; }]],
+    ["👧 Uma criança perdida", "Ela não está com medo. Isso assusta.", ["Fazer um número só pra ela", () => { gain(40 + run.wave * 3); return "Ela riu. +almas"; }], ["Dar um balão e seguir", () => { run.buffs.dmg = [1.4, 30]; return "O bando marcha leve: +dano"; }]],
     ["🕳️ Um buraco que chama pelo nome", "Chamou o nome de alguém do bando.", ["Responder", () => { if (Math.random() < 0.5) { const v = coins(90 + run.wave * 6); return `Cuspiu moedas! +${v} 🪙`; } run.party.forEach(p => p.hp = Math.max(1, p.hp - p.max * 0.3)); return "Não era bom. O bando se feriu."; }], ["Fingir que é engano", () => "Ele desligou ofendido."]],
     ["🎁 Carroça de suprimentos do exército", "O soldado cochila em cima.", ["Trocar tudo por tortas", () => { run.foes.forEach(e => e.hp = e.max *= 0.7); run.buffs.rate = [1.3, 30]; return "Próximas tropas enfraquecidas"; }], ["Levar a carroça inteira", () => { const v = coins(60 + run.wave * 5); return `+${v} 🪙`; }]]
   ];
@@ -8886,7 +8907,7 @@ scenes.march = (() => {
   }
   function finish() {
     if (!run) return;
-    const souls = Math.round(run.earned * 0.6); gain(souls); if (souls) UI.toast(`Marcha encerrada: +${souls} 👻`);
+    const souls = Math.min(1500, Math.round(run.earned * 0.1)); gain(souls); if (souls) UI.toast(`Marcha encerrada: +${souls} 👻`);
     for (const p of run.party) if (state.owned[p.id]) state.owned[p.id].bond += 2;
     save_().report = Object.assign({ min: (Date.now() - run.rep.t0) / 60000, onda: run.wave, almas: souls }, run.rep);
     save(); run = null;
@@ -9367,9 +9388,12 @@ scenes.poker = (() => {
       prev = level;
     }
     for (const [s, v] of won) s.stack += v;
+    let ases = 0; // Ingressos: só por mão vencida com lucro
+    for (const [s, v] of won) if (s.me && v > s.total) { ases = Math.max(5, Math.round((v - s.total) / 4)); state.saque += ases; save(); UI.hud(); }
     const best = [...won].sort((a, b) => b[1] - a[1])[0][0], big = P.pot > P.buy * 0.8;
     for (const s of won.keys()) M.fly({ x: view.w / 2, y: view.h * 0.5 }, spot(P.seats.indexOf(s)), "🪙", big ? 14 : 7);
     P.result = { show, best, winners: [...won.keys()], text: `${name(best)} levou ${won.get(best)}${show ? " · " + Baralho.handName(best.hole.concat(P.board)) : ""}` };
+    if (ases) { P.result.text += ` · +${ases} 🎟️`; setTimeout(() => UI.toast(`+${ases} 🎟️ Ingressos (você tem ${state.saque})`), 500); }
     P.phase = "over"; P.turn = -1; P.pot = 0;
     banner = { text: P.result.text, t: 99 };
     // reações
@@ -9660,13 +9684,13 @@ const Noite = (() => {
   const POSTOS = [[0, "Barraca de Beira de Estrada"], [40, "Lona Remendada"], [120, "Circo de Bairro"], [300, "Grande Circo do Abismo"], [650, "Lenda do Abismo"]];
   const posto = () => POSTOS.reduce((r, p, i) => N().fama >= p[0] ? i : r, 0);
   const MELHORIAS = [
-    { id: "lona", icon: "⛺", n: "Lona maior", d: "+15% de bilhetes por nível", max: 5 },
+    { id: "lona", icon: "⛺", n: "Lona maior", d: "+15% de ingressos por nível", max: 5 },
     { id: "luz", icon: "🔦", n: "Holofotes", d: "Alvo do aplauso fica mais largo", max: 5 },
     { id: "orq", icon: "🎺", n: "Orquestra", d: "+6% de aplauso por nível", max: 5 },
     { id: "camarim", icon: "🪞", n: "Camarim", d: "+1 espetáculo por noite", max: 3 },
     { id: "carroca", icon: "🛻", n: "Carroça", d: "+1 expedição ao mesmo tempo", max: 2 }
   ];
-  const custo = lvl => [20, 50, 110, 200, 350][lvl];
+  const custo = lvl => [200, 500, 1100, 2000, 3500][lvl];
 
   const LUGARES = [
     { id: "baloes", icon: "🎈", n: "Cemitério dos Balões", h: 1, traco: "riso", posto: 0, ini: ["Os balões murchos cochichavam nomes.", "Cada lápide tinha um barbante amarrado.", "Um balão vermelho seguiu {a} desde o portão."] },
@@ -9690,29 +9714,29 @@ const Noite = (() => {
     ["{a}:Lembra do primeiro show?|{b}:Você tremia.|{a}:Você também.|{b}:Nunca mais tremi do seu lado.", "{a}:Quando esta lona cair, o que sobra?|{b}:Duas cadeiras, um tambor e a gente discutindo quem entra primeiro.|{a}:Eu.|{b}:Sonha.", "{a}:Tenho um último truque. Só funciona com quem sabe meu nome de verdade.|{b}:Eu sei.|{a}:Nunca te contei.|{b}:Contou. Dormindo. Está seguro comigo.", "{a}:A plateia hoje gritou os nossos nomes juntos.|{b}:Como se fosse um só.|{a}:Ficou bom?|{b}:Ficou eterno."]
   ];
   const GESTOS = ["(põe a mão no peito e aponta pra você)", "(desenha um coração no ar e finge que não foi ele)", "(oferece uma flor invisível)", "(assente bem devagar)", "(senta ao lado, em silêncio, e fica)", "(imita você com um carinho absurdo)"];
-  const PREMIO_LACO = ["", "150 👻", "6 🎟️", "300 👻 + 8 🎟️", "uma roupa de presente", "30 🎟️"];
+  const PREMIO_LACO = ["", "60 👻", "60 🎟️", "120 👻 + 80 🎟️", "uma roupa de presente", "300 🎟️"];
 
   const VISITANTES = [
-    { id: "menino", icon: "🎈", n: "O Menino do Balão Preto", cor: "#9c6cff", f: "Moço, meu balão quer trabalhar no circo. Tem vaga?", a: ["Contratar o balão", "O balão sussurrou um nome e alguém novo bateu na lona.", { recruta: 1 }], b: ["Dar um balão novo pro menino", "Ele sorriu com dentes demais e deixou bilhetes.", { b: 10 }] },
-    { id: "coveiro", icon: "⚰️", n: "O Coveiro Endividado", cor: "#c8a870", f: "Troco bilhetes por almas. Preço de amigo. Amigo morto.", a: ["Comprar (400 👻 por 20 🎟️)", "Negócio fechado sobre uma lápide.", { s: -400, b: 20 }], b: ["Mandar cavar em outro lugar", "Ele deixou a pá de gorjeta. Vendemos a pá.", { s: 120 }] },
-    { id: "noiva", icon: "👰", n: "A Noiva da Terceira Fila", cor: "#f0e0f8", f: "Guardem minha cadeira. Ele vem hoje. Hoje ele vem.", a: ["Guardar a cadeira", "A fama corre: aqui ninguém é esquecido.", { fama: 15 }], b: ["Contar a verdade", "Ela chorou pérolas. Literalmente.", { s: 500, humor: -15 }] },
+    { id: "menino", icon: "🎈", n: "O Menino do Balão Preto", cor: "#9c6cff", f: "Moço, meu balão quer trabalhar no circo. Tem vaga?", a: ["Contratar o balão", "O balão sussurrou um nome e alguém novo bateu na lona.", { recruta: 1 }], b: ["Dar um balão novo pro menino", "Ele sorriu com dentes demais e deixou bilhetes.", { b: 100 }] },
+    { id: "coveiro", icon: "⚰️", n: "O Coveiro Endividado", cor: "#c8a870", f: "Troco ingressos por almas. Preço de amigo. Amigo morto.", a: ["Comprar (200 👻 por 200 🎟️)", "Negócio fechado sobre uma lápide.", { s: -200, b: 200 }], b: ["Mandar cavar em outro lugar", "Ele deixou a pá de gorjeta. Vendemos a pá.", { s: 50 }] },
+    { id: "noiva", icon: "👰", n: "A Noiva da Terceira Fila", cor: "#f0e0f8", f: "Guardem minha cadeira. Ele vem hoje. Hoje ele vem.", a: ["Guardar a cadeira", "A fama corre: aqui ninguém é esquecido.", { fama: 15 }], b: ["Contar a verdade", "Ela chorou pérolas. Literalmente.", { s: 200, humor: -15 }] },
     { id: "critico", icon: "🎩", n: "O Crítico Sem Rosto", cor: "#d0d0d8", f: "Escrevo sobre o circo de vocês. Impressionem-me.", a: ["Fazer um número surpresa", "Sorte ou talento? A resenha saiu...", { sorte: [{ fama: 35, msg: "...magnífica!" }, { fama: -8, msg: "...cruel." }] }], b: ["Servir um café", "\"Café razoável. Gente gentil.\"", { fama: 8 }] },
-    { id: "cigana", icon: "🔮", n: "A Cartomante das Cinzas", cor: "#ff80c0", f: "Vejo uma caixa no seu futuro. Vejo também ela vazia.", a: ["Pagar a leitura (200 👻)", "As cartas apontaram para debaixo do picadeiro.", { s: -200, movel: 1 }], b: ["Ler a sorte DELA", "Ela ficou tão ofendida que esqueceu o baralho e uns trocados.", { s: 180 }] },
-    { id: "alfaiate", icon: "🧵", n: "O Alfaiate de Sombras", cor: "#8090ff", f: "Sobrou pano da última mortalha. Alguém quer ficar elegante?", a: ["Aceitar a roupa (6 🎟️)", "Serve perfeitamente. Perfeitamente demais.", { b: -6, roupa: 1 }], b: ["Pedir só os retalhos", "Retalhos viram bandeirolas, bandeirolas viram bilhetes.", { b: 5 }] },
-    { id: "cao", icon: "🐕", n: "O Cachorro de Três Sombras", cor: "#ffb050", f: "(ele late três vezes, cada sombra num tom)", a: ["Dar um osso", "As sombras desenterraram um tesouro.", { s: 350 }], b: ["Ensinar a dar a patinha", "Agora são três patinhas. O elenco amou.", { humor: 30, b: 4 }] },
-    { id: "lua", icon: "🌙", n: "A Lua Que Desceu", cor: "#fff0b0", f: "Lá em cima ninguém aplaude. Posso assistir daqui?", a: ["Dar o melhor lugar", "Ela brilhou de alegria a noite toda.", { fama: 20, energia: 40 }], b: ["Cobrar ingresso", "Ela pagou em prata e foi embora emburrada.", { s: 600, fama: -5 }] },
-    { id: "gemeas", icon: "🎀", n: "As Gêmeas Que São Três", cor: "#ff6890", f: "Queremos brincar. Só uma de nós perde.", a: ["Brincar de esconde-esconde", "Vocês contaram até cem...", { sorte: [{ b: 25, msg: "...e acharam as três!" }, { s: -150, msg: "...e acharam quatro." }] }], b: ["Dar pipoca e mandar pra casa", "Disseram que a casa delas é aqui agora. Deixaram presente.", { b: 7 }] },
-    { id: "maestro", icon: "🎼", n: "O Maestro Afogado", cor: "#60d0d0", f: "Blub. Rege comigo uma última valsa? Blub.", a: ["Reger junto", "A valsa ecoou até a cidade.", { fama: 18, b: 6 }], b: ["Emprestar uma toalha", "Seco, ele chorou de gratidão e deixou a batuta no penhor.", { s: 320 }] },
-    { id: "espelho", icon: "🪞", n: "O Vendedor de Reflexos", cor: "#a8e8ff", f: "Tenho o reflexo de um artista que ainda não nasceu.", a: ["Comprar (15 🎟️)", "O reflexo treinou a noite toda com o elenco.", { b: -15, frags: 3 }], b: ["Vender o seu reflexo", "Pagou bem. Não olhe no espelho por uns dias.", { s: 700, humor: -20 }] },
-    { id: "morte", icon: "🐎", n: "O Quinto Cavaleiro", cor: "#ff4050", f: "Os outros quatro não me chamam pra nada. Posso ficar uma noite?", a: ["Convidar pro jantar", "Ele chorou na sopa e prometeu voltar com presentes.", { b: 14, fama: 10 }], b: ["Botar pra varrer o picadeiro", "Varreu e achou o que todo mundo perdeu.", { s: 450, movel: 1 }] }
+    { id: "cigana", icon: "🔮", n: "A Cartomante das Cinzas", cor: "#ff80c0", f: "Vejo uma caixa no seu futuro. Vejo também ela vazia.", a: ["Pagar a leitura (100 👻)", "As cartas apontaram para debaixo do picadeiro.", { s: -100, movel: 1 }], b: ["Ler a sorte DELA", "Ela ficou tão ofendida que esqueceu o baralho e uns trocados.", { s: 70 }] },
+    { id: "alfaiate", icon: "🧵", n: "O Alfaiate de Sombras", cor: "#8090ff", f: "Sobrou pano da última mortalha. Alguém quer ficar elegante?", a: ["Aceitar a roupa (60 🎟️)", "Serve perfeitamente. Perfeitamente demais.", { b: -60, roupa: 1 }], b: ["Pedir só os retalhos", "Retalhos viram bandeirolas, bandeirolas viram bilhetes.", { b: 50 }] },
+    { id: "cao", icon: "🐕", n: "O Cachorro de Três Sombras", cor: "#ffb050", f: "(ele late três vezes, cada sombra num tom)", a: ["Dar um osso", "As sombras desenterraram um tesouro.", { s: 140 }], b: ["Ensinar a dar a patinha", "Agora são três patinhas. O elenco amou.", { humor: 30, b: 40 }] },
+    { id: "lua", icon: "🌙", n: "A Lua Que Desceu", cor: "#fff0b0", f: "Lá em cima ninguém aplaude. Posso assistir daqui?", a: ["Dar o melhor lugar", "Ela brilhou de alegria a noite toda.", { fama: 20, energia: 40 }], b: ["Cobrar ingresso", "Ela pagou em prata e foi embora emburrada.", { s: 240, fama: -5 }] },
+    { id: "gemeas", icon: "🎀", n: "As Gêmeas Que São Três", cor: "#ff6890", f: "Queremos brincar. Só uma de nós perde.", a: ["Brincar de esconde-esconde", "Vocês contaram até cem...", { sorte: [{ b: 250, msg: "...e acharam as três!" }, { s: -150, msg: "...e acharam quatro." }] }], b: ["Dar pipoca e mandar pra casa", "Disseram que a casa delas é aqui agora. Deixaram presente.", { b: 70 }] },
+    { id: "maestro", icon: "🎼", n: "O Maestro Afogado", cor: "#60d0d0", f: "Blub. Rege comigo uma última valsa? Blub.", a: ["Reger junto", "A valsa ecoou até a cidade.", { fama: 18, b: 60 }], b: ["Emprestar uma toalha", "Seco, ele chorou de gratidão e deixou a batuta no penhor.", { s: 130 }] },
+    { id: "espelho", icon: "🪞", n: "O Vendedor de Reflexos", cor: "#a8e8ff", f: "Tenho o reflexo de um artista que ainda não nasceu.", a: ["Comprar (150 🎟️)", "O reflexo treinou a noite toda com o elenco.", { b: -150, frags: 3 }], b: ["Vender o seu reflexo", "Pagou bem. Não olhe no espelho por uns dias.", { s: 280, humor: -20 }] },
+    { id: "morte", icon: "🐎", n: "O Quinto Cavaleiro", cor: "#ff4050", f: "Os outros quatro não me chamam pra nada. Posso ficar uma noite?", a: ["Convidar pro jantar", "Ele chorou na sopa e prometeu voltar com presentes.", { b: 140, fama: 10 }], b: ["Botar pra varrer o picadeiro", "Varreu e achou o que todo mundo perdeu.", { s: 180, movel: 1 }] }
   ];
-  const MARCOS = [[25, 20], [50, 40], [75, 70], [100, 150]];
+  const MARCOS = [[25, 200], [50, 400], [75, 700], [100, 1500]];
 
   /* ---- estado ---- */
   function N() {
     let n = state.noite;
     if (!n || typeof n !== "object") n = state.noite = {};
-    n.fama = int(n.fama, 0); n.bil = int(n.bil, 0);
+    n.fama = int(n.fama, 0);
     for (const k of ["upg", "lacos", "alb"]) if (!n[k] || typeof n[k] !== "object") n[k] = {};
     for (const k of ["vis", "pla", "lug", "marcos"]) if (!n.alb[k] || typeof n.alb[k] !== "object") n.alb[k] = {};
     if (!Array.isArray(n.exp)) n.exp = [];
@@ -9743,13 +9767,13 @@ const Noite = (() => {
   function ganha(o) { // prêmios de qualquer origem
     const n = N(), txt = [];
     if (o.s) { const v = o.s < 0 ? -Math.min(state.souls, -o.s) : o.s; gain(v); txt.push(`${v > 0 ? "+" : ""}${Math.round(v)} 👻`); }
-    if (o.b) { n.bil = Math.max(0, n.bil + o.b); txt.push(`${o.b > 0 ? "+" : ""}${o.b} 🎟️`); }
+    if (o.b) { state.saque = Math.max(0, state.saque + o.b); UI.hud(); txt.push(`${o.b > 0 ? "+" : ""}${o.b} 🎟️`); }
     if (o.fama) { n.fama = Math.max(0, n.fama + o.fama); txt.push(`${o.fama > 0 ? "+" : ""}${o.fama} ⭐ fama`); }
     if (o.humor) { state.fun = clamp(state.fun + o.humor, 5, 100); txt.push(`${o.humor > 0 ? "+" : ""}${o.humor} humor`); }
     if (o.energia) { state.energy = clamp(state.energy + o.energia, 5, 100); txt.push(`+${o.energia} energia`); }
     if (o.frags) { const id = pick(Object.keys(state.owned)); state.owned[id].frags += o.frags; txt.push(`+${o.frags} ✦ para ${short(+id)}`); }
-    if (o.movel) { const m = pick(Moveis.LIST.filter(x => !state.furn[x.id])); if (m) { state.furn[m.id] = true; txt.push(`móvel novo: ${m.name}`); } else { gain(400); txt.push("+400 👻"); } }
-    if (o.roupa) { const r = pick(Loja.ITEMS.filter(x => !state.ward[x.id])); if (r) { state.ward[r.id] = true; txt.push(`roupa nova: ${r.name}`); } else { gain(400); txt.push("+400 👻"); } }
+    if (o.movel) { const m = pick(Moveis.LIST.filter(x => !state.furn[x.id])); if (m) { state.furn[m.id] = true; txt.push(`móvel novo: ${m.name}`); } else { gain(150); txt.push("+150 👻"); } }
+    if (o.roupa) { const r = pick(Loja.ITEMS.filter(x => !state.ward[x.id])); if (r) { state.ward[r.id] = true; txt.push(`roupa nova: ${r.name}`); } else { gain(150); txt.push("+150 👻"); } }
     if (o.recruta) {
       const fora = D.CARDS.filter(c => !state.owned[c.id] && (c.rarity === "Normal" || c.rarity === "Rara" || c.rarity === "Épica" && Math.random() < 0.3));
       const c = pick(fora);
@@ -9816,8 +9840,8 @@ const Noite = (() => {
   }
   function fim() {
     const n = N(), r = show.total / show.alvo, estrelas = r >= 1.6 ? 5 : r >= 1.3 ? 4 : r >= 1.05 ? 3 : r >= 0.8 ? 2 : r >= 0.5 ? 1 : 0, tier = posto();
-    const bil = Math.round([1, 3, 6, 10, 16, 24][estrelas] * (1 + up("lona") * 0.15) * (1 + tier * 0.25)), fama = estrelas * estrelas, almas = Math.round(show.total * (0.8 + tier * 0.4));
-    n.bil += bil; n.fama += fama; n.feitos++; gain(almas);
+    const bil = Math.round([10, 30, 60, 100, 160, 240][estrelas] * (1 + up("lona") * 0.15) * (1 + tier * 0.25)), fama = estrelas * estrelas;
+    state.saque += bil; n.fama += fama; n.feitos++; UI.hud();
     if (estrelas === 5) n.alb.pla[show.p.n] = 1;
     const subiu = [];
     for (let i = 1; i < show.fila.length; i++) if (unir(show.fila[i - 1], show.fila[i], estrelas >= 4 ? 2 : 1)) subiu.push(`${short(show.fila[i - 1])} e ${short(show.fila[i])}`);
@@ -9826,7 +9850,7 @@ const Noite = (() => {
     const p = show.p; show.fase = "fim"; show.frase = estrelas >= 4 ? "A lona veio abaixo!" : estrelas >= 2 ? "Aplausos honestos." : "Um grilo aplaudiu.";
     for (let i = 0; i < estrelas * 20; i++) FX.add({ x: rand(0, view.w), y: -10, vx: rand(-30, 30), vy: rand(40, 140), g: 90, color: pick(["#ffd860", "#ff6090", "#70e0ff", "#a0ff80"]), life: rand(1.2, 2.4), size: rand(3, 6) });
     UI.modal(el("h2", "", "🎪 Fim do espetáculo"), el("div", "estrelas", "★".repeat(estrelas) + "☆".repeat(5 - estrelas)), el("p", "", `${p.n}: ${show.total} de ${show.alvo} aplausos.`),
-      el("p", "premio", `+${bil} 🎟️ · +${fama} ⭐ · +${almas} 👻`), ...(posto() > tier ? [el("p", "sobe", `🎉 Seu circo agora é: ${POSTOS[posto()][1]}!`)] : []), ...(subiu.length ? [el("p", "sobe", `💞 Laço mais forte: ${subiu.join(", ")}. Veja em Laços!`)] : []),
+      el("p", "premio", `+${bil} 🎟️ · +${fama} ⭐`), ...(posto() > tier ? [el("p", "sobe", `🎉 Seu circo agora é: ${POSTOS[posto()][1]}!`)] : []), ...(subiu.length ? [el("p", "sobe", `💞 Laço mais forte: ${subiu.join(", ")}. Veja em Laços!`)] : []),
       UI.button("Fechar a cortina", () => { UI.close(); show = null; sel = []; FX.list.length = 0; build(); }, "big gold wide"));
     build(); selo();
   }
@@ -9871,7 +9895,7 @@ const Noite = (() => {
     const passo = () => {
       if (i >= linhas.length) {
         let premio = "";
-        if (novo) { l.visto = lv; premio = ganha([null, { s: 150 }, { b: 6 }, { s: 300, b: 8 }, { roupa: 1 }, { b: 30 }][lv]); save(); Sound.sfx("levelup"); }
+        if (novo) { l.visto = lv; premio = ganha([null, { s: 60 }, { b: 60 }, { s: 120, b: 80 }, { roupa: 1 }, { b: 300 }][lv]); save(); Sound.sfx("levelup"); }
         UI.modal(el("h2", "", "💞 " + NOME_LACO[lv]), el("p", "", `${short(a)} e ${short(b)}`), ...(premio ? [el("p", "premio", premio)] : []), UI.button("Fechar", () => { UI.close(); build(); selo(); }, "big gold wide")); return;
       }
       const [quem, fala] = [linhas[i].slice(0, 3), linhas[i].slice(4)], id = quem === "{a}" ? a : b;
@@ -9889,7 +9913,7 @@ const Noite = (() => {
     const escolhe = op => {
       const [, msg, o] = v[op], n = N();
       if (o.s < 0 && state.souls < -o.s) return UI.toast("Faltam almas para isso");
-      if (o.b < 0 && n.bil < -o.b) return UI.toast("Faltam bilhetes para isso");
+      if (o.b < 0 && state.saque < -o.b) return UI.toast("Faltam ingressos para isso");
       let premio = o, extra = "";
       if (o.sorte) { premio = Object.assign({}, pick(o.sorte)); extra = " " + premio.msg; delete premio.msg; }
       const txt = ganha(premio);
@@ -9927,7 +9951,7 @@ const Noite = (() => {
       return;
     }
     const topoBar = el("div", "circo");
-    topoBar.append(el("b", "", POSTOS[posto()][1]), el("span", "", `⭐ ${n.fama}${posto() < 4 ? " / " + POSTOS[posto() + 1][0] : ""}   🎟️ ${n.bil}`));
+    topoBar.append(el("b", "", POSTOS[posto()][1]), el("span", "", `⭐ ${n.fama}${posto() < 4 ? " / " + POSTOS[posto() + 1][0] : ""}   🎟️ ${state.saque}`));
     const abas = el("div", "abas"), prontas = n.exp.filter(e => !falta(e)).length, pend = pendentes().length;
     for (const [id, nome, ponto] of [["show", "🎪 Show", restam()], ["exp", "🗺️ Viagens", prontas], ["lacos", "💞 Laços", pend], ["melhorar", "🔧 Circo", 0], ["album", "📒 Álbum", 0]]) {
       const b = UI.button(nome, () => { aba = id; build(); $("panel").scrollTop = 0; }, "aba" + (aba === id ? " on" : ""));
@@ -9993,7 +10017,7 @@ const Noite = (() => {
       for (const m of MELHORIAS) {
         const lv = up(m.id), c = el("div", "laco"), meio = el("div");
         meio.append(el("b", "", `${m.icon} ${m.n} ${"▮".repeat(lv)}${"▯".repeat(m.max - lv)}`), el("span", "", m.d));
-        const b = UI.button(lv >= m.max ? "Máximo" : `${custo(lv)} 🎟️`, () => { if (n.bil < custo(lv)) return UI.toast("Faltam bilhetes. Faça um espetáculo ou uma viagem."); n.bil -= custo(lv); n.upg[m.id] = lv + 1; save(); Sound.sfx("levelup"); build(); }, "gold");
+        const b = UI.button(lv >= m.max ? "Máximo" : `${custo(lv)} 🎟️`, () => { if (state.saque < custo(lv)) return UI.toast("Faltam ingressos. Faça um espetáculo ou uma viagem."); state.saque -= custo(lv); n.upg[m.id] = lv + 1; save(); Sound.sfx("levelup"); build(); }, "gold");
         b.disabled = lv >= m.max; c.append(meio, b); nos.push(c);
       }
     } else {
@@ -10539,7 +10563,7 @@ scenes.camp = (() => {
   const REGUA = [[72, 266], [125, 560], [195, 820], [330, 1050], [540, 1600], [820, 2900], [1100, 3800], [1900, 5000], [2500, 6300], [3100, 7600]];
   const passoCap = s => 1 + s * 0.07;
   const vidaM = (c, s) => REGUA[c][0] / 72 * 2.5 * passoCap(s) * (C().dificil ? 2.3 : 1);
-  const atkM = (c, s) => REGUA[c][1] / 266 * [1.15, 1.5, 1.9, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4][c] * (1 + s * 0.05) * (C().dificil ? 1.8 : 1);
+  const atkM = (c, s) => REGUA[c][1] / 266 * [1.15, 1.5, 1.9, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4][c] * (1 + s * 0.05) * (c >= 2 && s < 5 ? 1.25 : 1) *  (C().dificil ? 1.8 : 1);
   const time = () => {
     let t = C().time.filter(id => state.owned[id]);
     if (!t.length) t = squad().slice(0, 4);
@@ -10638,7 +10662,7 @@ scenes.camp = (() => {
       const ev = k.evento;
       const escolhas = ev.opcoes.map(([txt, lado, res]) => UI.button(`${lado === "cor" ? "❤️" : "🪙"} ${txt}`, () => {
         const novo = !estrelas(c, s);
-        if (novo) { C0[lado]++; C0.conf += 15; gain(lado === "amb" ? 500 + c * 300 : 150 + c * 100); marcas()[chave(c, s)] = 1; save(); }
+        if (novo) { C0[lado]++; C0.conf += 15; gain(lado === "amb" ? 150 + c * 60 : 50 + c * 30); marcas()[chave(c, s)] = 1; save(); }
         const i = res.indexOf(":");
         contar([[res.slice(0, i), res.slice(i + 1)]], () => { if (novo) UI.toast(`+15 🎊 · ${lado === "cor" ? "a caravana se lembrará da gentileza" : "os bolsos agradecem"}`); sel = 2; mapa(); });
       }, "wide " + (lado === "cor" ? "red" : "gold")));
@@ -10963,7 +10987,7 @@ scenes.camp = (() => {
     const b = luta, venceu = b.fim === "vitoria"; b.fim = "pronto";
     const c = C(), k = CAPS[b.c];
     if (!venceu) {
-      const consolo = 40 + nivel(b.c, b.s) * 12; gain(consolo); save();
+      const consolo = 10 + nivel(b.c, b.s) * 2; gain(consolo); save();
       return UI.modal(el("h2", "", "A caravana recua"), el("p", "hint", b.motivo || ""), el("p", "hint ok", `Mesmo assim, a plateia jogou ${consolo} 👻.`),
         el("p", "hint", b.tipo === "chefe" ? `Dica: ${k.chefe.dica}` : "Dica: apare golpes anunciados com a Reverência, guarde Riso para atordoar, e melhore o time no Camarim."),
         UI.button("↻ Tentar de novo", () => { UI.close(); lutar(b.c, b.s); }, "big red wide"), UI.button("🗺️ Voltar ao mapa", () => { UI.close(); mapa(); }, "wide"));
@@ -10971,7 +10995,7 @@ scenes.camp = (() => {
     const ganhas = 1 + (b.caidos === 0 ? 1 : 0) + (b.t <= b.par || b.desafio === "sobreviver" ? 1 : 0);
     const antes = estrelas(b.c, b.s), primeira = !antes, novas = Math.max(0, ganhas - antes), peso = c.dificil ? 2 : 1;
     marcas()[chave(b.c, b.s)] = Math.max(antes, ganhas);
-    const almas = Math.round((120 + nivel(b.c, b.s) * 45) * (primeira ? 2 : 0.6) * peso * (b.tipo === "chefe" ? 3 : 1));
+    const almas = Math.round((30 + nivel(b.c, b.s) * 6) * (primeira ? 2 : 0.4) * peso * (b.tipo === "chefe" ? 3 : 1));
     const conf = ((primeira ? 12 + b.c * 2 : 3) + novas * 6 + (b.tipo === "chefe" && primeira ? 30 : 0)) * peso;
     gain(almas); c.conf += conf; save();
     const linhas = [el("h2", "", b.tipo === "chefe" ? `${k.chefe.nome} caiu!` : "Vitória!"), el("div", "camp-estrelas", "★".repeat(ganhas) + "☆".repeat(3 - ganhas)),
@@ -11021,7 +11045,7 @@ scenes.camp = (() => {
     const podePerdoar = c.cor >= 6;
     const bts = opcoes.map(([id, txt, cor]) => { const b = UI.button(id === "perdoar" && !podePerdoar ? `🔒 Um terceiro caminho (precisa de 6 ❤️, você tem ${c.cor})` : txt, () => {
       contar(HISTORIA.FINAIS[id].texto, () => {
-        const primeiro = !c.fim; c.fim = id; if (primeiro) { c.conf += 200; gain(20000); } save(); mapa();
+        const primeiro = !c.fim; c.fim = id; if (primeiro) { c.conf += 200; gain(3000); } save(); mapa();
         UI.modal(el("h2", "", "FIM"), el("p", "hint ok", `Final: ${HISTORIA.FINAIS[id].nome}`), el("p", "hint", `★ ${totalEstrelas()} estrelas · agora o Modo Pesadelo está aberto no mapa.${primeiro ? " Prêmio: 20.000 👻 e 200 🎊." : ""} Existem outros finais no Diário.`), UI.button("Aplausos 👏", () => UI.close(), "big gold wide"));
       });
     }, "wide " + cor); b.disabled = id === "perdoar" && !podePerdoar; return b; });
@@ -11341,6 +11365,91 @@ const Abertura = (() => {
   return { play };
 })();
 
+/* ===== estilos de arte como skins: comprados com Ases (🎟️), ganhos no pôquer ===== */
+const Skins2 = (() => {
+  const PRECO = { pintura: 0, chibi: 300, pixelart: 300, pixel: 300, gotico: 600, diabo: 600, vodu: 600, retro: 750, mini: 750, pesadelo: 1000, podre: 1000, travesso: 1000, chefe: 1500 };
+  const tem = id => !PRECO[id] || !!state.skins[id];
+  function usar(id) {
+    state.art = id; document.body.dataset.art = isPix() ? "pixel" : "pintura"; save();
+    document.querySelectorAll("canvas.portrait").forEach(c => { const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.drawImage(Art.portrait(+c.dataset.id, c.width / 2, c.height / 2, state.wear[c.dataset.id]), 0, 0); });
+  }
+  function amostra(art) { // retrato de um palhaço do elenco já no estilo oferecido
+    const antes = state.art, id = state.team[0] || 1; state.art = art;
+    let c; try { c = UI.portrait(id, 1.7); c.classList.remove("portrait"); } finally { state.art = antes; }
+    return c;
+  }
+  function vitrine() {
+    const grade = el("div", "skins");
+    for (const [id, nome] of ART_STYLES) {
+      const meu = tem(id), em = state.art === id;
+      const b = UI.button("", () => {
+        if (state.art === id) return;
+        if (!tem(id)) {
+          if (state.saque < PRECO[id]) return UI.toast(`Faltam ${PRECO[id] - state.saque} 🎟️ — ganhe na Invasão, no Espetáculo ou no pôquer`);
+          state.saque -= PRECO[id]; state.skins[id] = true; Sound.sfx("levelup");
+        }
+        usar(id); UI.hud(); vitrine();
+      }, "skin" + (em ? " em" : "") + (meu ? "" : " trancada"));
+      b.append(amostra(id), el("b", "", nome), el("span", "", em ? "✓ em uso" : meu ? "usar" : `🔒 ${PRECO[id]} 🎟️`));
+      grade.append(b);
+    }
+    const caixa = $("modal").firstElementChild, rolagem = $("modal").classList.contains("on") ? caixa.scrollTop : 0;
+    UI.modal(el("h2", "", "🎨 Estilos de arte"), el("p", "hint", `Você tem ${state.saque} 🎟️ Ingressos. Ganhe na Invasão, no Espetáculo Noturno e no pôquer.`), grade,
+      UI.row(UI.button("🃏 Ir ao pôquer", () => { UI.close(); go("poker"); }, "big purple"), UI.button("Fechar", () => UI.close(), "big")));
+    caixa.scrollTop = rolagem;
+  }
+  return { PRECO, tem, usar, vitrine };
+})();
+
+/* ===== modo de teste (só para quem desenvolve): segure o contador de almas 2 segundos e digite o código ===== */
+const Teste = (() => {
+  const CODIGO = "7351", BACKUP = "circo2_antes_do_teste";
+  const pill = $("souls").parentElement, botao = el("button", "icon", "🧪");
+  botao.type = "button"; botao.id = "teste"; botao.setAttribute("aria-label", "Modo de teste");
+  botao.addEventListener("click", () => { Sound.init(); painel(); });
+  const mostrar = () => { if (state.teste && !botao.isConnected) $("style").before(botao); };
+  let segura = 0;
+  const solta = () => clearTimeout(segura);
+  pill.addEventListener("pointerdown", () => { solta(); segura = setTimeout(pedir, 2000); });
+  for (const e of ["pointerup", "pointerleave", "pointercancel"]) pill.addEventListener(e, solta);
+  pill.addEventListener("contextmenu", e => e.preventDefault());
+  pill.style.userSelect = pill.style.webkitUserSelect = "none"; pill.style.touchAction = "none";
+
+  function pedir() {
+    if (state.teste) return painel();
+    const campo = el("input"); campo.type = "password"; campo.inputMode = "numeric"; campo.autocomplete = "off"; campo.placeholder = "código";
+    campo.style.cssText = "width:100%;font-size:20px;text-align:center;padding:10px;border-radius:10px;border:1px solid #8c6c38;background:#120620;color:#fff";
+    UI.modal(el("h2", "", "🧪 Bastidores"), campo, UI.button("Entrar", () => { if (campo.value !== CODIGO) return UI.toast("Código errado"); state.teste = true; save(); mostrar(); painel(); }, "big gold wide"), UI.button("Voltar", () => UI.close(), "wide"));
+  }
+  const guardar = () => { try { if (!localStorage.getItem(BACKUP)) localStorage.setItem(BACKUP, JSON.stringify(state)); } catch (e) {} };
+  function aplicar(texto, f) { guardar(); f(); save(); UI.hud(); UI.toast(texto); Sound.sfx("levelup"); }
+  function recursos() {
+    state.souls += 100000; state.saque += 30000;
+    const m = state.march || (state.march = { upg: {}, coins: 0, best: 0, wave: 1, auto: true }); m.coins = (m.coins || 0) + 100000;
+  }
+  const todos = () => { for (const c of D.CARDS) if (!state.owned[c.id]) state.owned[c.id] = { lvl: 1, stars: 1, frags: 0, bond: 0 }; };
+  const nivel = (l, s) => { for (const o of Object.values(state.owned)) { o.lvl = l; o.stars = s; } };
+  function tudoDaLoja() { for (const it of Loja.ITEMS) state.ward[it.id] = true; for (const p of Pets.LIST) state.pets[p.id] = true; for (const m of Moveis.LIST) state.furn[m.id] = true; for (const [id] of ART_STYLES) state.skins[id] = true; }
+  function voltar() {
+    let antes = null; try { antes = JSON.parse(localStorage.getItem(BACKUP)); } catch (e) {}
+    if (!antes) return UI.toast("Nada para desfazer");
+    antes.teste = true; resetting = true;
+    try { localStorage.setItem(KEY, JSON.stringify(antes)); localStorage.removeItem(BACKUP); } catch (e) {}
+    location.reload();
+  }
+  function painel() {
+    UI.modal(el("h2", "", "🧪 Modo de teste"), el("p", "hint", "Seu jogo é guardado antes do primeiro uso, para você poder voltar."),
+      UI.button("💰 +100.000 👻, +30.000 🎟️, +moedas", () => aplicar("Recursos na conta!", recursos), "big gold wide"),
+      UI.button("🎪 Liberar todos os palhaços", () => aplicar("Elenco completo!", todos), "big purple wide"),
+      UI.button("🛒 Liberar roupas, pets, móveis e estilos", () => aplicar("Loja inteira liberada!", tudoDaLoja), "big purple wide"),
+      UI.row(...[[1, 1], [10, 2], [25, 3], [50, 6]].map(([l, s]) => UI.button(`Nv ${l}`, () => aplicar(`Todos no nível ${l}`, () => nivel(l, s))))),
+      UI.button("↩️ Voltar ao meu jogo de antes", voltar, "big red wide"),
+      UI.button("Fechar", () => { UI.close(); const s = sceneName; sceneName = null; scene?.exit?.(); scene = null; go(s); }, "wide"));
+  }
+  mostrar();
+  return { painel, pedir };
+})();
+
 /* ===== arranque ===== */
 (() => {
   document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => { Sound.init(); Sound.sfx("click"); go(b.dataset.go); }));
@@ -11350,12 +11459,7 @@ const Abertura = (() => {
   paint();
   const artMode = () => { if (!ART_STYLES.some(x => x[0] === state.art)) state.art = "pintura"; document.body.dataset.art = isPix() ? "pixel" : "pintura"; };
   artMode();
-  $("style").addEventListener("click", () => {
-    const i = (ART_STYLES.findIndex(x => x[0] === state.art) + 1) % ART_STYLES.length;
-    state.art = ART_STYLES[i][0]; artMode(); save(); Sound.init(); Sound.sfx("click");
-    document.querySelectorAll("canvas.portrait").forEach(c => { const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.drawImage(Art.portrait(+c.dataset.id, c.width / 2, c.height / 2, state.wear[c.dataset.id]), 0, 0); });
-    UI.toast(`🎨 ${ART_STYLES[i][1]} (${i + 1}/${ART_STYLES.length})`);
-  });
+  $("style").addEventListener("click", () => { Sound.init(); Sound.sfx("click"); Skins2.vitrine(); });
   $("reset").addEventListener("click", () => UI.modal(el("h2", "", "Recomeçar?"), el("p", "", "Apaga todo o progresso deste circo."),
     UI.row(UI.button("Cancelar", () => UI.close()), UI.button("Apagar", () => { resetting = true; try { localStorage.setItem(KEY, JSON.stringify(DEFAULT())); } catch (e) {} location.reload(); }, "red"))));
   window.addEventListener("resize", resize);
@@ -11363,9 +11467,10 @@ const Abertura = (() => {
   document.addEventListener("visibilitychange", () => { Sound.suspend(document.hidden); last = 0; if (document.hidden) save(); });
   // almas ganhas enquanto estava fora (até 4 h, a 20% do ritmo)
   const away = state.seen ? clamp((Date.now() - state.seen) / 1000, 0, 4 * 3600) : 0;
-  const offline = away > 60 ? Math.round(away * income() * 0.05) : 0;
+  const offline = away > 60 ? Math.round(away / 60 * income() * 0.5) : 0;
   if (offline) state.souls += offline;
   UI.hud();
+  if (state.soulsAntes && !state.soulsAviso) { state.soulsAviso = 1; save(); setTimeout(() => UI.toast(`⚖️ Nova economia: suas ${state.soulsAntes.toLocaleString("pt-BR")} 👻 viraram ${Math.floor(state.souls).toLocaleString("pt-BR")}`), 2500); }
   // o botão sempre acende: mesmo que uma imagem demore ou a primeira cena falhe
   let opened = false;
   const open = () => {
