@@ -442,6 +442,11 @@ button.agora{animation:agora .55s infinite alternate;border-color:#ffe080;color:
 #duelo .menos{position:absolute;right:-2px;top:-6px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;z-index:2;flex:0 0 auto;font-size:18px}
 .dcodigo{width:100%;margin:10px 0 6px;padding:10px;font:900 26px monospace;letter-spacing:.3em;text-align:center;text-transform:uppercase;background:#0c050b;color:#ffe27a;border:2px solid #c89c50;border-radius:10px}
 #modal p.dchave{font:900 40px monospace;letter-spacing:.2em;color:#ffe27a;user-select:all;-webkit-user-select:all}
+.carrossel{display:flex;align-items:stretch;gap:3px}.carrossel .elenco{flex:1;min-width:0}
+.carrossel .seta{flex:0 0 30px;border:2px solid #e8b83c;border-radius:10px;background:linear-gradient(#6c1c38,#2c0a18);color:#ffe27a;font:900 17px system-ui;cursor:pointer;animation:cutuca 1.2s ease-in-out infinite}
+.carrossel .seta:disabled{opacity:.25;animation:none}.carrossel.sem .seta{display:none}.dica-lado{color:#ffe27a;font-weight:700}
+@keyframes cutuca{50%{box-shadow:0 0 12px #ffe27a;transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.carrossel .seta{animation:none}}
 </style>
 </head>
 <body>
@@ -6767,10 +6772,20 @@ function chooseSquad(after) {
   for (const id of Object.keys(state.owned).map(Number).sort((a, b) => a - b)) {
     const c = el("button", "cell"); c.type = "button"; c.dataset.id = id; c.append(UI.portrait(id), el("span", "", short(id))); arrastavel(c, id, false); lista.append(c);
   }
+  /* setas dos lados: mostram que há mais palhaços e também passam a lista */
+  const carrossel = el("div", "carrossel"), dica = el("p", "hint dica-lado", "Seus palhaços");
+  const seta = (d, t) => { const b = el("button", "seta", t); b.type = "button"; b.setAttribute("aria-label", d < 0 ? "ver anteriores" : "ver mais"); b.onclick = () => { cancelAnimationFrame(embalo); lista.scrollBy({ left: d * Math.max(78, lista.clientWidth - 78), behavior: "smooth" }); }; return b; };
+  const esq = seta(-1, "◀"), dir = seta(1, "▶");
+  const setas = () => {
+    const sobra = lista.scrollWidth - lista.clientWidth, tem = sobra > 4;
+    carrossel.classList.toggle("sem", !tem); esq.disabled = lista.scrollLeft < 4; dir.disabled = lista.scrollLeft > sobra - 4;
+    dica.textContent = tem ? "⬅️ Deslize para o lado ou toque nas setas ➡️" : "Seus palhaços";
+  };
+  lista.addEventListener("scroll", setas, { passive: true }); carrossel.append(esq, lista, dir);
   const apply = ids => { limpa(); state.ring = ids; state.team = (ids.length ? ids : squad()).slice(0, 5); save(); UI.close(); after(); };
   const quick = UI.row(...GRUPOS.filter(g => g.ids.every(i => state.owned[i])).map(g => UI.button(`${g.icon} ${g.name}`, () => { sel = [...g.ids, ...sel.filter(i => !g.ids.includes(i))].slice(0, 7); paint(); })));
-  UI.modal(el("h2", "", "👥 Meu time"), info, vagas, combos, el("p", "hint", "Seus palhaços (deslize para o lado para ver mais)"), lista, quick, UI.row(UI.button("Automático", () => apply([])), UI.button("Pronto", () => apply(sel), "gold")));
-  paint();
+  UI.modal(el("h2", "", "👥 Meu time"), info, vagas, combos, dica, carrossel, quick, UI.row(UI.button("Automático", () => apply([])), UI.button("Pronto", () => apply(sel), "gold")));
+  paint(); setas(); requestAnimationFrame(setas); setTimeout(setas, 400);
 }
 
 /* ===== TROTES: castigos cômicos no palhaço escolhido ===== */
