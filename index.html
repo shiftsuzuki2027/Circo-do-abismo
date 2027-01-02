@@ -291,6 +291,40 @@ header{gap:6px;padding:7px 8px;background:radial-gradient(120% 160% at 50% -40%,
 .hub .selo{position:absolute;top:4px;right:5px;font:700 9px system-ui;font-style:normal;color:#e8e0ff;background:#0008;border:1px solid #ffffff30;border-radius:99px;padding:2px 6px}
 .circo{padding:6px 10px;border:1px solid #6c5030;border-radius:9px;background:linear-gradient(#2c1220,#14080e)}
 .btn.aba{border-radius:9px 9px 4px 4px}
+
+/* ==== a caravana do abismo ==== */
+.tile.destaque{grid-column:1/-1}
+.camp-cab{display:flex;align-items:center;gap:8px}
+.camp-cab b{flex:1;text-align:center;color:#ffd978;font-size:15px}
+.camp-cab .btn{min-width:44px;flex:none}
+.camp-nome{margin:6px 0 2px;font-size:16px;color:#f6e6c8;text-align:center}
+.camp-fala{background:linear-gradient(#2a1430,#170a20);border:1px solid #c89c50;border-radius:12px;padding:10px 14px;margin-bottom:8px;min-height:96px}
+.camp-fala b{color:#ffd978;display:block;margin-bottom:4px}
+.camp-fala p{margin:0;font-size:16px;line-height:1.45;color:#f4ecf8}
+.camp-fala p.narra{font-style:italic;color:#d8c8e8}
+.camp-estrelas{font-size:46px;color:#ffd040;text-align:center;text-shadow:0 0 18px rgba(255,200,60,.7)}
+.camp-riso{position:relative;height:20px;border-radius:10px;background:#140820;border:1px solid #c89c50;overflow:hidden;margin-bottom:6px}
+.camp-riso b{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#d8388c,#ffb040)}
+.camp-riso span{position:relative;display:block;text-align:center;font-size:12px;font-weight:900;line-height:19px;text-shadow:0 1px 3px #000}
+.camp-habs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.camp-hab{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px 6px;border-radius:12px;border:2px solid #4c3a58;background:linear-gradient(#241230,#120818);color:#cbbcd8;font:inherit;min-width:0;touch-action:none;user-select:none;opacity:.62}
+.camp-hab.pronto{opacity:1;border-color:var(--cor);box-shadow:0 0 12px -2px var(--cor);color:#fff}
+.camp-hab.fora{opacity:.3;filter:grayscale(1)}
+.camp-hab.selado{border-color:#ff2838;animation:campTreme .25s infinite}
+@keyframes campTreme{50%{transform:translateX(2px)}}
+.camp-hab span{font-size:10px;line-height:1.15;min-height:23px;text-align:center;font-weight:700;overflow:hidden}
+.camp-hab small{font-size:11px;color:#ffd978}
+.camp-hab .vida{display:block;width:88%;height:5px;background:#0c0410;border-radius:3px;overflow:hidden}
+.camp-hab .vida b{display:block;height:100%;background:#58e890}
+.camp-rev,.camp-gar{flex:1;touch-action:none;user-select:none;opacity:.55;position:relative;overflow:hidden;font-size:13px}
+.camp-rev.pronto,.camp-gar.pronto{opacity:1}
+.camp-gar b{position:absolute;left:0;bottom:0;height:5px;background:#ffe27a}
+.camp-gar.pronto{animation:campPulsa .7s infinite}
+@keyframes campPulsa{50%{filter:brightness(1.45)}}
+.btn.camp-sair{display:block;margin:4px auto 0;font-size:11px;padding:4px 12px;opacity:.7}
+[data-scene=camp] #panel{max-height:46%;padding:8px 10px}
+[data-scene=camp] .camp-habs .portrait{width:30px!important;height:34px!important}
+[data-scene=camp] #app.lutando #panel,#app.lutando[data-scene=camp] #panel{max-height:48%}
 </style>
 </head>
 <body>
@@ -4895,7 +4929,7 @@ function resize() {
   canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
   if (scene && scene.resize) scene.resize();
 }
-const GAMES = ["battle", "rpg", "inv", "march", "poker", "bj"];
+const GAMES = ["camp", "battle", "rpg", "inv", "march", "poker", "bj"];
 function go(name) {
   if (name === sceneName) return;
   Talk.close();
@@ -6753,9 +6787,10 @@ scenes.book = (() => {
 const curtain = (g, w, h, t) => { Scenery.tent(g, w, h, t, 0); g.fillStyle = "rgba(10,2,24,.5)"; g.fillRect(0, 0, w, h); };
 
 scenes.games = (() => {
-  const LIST = [["battle", "⚔️", "Batalha", "Ondas de monstros"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
+  const LIST = [["camp", "🎪", "A Caravana do Abismo", "Campanha: 10 capítulos e 10 chefes"], ["battle", "⚔️", "Batalha", "Ondas de monstros"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
   /* cada mesa de jogo com sua cor, o seu recorde e o selo de quem roda a noite toda */
   const EXTRA = {
+    camp: ["#b8902c", () => { const n = Object.keys(state.camp?.feito || {}).length; return n ? `História ${Math.round(n / 60 * 100)}%` : "NOVO"; }],
     battle: ["#a8304c", () => `Onda ${state.wave || 1}`], rpg: ["#6c3cb0", () => state.rpgBest ? `Recorde ${Math.floor(state.rpgBest / 60)}min` : "Novo: armas e baús", true],
     inv: ["#1c7058", () => state.invBest ? `Terror ${state.invBest}%` : "O circo age sozinho", true], march: ["#a86018", () => state.march?.best ? `Onda ${state.march.best}` : "Ondas sem fim", true],
     poker: ["#2c5c98", () => `${Math.floor(state.souls).toLocaleString("pt-BR")} 👻 na mesa`], bj: ["#883088", () => "Contra a banca"]
@@ -6766,6 +6801,7 @@ scenes.games = (() => {
       if (!scenes[id]) continue;
       const [cor, info, noite] = EXTRA[id] || ["#6c3cb0", () => ""];
       const b = UI.button("", () => go(id), "tile"); b.style.setProperty("--cor", cor); b.append(el("em", "", icon), el("b", "", name), el("span", "", sub), el("small", "", info()));
+      if (id === "camp") b.classList.add("destaque");
       if (noite) b.append(el("i", "selo", "🌙 noite toda"));
       grid.append(b);
     }
@@ -9916,6 +9952,951 @@ const Vigilia = (() => {
   }
   document.addEventListener("visibilitychange", () => { if (on && !document.hidden) acender(); });
   return { abrir, fechar, get on() { return on; } };
+})();
+
+/* ===== A CARAVANA DO ABISMO: a história =====
+   falas "quem:texto" — n narrador, a/b/c palhaços do time, s Dom Sério, x chefe, outro nome = morador */
+const HISTORIA = (() => {
+  const L = t => t.trim().split("\n").map(l => { const i = l.indexOf(":"); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; });
+  const esp = (skin, cab, chapeu, olho, corpo, extra = {}) => Object.assign({ skin, hair: cab, hat: chapeu, eye: olho, mouth: ["grin", "#7c1c24"], nose: "#a81820", mk: ["tear", "#3c1c4c"], col: ["ruff", "#c8bca0"], top: corpo, sleeve: [corpo[1]], pants: ["#2c2430", "#4c3c48"], sock: ["#c8bca0"], shoe: ["boot", "#3c2428"], prop: "none", cape: "", skirt: false, fat: false, small: false, mount: null }, extra);
+
+  const CAPS = [
+    {
+      nome: "A Vila do Bocejo", lugar: "Praça do Carimbo", ceu: ["#241440", "#6c3450"], chao: "#3a2430",
+      abre: L(`n:Há cem anos o Circo do Abismo não saía do lugar. Nesta noite, a lona se soltou sozinha.
+a:Chefe? O circo tá andando. Circo não anda.
+n:Na porta, um envelope sem remetente. Dentro, um pote de vidro vazio e um bilhete de criança.
+n:"Papai guardou todas as risadas nos potes. Agora ele não para. Me ajuda? — Lia"
+b:Um pedido de socorro com letra de forma. Isso é covardia. Agora eu TENHO que ir.
+n:A primeira parada é uma vila onde ninguém ri desde terça-feira. Há quarenta anos.`),
+      morador: "Dona Apatia",
+      evento: { fala: L(`Dona Apatia:Vocês são o circo? Que pena. O último riso daqui foi confiscado.
+Dona Apatia:O Fiscal guardou num pote. Eu ainda escuto ele rindo lá dentro. Era do meu marido.
+a:Chefe... a gente ajuda ou a gente cobra ingresso?`),
+        opcoes: [["Fazer um número só pra ela, de graça", "cor", "n:Ela não riu. Mas os cantos da boca lembraram do caminho. Ela te deu o último botão do casaco do marido."], ["Cobrar ingresso adiantado", "amb", "n:Ela pagou sem discutir. Quem não ri também não pechincha."]] },
+      acampa: L(`n:Fogueira verde. A caravana descansa entre duas lápides que servem de banco.
+c:Quem manda bilhete com desenho de coração e não põe endereço?
+a:Alguém que acha que a gente é bom.
+b:Coitada. Alguém precisa avisar.`),
+      chefe: { nome: "Dr. Alvará", titulo: "Fiscal do Riso", mec: "carimbo", dica: "Ele carimba seus palhaços. Toque DUAS vezes no botão carimbado para arrancar o selo.",
+        spec: esp("#d8d0c0", ["short", "#4c4038"], ["top", "#1c1a20", "#7c1c24"], ["dot", "#ffd040"], ["coat", "#3c3840", "#a89878"], { prop: "key", cape: "#1c1820" }),
+        antes: L(`x:Alvará de alegria vencido desde o século passado. Multa: todos vocês.
+a:A gente tem um documento! É um guardanapo, mas é um documento.
+x:CARIMBADO.`),
+        depois: L(`x:Isso... isso não está no regulamento...
+n:O pote se quebra. A risada do marido de Dona Apatia sobe, dá uma volta na praça e entra pela janela dela.
+n:No fundo do pote, outro bilhete: "Ele foi pro porto. Leva guarda-chuva, lá chove de baixo pra cima. — Lia"`) }
+    },
+    {
+      nome: "O Porto das Viúvas", lugar: "Cais do Sino", ceu: ["#0c2038", "#2c5868"], chao: "#1c2c34",
+      abre: L(`n:O porto cheira a sal e a carta que nunca chegou.
+b:Por que a chuva tá subindo?
+a:Não questiona. Segura o chapéu por baixo.
+n:Todo fim de tarde um sino toca, e todo mundo esquece a piada que ia contar.`),
+      morador: "Capitão Névoa",
+      evento: { fala: L(`Capitão Névoa:Meu barco afundou em 1902. Continuo no comando por teimosia.
+Capitão Névoa:O sino da Viúva puxa risada como rede puxa peixe. Posso levar vocês até ela... por um preço.
+c:Fantasma cobrando pedágio. O mercado não tem limites.`),
+        opcoes: [["Ouvir a história do naufrágio até o fim", "cor", "n:Levou três horas. No final ele chorou água salgada e te deu o mapa de graça."], ["Apostar o mapa numa partida viciada", "amb", "n:Você ganhou o mapa, o barco e o papagaio. O papagaio não aprovou."]] },
+      acampa: L(`n:Acampamento no convés. As gaivotas mortas pedem pipoca.
+a:Você reparou que a Lia escreve cada vez mais tremido?
+b:Reparei que ela sabe o nome de cada um de nós.
+c:Eu não contei meu nome pra ninguém. Nem pra mim.`),
+      chefe: { nome: "A Viúva do Sino", titulo: "A que espera", mec: "sino", dica: "Quando ela erguer o sino, use REVERÊNCIA bem no fim da contagem para aparar.",
+        spec: esp("#d0d8dc", ["long", "#c8ccd8"], ["none", "#000000"], ["dot", "#a8e8ff"], ["coat", "#1c3444", "#6c8c98"], { prop: "bell", skirt: true }),
+        antes: L(`x:Ele disse que voltava quando eu tocasse. Estou tocando há cento e vinte anos.
+a:Moça... e se a gente tocar junto, mas num ritmo animado?
+x:NINGUÉM RI ENQUANTO ELE NÃO VOLTAR.`),
+        depois: L(`n:O sino racha. Lá de dentro saem cento e vinte anos de risadas presas, e uma delas é grossa e molhada.
+x:...essa é a risada dele.
+n:Ela parte atrás do som. O bilhete no cais diz: "Papai passou pelo cemitério. Ele não anda mais sorrindo nem de mentira. — Lia"`) }
+    },
+    {
+      nome: "Santa Graça dos Enterrados", lugar: "O Cemitério Alegre", ceu: ["#142818", "#4c6038"], chao: "#242c1c",
+      abre: L(`n:Aqui se enterrava gente com uma flor e uma piada. Era a lei.
+n:Agora as lápides estão todas sérias: "Aqui jaz. E pronto."
+b:Lápide sem trocadilho. Isso é profanação.`),
+      morador: "A Defunta Dona Zefa",
+      evento: { fala: L(`A Defunta Dona Zefa:Psiu. Aqui embaixo. Arrancaram a piada da minha lápide.
+A Defunta Dona Zefa:Era boa. Envolvia um padre, uma galinha e a minha herança.
+a:Chefe, uma senhora morta precisa de material.`),
+        opcoes: [["Escrever uma piada nova, caprichada", "cor", "n:Ela leu, pensou, e riu tanto que a terra tremeu. Metade do cemitério acordou pra ouvir de novo."], ["Vender a ela uma piada usada", "amb", "n:Ela pagou em anéis. A piada era péssima. Na eternidade isso vai pesar."]] },
+      acampa: L(`n:Dormir em cemitério é barato e silencioso.
+a:Eu já morri uma vez. Duas, se contar aquele bis.
+c:E como é?
+a:Sem aplauso. Por isso voltei.`),
+      chefe: { nome: "Seu Pá", titulo: "O Coveiro Otimista", mec: "cova", dica: "Ele enterra um palhaço. Toque várias vezes na cova para desenterrar.",
+        spec: esp("#b8a890", ["tuft", "#6c5c40"], ["beret", "#3c3420", "#6c5c38"], ["dot", "#c8ff60"], ["patch", "#4c4028", "#6c6038"], { prop: "scythe", fat: true }),
+        antes: L(`x:Bom dia! Que dia lindo pra ser enterrado!
+x:O moço do palácio paga por cova com risada dentro. Vocês são um lucro danado!
+b:Um vilão simpático. O pior tipo.`),
+        depois: L(`x:Ah, que pena. Bom, sempre sobra a minha.
+n:Ele deita na própria cova, satisfeitíssimo. As lápides recuperam as piadas, e uma delas faz você rir sem querer.
+n:Bilhete: "Obrigada. Eu estava debaixo de uma lápide dessas. Não é o que você está pensando. — Lia"`) }
+    },
+    {
+      nome: "A Galeria dos Espelhos", lugar: "Salão Sem Fim", ceu: ["#28143c", "#5c3c7c"], chao: "#2c2040",
+      abre: L(`n:Um corredor de espelhos onde o seu reflexo chega meio segundo antes de você.
+a:Aquele ali sou eu?
+b:Não. Aquele é mais bonito.
+n:Nenhum reflexo ri. Eles só anotam.`),
+      morador: "O Reflexo Rebelde",
+      evento: { fala: L(`O Reflexo Rebelde:Deixa eu sair. Faz nove anos que copio um contador.
+O Reflexo Rebelde:Eu levo vocês até a Madame. Ou vocês me quebram e levam a moldura, que é de ouro.
+c:Dilema moral com acabamento dourado.`),
+        opcoes: [["Libertar o reflexo", "cor", "n:Ele saiu, deu uma estrela, caiu, e riu da própria queda. O primeiro riso novo em quarenta anos."], ["Levar a moldura", "amb", "n:Vale uma fortuna. De vez em quando dá pra ouvir alguém batendo nela."]] },
+      acampa: L(`n:Ninguém quer dormir de frente pros espelhos. Todos dormem de frente pros espelhos.
+b:O meu reflexo me disse que o dono dos potes já teve um circo.
+a:Que circo?
+b:Ele apontou pra gente.`),
+      chefe: { nome: "Madame Reflexa", titulo: "A Colecionadora de Caras", mec: "espelho", dica: "Ela se multiplica. A verdadeira é a que brilha. Acertar cópia machuca você.",
+        spec: esp("#e8e4f0", ["bun", "#6c4c9c"], ["none", "#000000"], ["lash", "#e060ff"], ["leotard", "#4c2c6c", "#a888c8"], { prop: "mirror", skirt: true, cape: "#281840" }),
+        antes: L(`x:Que rostos interessantes. Vou ficar com três.
+x:Ele me prometeu o rosto da menina. Nunca entregou. Nem eu esqueci.
+a:Que menina? QUE MENINA?`),
+        depois: L(`n:Sete anos de azar se quebram de uma vez.
+n:Num caco, por um segundo, aparece uma menina de laço vermelho acenando. Atrás dela, um homem de cartola sem boca.
+n:Bilhete: "Aquele é o papai. Ele tinha boca. Era grande e bonita. — Lia"`) }
+    },
+    {
+      nome: "A Feira do Matadouro", lugar: "Barraca dos Balões", ceu: ["#3c0c10", "#8c3420"], chao: "#3c1c18",
+      abre: L(`n:Uma feira onde vendem balões por quilo.
+a:Por que esse balão tá pingando?
+n:Cada balão segura um riso de criança. O dono da barraca está com fome.`),
+      morador: "Menino Sem Troco",
+      evento: { fala: L(`Menino Sem Troco:Moço, ele pegou meu balão. Era o último que ria.
+Menino Sem Troco:Eu tenho duas moedas e um dente.
+b:Eu aceito o de— quer dizer. Chefe decide.`),
+        opcoes: [["Buscar o balão sem cobrar nada", "cor", "n:O menino te deu o dente mesmo assim. Disse que era um presente, não pagamento."], ["Aceitar as moedas E o dente", "amb", "n:Negócio fechado. O menino aprendeu uma lição que ninguém deveria ensinar."]] },
+      acampa: L(`n:A carroça cheira a pipoca queimada.
+c:Se esse Sério já foi mestre de circo... o que acontece com mestre de circo?
+a:Olha pro chefe.
+b:Todo mundo olhando pro chefe. Sem pressão, chefe.`),
+      chefe: { nome: "Seu Estouro", titulo: "O Açougueiro de Balões", mec: "fome", dica: "Ele chama balões e os devora para se curar. Estoure os balões primeiro!",
+        spec: esp("#d8b8a8", ["none", "#000000"], ["mini", "#7c1c20", "#c8bca0"], ["dot", "#ff5030"], ["armor", "#5c2c28", "#c8bca0"], { prop: "knives", fat: true, nose: "#c83028" }),
+        antes: L(`x:Risada fresca. Macia. Derrete na boca.
+x:O patrão deixa eu ficar com as sobras. Vocês parecem sobra.
+a:Isso foi a coisa mais grossa que já me disseram. E eu sou o primo do Gui.`),
+        depois: L(`n:Ele arrota uma gargalhada infantil, depois outra, depois mil. Murcha até caber numa caixa de fósforos.
+n:Os balões sobem rindo.
+n:Bilhete: "Ele está construindo uma música sem som. Se ficar pronta, ninguém nunca mais vai rir. — Lia"`) }
+    },
+    {
+      nome: "O Conservatório Mudo", lugar: "Fosso da Orquestra", ceu: ["#101838", "#34407c"], chao: "#1c1c3c",
+      abre: L(`n:Cem músicos tocam sem produzir um som sequer.
+b:Eu tô ouvindo o meu próprio estômago.
+n:No centro, uma partitura com uma única instrução: SILÊNCIO, MAIS FORTE.`),
+      morador: "A Violinista Muda",
+      evento: { fala: L(`A Violinista Muda:(Ela escreve numa pauta:) "Eu toquei no aniversário da menina. Seis anos."
+A Violinista Muda:"Ela riu tanto que soluçou. Foi a última festa."
+a:...o que aconteceu com ela?
+A Violinista Muda:"O inverno."`),
+        opcoes: [["Tocar a música do aniversário com ela", "cor", "n:Sai torta, desafinada e alta. Por um compasso, o som volta ao mundo. Todos os cem músicos choram."], ["Ficar com o violino, que é raro", "amb", "n:O violino vale um circo inteiro. Ele não toca mais pra você."]] },
+      acampa: L(`n:Ninguém conta piada hoje. Depois de uma hora, alguém solta um pum.
+a:Obrigado.
+b:De nada. Alguém tinha que ser corajoso.
+c:Chefe... a Lia não tá presa num pote. A Lia É a última risada dele, né?`),
+      chefe: { nome: "Maestro Compasso", titulo: "Regente do Nada", mec: "ritmo", dica: "Notas vão aparecer na tela: toque em todas no tempo para atordoá-lo.",
+        spec: esp("#c8c4d0", ["long", "#e8e8f0"], ["none", "#000000"], ["dot", "#80a8ff"], ["coat", "#14142c", "#c8bca0"], { prop: "needle", cape: "#0c0c20" }),
+        antes: L(`x:Shhh. Vocês fazem barulho só de existir.
+x:Meu patrão quer a sinfonia pronta antes do aniversário dela.
+a:Então a gente vai ser MUITO inconveniente.`),
+        depois: L(`n:A batuta quebra. Cem instrumentos soltam ao mesmo tempo a nota que seguravam há quarenta anos.
+n:Bilhete, com a tinta quase sumindo: "Não briga muito feio com ele. Ele só não sabe parar de sentir saudade. — Lia"`) }
+    },
+    {
+      nome: "O Pântano das Lanternas", lugar: "Ninho das Mariposas", ceu: ["#081c1c", "#1c4c40"], chao: "#14241c",
+      abre: L(`n:Um pântano onde as luzes só acendem pra quem está sorrindo.
+a:Tá escuro.
+b:Então sorri.
+a:Eu TÔ sorrindo. Foi pintado.`),
+      morador: "O Velho Lanterneiro",
+      evento: { fala: L(`O Velho Lanterneiro:Eu vi o primeiro mestre passar. Trazia a menina no colo e o circo atrás.
+O Velho Lanterneiro:Ele perguntou se luz de lanterna esquenta criança. Não esquenta.
+O Velho Lanterneiro:Depois disso ele voltou com um pote vazio e perguntou se risada guardada estraga.`),
+        opcoes: [["Acender uma lanterna pela Lia", "cor", "n:A luz sobe e não apaga. As mariposas abrem caminho."], ["Pegar o óleo das lanternas pro circo", "amb", "n:O circo nunca esteve tão iluminado. O pântano, nunca tão escuro."]] },
+      acampa: L(`n:As mariposas pousam nos chapéus.
+c:Se fosse você, chefe... guardava o riso de alguém num pote pra não perder?
+n:Ninguém responde por muito tempo. O fogo estala por educação.`),
+      chefe: { nome: "Mãe Traça", titulo: "Rainha das Mariposas", mec: "escuro", dica: "Ela apaga as luzes. Toque nas lanternas para reacender, ou seus golpes erram.",
+        spec: esp("#b8c8b0", ["long", "#6c8c6c"], ["jester", "#2c4c3c", "#8ca858"], ["dot", "#d0ff70"], ["diamonds", "#244434", "#7c9c60"], { prop: "lantern", cape: "#1c3428" }),
+        antes: L(`x:Luz demais machuca. Alegria demais também.
+x:Ele me pediu que ninguém chegasse ao palácio. Nunca me pediram nada com tanta delicadeza.
+a:A gente pede com delicadeza também: SAI DA FRENTE, POR FAVOR.`),
+        depois: L(`n:Ela se desfaz em mil mariposas brancas que voam, pela primeira vez, na direção contrária à luz: na direção de casa.
+n:Bilhete: "Falta pouco. Na catedral ele rezou muito. Depois parou. — Lia"`) }
+    },
+    {
+      nome: "A Catedral Cinza", lugar: "O Altar dos Potes", ceu: ["#1c1c24", "#5c5864"], chao: "#28262c",
+      abre: L(`n:Vitrais sem cor. Nos bancos, milhares de potes, cada um com uma risada batendo no vidro.
+b:Chefe, se um desses quebrar eu vou rir junto e estragar a entrada.
+n:Uma voz do altar: "Rir é esquecer. Esquecer é trair os mortos."`),
+      morador: "Irmão Sussurro",
+      evento: { fala: L(`Irmão Sussurro:Eu ria nos velórios. Me trancaram aqui pra aprender.
+Irmão Sussurro:Posso abrir a porta dos fundos. Mas vão saber que fui eu.
+c:Ele tá tremendo, chefe.`),
+        opcoes: [["Entrar pela frente e proteger o irmão", "cor", "n:Ele chorou de alívio. Depois, pela primeira vez sem culpa, riu num lugar sagrado."], ["Entrar pelos fundos, depois ele que se vire", "amb", "n:A porta abriu. Você não olhou pra trás quando ouviu os passos."]] },
+      acampa: L(`n:Última fogueira antes da torre.
+a:Se der errado, eu queria dizer que esse foi o melhor emprego que eu já tive morto.
+b:Para. Vai dar certo. Eu olhei o roteiro.
+c:Que roteiro?
+b:Não olhei. Queria te acalmar.`),
+      chefe: { nome: "Madre Severa", titulo: "A Inquisidora do Luto", mec: "escudo", dica: "A fé dela é um escudo. Quebre-o interrompendo ou aparando os ataques.",
+        spec: esp("#c8c0b8", ["long", "#3c3c44"], ["helm", "#5c5c68", "#a89040"], ["dot", "#fff0a0"], ["armor", "#3c3a44", "#a89040"], { prop: "scales", cape: "#28262c" }),
+        antes: L(`x:Quem ri depois de uma perda nunca amou de verdade.
+a:Errado. Quem ri depois de uma perda tá lembrando da parte boa.
+x:HERESIA.`),
+        depois: L(`n:O escudo cai. Por baixo, uma senhora pequena segurando o retrato de um gato.
+x:...o nome dele era Bigode. Ele derrubava os cálices.
+n:Ela ri. Todos os vitrais ganham cor.
+n:Bilhete: "Ele está na torre tentando fazer o relógio voltar. Segura firme. — Lia"`) }
+    },
+    {
+      nome: "A Torre do Relógio", lugar: "As Engrenagens", ceu: ["#2c1c08", "#8c6c2c"], chao: "#342814",
+      abre: L(`n:Todos os ponteiros marcam quatro e doze de uma madrugada de julho.
+a:É a hora em que...
+n:Sim.
+b:Então ele tá aqui há quarenta anos tentando voltar cinco minutos.`),
+      morador: "O Cuco",
+      evento: { fala: L(`O Cuco:Cuco. Já avisei que não volta. Cuco.
+O Cuco:Posso dar a vocês cinco minutos de vantagem. Custa uma lembrança feliz de cada um.
+c:Eu só tenho três.`),
+        opcoes: [["Recusar: lembrança não se vende", "cor", "n:O Cuco ficou em silêncio e, antes de fechar a portinha, adiantou o relógio de graça."], ["Pagar com as lembranças", "amb", "n:Vocês chegam mais cedo. Um dos palhaços pergunta por que o circo é importante mesmo."]] },
+      acampa: L(`n:Não dá pra acampar aqui. O tempo não passa.
+a:Então a gente descansa pra sempre?
+b:Descansa quatro e doze.`),
+      chefe: { nome: "O Relojoeiro", titulo: "Senhor do Ontem", mec: "relogio", dica: "Quando ele rebobinar, toque no relógio várias vezes (ou atordoe) para impedir a cura.",
+        spec: esp("#d0b890", ["short", "#c8a860"], ["top", "#3c2c10", "#c89c40"], ["dot", "#ffc040"], ["coat", "#4c3818", "#c89c40"], { prop: "hourglass", eye: ["buttons", "#2c1c08"] }),
+        antes: L(`x:De novo. Vamos de novo. Desta vez ele chega a tempo.
+x:Se o relógio voltar, a menina nunca adoece e ninguém precisa de pote nenhum.
+c:Moço, o senhor já tentou isso quantas vezes?
+x:...catorze mil, seiscentas e uma.`),
+        depois: L(`n:Os ponteiros andam. Quatro e treze.
+n:O mundo inteiro solta o ar.
+x:Passou. Por que não dói mais do que antes?
+n:Bilhete: "Vocês conseguiram fazer o dia seguinte chegar. Agora vem buscar ele. — Lia"`) }
+    },
+    {
+      nome: "O Palácio Sem Riso", lugar: "O Picadeiro Original", ceu: ["#14040c", "#5c0c24"], chao: "#28080e",
+      abre: L(`n:No fundo do palácio há uma lona. Idêntica à sua. Mais velha.
+a:Chefe... essa é a lona antiga do circo.
+s:Bem-vindo, sucessor.
+s:Eu fundei este circo para a minha filha rir. Quando ela se foi, guardei o riso de todo mundo para um dia devolver o dela.
+b:O senhor pegou quarenta mil risadas tentando achar uma.
+s:E vou pegar as suas. Uma delas há de soar igual.`),
+      morador: "Lia",
+      evento: { fala: L(`Lia:Oi. Eu sou pequenininha agora, só sobrou um pouco.
+Lia:Não fica bravo com ele. Ele contava piada muito ruim e eu ria de pena. Era ótimo.
+Lia:Quando for a hora, você escolhe. Tá?
+a:...chefe, eu não tô chorando. É a maquiagem.`),
+        opcoes: [["Prometer que vai trazer o pai dela de volta", "cor", "n:Ela amarra o laço vermelho no seu pulso. 'Pra ele acreditar em você.'"], ["Prometer apenas vencer", "amb", "n:Ela faz que sim devagar. 'Vencer também serve', diz, e não parece achar."]] },
+      acampa: L(`n:Ninguém dorme. A caravana se senta em roda no picadeiro antigo.
+a:Quarenta anos de circo parado...
+b:...nove vilas com risada de novo...
+c:...e um chefe que ainda não pagou hora extra.
+n:Riem baixinho. O palácio treme.`),
+      chefe: { nome: "Dom Sério", titulo: "O Primeiro Mestre", mec: "serio", dica: "Tudo o que você aprendeu. Ele muda de truque conforme cai.",
+        spec: esp("#e0dcd8", ["long", "#e8e8ec"], ["top", "#0c0808", "#a80c20"], ["dot", "#ff2030"], ["coat", "#180a10", "#a80c20"], { prop: "scythe", cape: "#5c0810", mouth: ["none", "#000000"], nose: "#5c0c10" }),
+        antes: L(`s:Ria agora. Enquanto ainda é seu.
+a:Senhor, com todo respeito: o seu casaco é horroroso.
+s:...
+b:Quase! Vi um cantinho da boca mexer!
+s:SILÊNCIO.`),
+        depois: L(`s:Acabou. Quebre os potes. Ou fique com eles. Já não sei querer nada.
+n:No último pote, fraquinha, uma risada de seis anos soluça.`) }
+    }
+  ];
+
+  const FINAIS = {
+    quebrar: { nome: "O Dia Seguinte", texto: L(`n:Você quebra os potes um por um. Quarenta mil risadas voltam pra casa.
+n:Dom Sério fica parado no meio do barulho. A última risada dá três voltas nele.
+s:...era assim. Eu tinha esquecido o soluço.
+n:Ele sorri, e vira poeira de serragem, leve.
+a:Fim de espetáculo, chefe.
+n:A lona antiga e a nova agora são uma só. Amanhã tem sessão.`) },
+    perdoar: { nome: "A Nova Plateia", texto: L(`n:Você abre o último pote e, em vez de guardar ou soltar, conta uma piada muito ruim.
+n:A risada de Lia ri. De pena. Dom Sério reconhece o som e desaba.
+s:Essa foi a pior piada que já ouvi.
+Lia:Né? Igualzinha às suas, pai.
+n:Agora há um senhor de cartola na primeira fila de toda sessão. Ele ainda não aprendeu a rir alto. Está praticando.`) },
+    guardar: { nome: "O Novo Silêncio", texto: L(`n:Você olha os potes. Quarenta mil risadas. Quanto vale uma bilheteria dessas?
+b:Chefe? Chefe, esse olhar não.
+n:A cartola de Dom Sério cabe perfeitamente na sua cabeça.
+n:Na parede, um bilhete novo, em letra de forma: "Oi. Você também não vai parar?"
+a:...a gente ainda pode quebrar tudo. Quando você quiser. A gente espera.`) }
+  };
+
+  /* falas extras quando certos palhaços estão na caravana */
+  const CONVIDADOS = {
+    26: "QUEM FOI QUE ROUBOU RISADA DE CRIANÇA? QUERO NOME E ENDEREÇO!", 27: "Um palácio sem mim dentro. Que desperdício de arquitetura.",
+    28: "Quarenta mil potes. Sem querer ser chato... e o depósito do vidro?", 29: "Risada em conserva. Eu provaria só uma. Brincadeira. Duas.",
+    30: "Ele teve uma filha, um circo e um casaco. Eu queria pelo menos o casaco.", 31: "Homem triste de cartola. Já consertei piores com uma valsa.",
+    32: "Me acorda no chefe. Ou depois do chefe. Depois é melhor.", 33: "Eu busquei a menina. Ela me pediu dez minutos pra terminar um desenho. Dei vinte.",
+    34: "Caravana! Em formação! Alguém arrume uma formação!", 35: "Saudade também é fome. A mais comprida que existe.",
+    36: "Inverno, febre, quatro e doze. Eu cheguei tarde naquele ano. Desta vez, não.", 37: "Ele me pediu ajuda uma vez. Eu ri. Foi o meu pior número."
+  };
+  return { CAPS, FINAIS, CONVIDADOS };
+})();
+
+/* ===== A CARAVANA DO ABISMO: mapa, cenas, batalhas e chefes ===== */
+scenes.camp = (() => {
+  const FX = makeFX(), CAPS = HISTORIA.CAPS;
+  const TIPOS = ["luta", "evento", "luta", "desafio", "elite", "chefe"];
+  const ICONE = { luta: "⚔️", evento: "💬", desafio: "⏱️", elite: "💀", chefe: "👑" };
+  const DESAFIOS = ["pressa", "sobreviver", "carroca"];
+  const DESC = { pressa: ["Antes do apagar das luzes", "Derrote todos em 45 segundos."], sobreviver: ["A longa noite", "Sobreviva por 40 segundos. Eles não param de chegar."], carroca: ["Defenda a carroça", "Não deixe a carroça ser destruída."] };
+  const MELHORIAS = [["forca", "💪", "Braço de Lona", "+6% de dano", 10], ["vida", "❤️", "Enchimento Reforçado", "+7% de vida", 10], ["riso", "😆", "Fôlego de Palhaço", "+6% de Riso por segundo", 10], ["inicio", "🎬", "Entrada Triunfal", "+1 de Riso no começo", 5], ["gargalhada", "🎆", "Claque Paga", "+10% de Gargalhada", 8]];
+  const RELIQUIAS = [["botao", "🔘", "Botão do Marido", "+12% de vida", { vida: .12 }], ["mapa", "🗺️", "Mapa Salgado", "+10% de dano", { atk: .1 }], ["piada", "🪦", "Piada de Lápide", "Habilidades custam 0,5 menos", { custo: .5 }], ["caco", "🪞", "Caco de Espelho", "+15% de chance de crítico", { crit: .15 }], ["balao", "🎈", "Balão Imortal", "Levanta o primeiro palhaço que cair", { volta: 1 }], ["batuta", "🎼", "Batuta Quebrada", "Aparar dá +2 de Riso extra", { apara: 2 }], ["lanterna", "🏮", "Lanterna da Lia", "Cura lenta o tempo todo", { regen: .006 }], ["vitral", "🕊️", "Vitral Colorido", "Começa com escudo", { escudo: 1 }], ["ponteiro", "🕰️", "Ponteiro Torto", "Riso enche 12% mais rápido", { riso: .12 }], ["laco", "🎀", "Laço Vermelho", "+12% de dano e de vida", { atk: .12, vida: .12 }]];
+  const HAB = { aoe: [4, "Fere todos"], burst: [3, "Golpe pesado no alvo"], dash: [3, "Ataca e fica intocável"], multi: [4, "Cinco golpes"], heal: [4, "Cura o bando"], stun: [3, "Atordoa e interrompe"], shield: [3, "Escudo no bando"], buff: [4, "Bando mais forte"], drain: [4, "Fere todos e cura"] };
+  const MONSTROS = { bat: { hp: 60, atk: 9, every: 2.0, h: 70 }, skull: { hp: 105, atk: 12, every: 2.4, h: 95 }, ghost: { hp: 80, atk: 14, every: 3.0, h: 95, dist: true }, pumpkin: { hp: 120, atk: 13, every: 2.7, h: 80 }, spider: { hp: 90, atk: 11, every: 1.9, h: 60 }, brute: { hp: 190, atk: 20, every: 3.4, h: 110 } };
+
+  let tela = "mapa", cap = 0, sel = 0, fala = null, luta = null, reserva = null, botoes = null, tempoTela = 0, nodos = [];
+
+  /* ---------- o que fica guardado ---------- */
+  function C() {
+    let c = state.camp;
+    if (!c || typeof c !== "object") c = state.camp = {};
+    for (const k of ["feito", "pesado", "up", "visto"]) if (!c[k] || typeof c[k] !== "object") c[k] = {};
+    if (!Array.isArray(c.rel)) c.rel = [];
+    if (!Array.isArray(c.time)) c.time = [];
+    c.conf = +c.conf || 0; c.cor = +c.cor || 0; c.amb = +c.amb || 0; c.dificil = !!c.dificil && !!c.fim;
+    return c;
+  }
+  const marcas = () => C().dificil ? C().pesado : C().feito;
+  const chave = (c, s) => c + "-" + s;
+  const estrelas = (c, s) => marcas()[chave(c, s)] || 0;
+  const aberto = (c, s) => (c === 0 && s === 0) || (s ? estrelas(c, s - 1) > 0 : estrelas(c - 1, 5) > 0);
+  const totalEstrelas = () => Object.values(C().feito).concat(Object.values(C().pesado)).reduce((a, v) => a + v, 0);
+  const rel = k => C().rel.reduce((s, id) => s + (RELIQUIAS.find(r => r[0] === id)?.[4][k] || 0), 0);
+  const up = k => C().up[k] || 0;
+  const nivel = (c, s) => c * 6 + s;
+  // [dano, vida] que um time bem cuidado costuma ter em cada capítulo: os monstros acompanham essa régua
+  const REGUA = [[72, 266], [125, 560], [195, 820], [330, 1050], [540, 1600], [820, 2900], [1100, 3800], [1900, 5000], [2500, 6300], [3100, 7600]];
+  const passoCap = s => 1 + s * 0.07;
+  const vidaM = (c, s) => REGUA[c][0] / 72 * 2.5 * passoCap(s) * (C().dificil ? 2.3 : 1);
+  const atkM = (c, s) => REGUA[c][1] / 266 * [1.15, 1.5, 1.9, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 3.4][c] * (1 + s * 0.05) * (C().dificil ? 1.8 : 1);
+  const time = () => {
+    let t = C().time.filter(id => state.owned[id]);
+    if (!t.length) t = squad().slice(0, 4);
+    const extras = Object.keys(state.owned).map(Number).filter(id => !t.includes(id)).sort((a, b) => stats(b).power - stats(a).power);
+    while (t.length < 3 && extras.length) t.push(extras.shift());
+    return t.slice(0, 4);
+  };
+  const forca = ids => ids.reduce((s, id) => s + stats(id).atk * 4 + stats(id).hp, 0) * (1 + up("forca") * 0.04 + up("vida") * 0.04 + rel("atk") * 0.6 + rel("vida") * 0.4);
+  const recomendada = (c, s) => Math.round((REGUA[c][0] * 4 + REGUA[c][1]) * 0.9 * passoCap(s) * (C().dificil ? 2 : 1));
+
+  /* ---------- tela: mapa ---------- */
+  function mapa() {
+    tela = "mapa"; luta = null; fala = null; botoes = null; $("app").classList.remove("lutando");
+    Sound.play("tent");
+    const c = C(), k = CAPS[cap], tipo = TIPOS[sel], ok = aberto(cap, sel), e = estrelas(cap, sel);
+    const nome = tipo === "chefe" ? `${k.chefe.nome}, ${k.chefe.titulo}` : tipo === "evento" ? (e ? `Conversa com ${k.morador}` : "Alguém quer falar com você") : tipo === "desafio" ? DESC[DESAFIOS[cap % 3]][0] : tipo === "elite" ? "O guardião do caminho" : sel === 0 ? "A chegada" : "Estrada perigosa";
+    const info = tipo === "chefe" ? k.chefe.dica : tipo === "desafio" ? DESC[DESAFIOS[cap % 3]][1] : tipo === "evento" ? "Uma escolha sua muda o final da história." : tipo === "elite" ? "Um monstro enorme com golpes anunciados." : "Duas ondas de criaturas.";
+    const ids = time(), minha = Math.round(forca(ids)), pede = recomendada(cap, sel);
+    const cab = el("div", "camp-cab");
+    const ant = UI.button("◀", () => { cap--; sel = 0; mapa(); }); ant.disabled = cap === 0;
+    const prox = UI.button("▶", () => { cap++; sel = 0; mapa(); }); prox.disabled = cap >= CAPS.length - 1 || !aberto(cap + 1, 0);
+    cab.append(ant, el("b", "", `Capítulo ${cap + 1} · ${k.nome}`), prox);
+    const jogar = UI.button(!ok ? "🔒 Vença a parada anterior" : tipo === "evento" ? "💬 Conversar" : e ? "↻ Jogar de novo" : "▶ Jogar", () => entrar(cap, sel), "big red wide"); jogar.disabled = !ok;
+    const corpo = [cab, el("h3", "camp-nome", `${ICONE[tipo]} ${nome}  ${tipo === "evento" ? (e ? "✓" : "") : "★".repeat(e) + "☆".repeat(3 - e)}`), el("p", "hint", info),
+      tipo === "evento" ? "" : el("p", "hint " + (minha >= pede ? "ok" : "warn"), `Força do time ${minha.toLocaleString("pt-BR")} · recomendada ${pede.toLocaleString("pt-BR")}${minha < pede ? " — suba o nível dos palhaços ou use o Camarim" : ""}`), jogar,
+      UI.row(UI.button(`👥 Time (${ids.length})`, escolher), UI.button(`🎭 Camarim ${c.conf}🎊`, camarim), UI.button("📖 Diário", diario))];
+    if (c.fim) corpo.push(UI.button(c.dificil ? "😈 Modo Pesadelo: LIGADO" : "🌙 Ligar Modo Pesadelo (mais forte, prêmio em dobro)", () => { c.dificil = !c.dificil; cap = 0; sel = 0; save(); mapa(); }, "wide purple"));
+    UI.panel(...corpo);
+  }
+  function escolher() {
+    let esc = time().slice();
+    const info = el("p", "hint"), grade = el("div", "grid");
+    const pinta = () => { info.textContent = `${esc.length}/4 na caravana · força ${Math.round(forca(esc)).toLocaleString("pt-BR")}`; [...grade.children].forEach(b => b.classList.toggle("sel", esc.includes(+b.dataset.id))); };
+    for (const id of Object.keys(state.owned).map(Number).sort((a, b) => stats(b).power - stats(a).power)) {
+      const b = el("button", "cell"); b.type = "button"; b.dataset.id = id; const h = D.CLOWN_SKILLS[id].aType;
+      b.append(UI.portrait(id, 1.5), el("span", "", short(id)), el("small", "", HAB[h][1]));
+      b.addEventListener("click", () => { Sound.sfx("click"); const i = esc.indexOf(id); if (i >= 0) esc.splice(i, 1); else if (esc.length < 4) esc.push(id); else UI.toast("A carroça só leva 4"); pinta(); });
+      grade.append(b);
+    }
+    UI.modal(el("h2", "", "Quem vai na caravana?"), info, grade, UI.button("Pronto", () => { if (esc.length) C().time = esc; save(); UI.close(); mapa(); }, "big wide"));
+    pinta();
+  }
+  function camarim() {
+    const c = C();
+    UI.modal(el("h2", "", "Camarim da Caravana"), el("p", "hint", `${c.conf} 🎊 confete — ganhe vencendo e juntando estrelas. As melhorias são para sempre.`),
+      ...MELHORIAS.map(([id, ic, n, d, max]) => { const l = up(id), custo = 20 + l * l * 8 + l * 12; const b = UI.button(`${ic} ${n} (${l}/${max}) — ${d}${l < max ? ` · ${custo}🎊` : " · máximo"}`, () => { if (c.conf < custo) { UI.toast(`Faltam ${custo - c.conf} 🎊`); return; } c.conf -= custo; c.up[id] = l + 1; Sound.sfx("levelup"); save(); camarim(); mapa(); }, "wide " + (l < max && c.conf >= custo ? "gold" : "")); b.disabled = l >= max; return b; }),
+      UI.button("Fechar", () => UI.close(), "wide"));
+  }
+  function diario() {
+    const c = C(), bilhetes = CAPS.map((k, i) => (c.feito[chave(i, 5)] ? k.chefe.depois.filter(l => /bilhete/i.test(l[1])).map(l => el("p", "hint", `${i + 1}. ${l[1]}`)) : [])).flat();
+    UI.modal(el("h2", "", "Diário da Caravana"), el("p", "hint ok", `★ ${totalEstrelas()} · coração ${c.cor} ❤️ · ambição ${c.amb} 🪙${c.fim ? ` · final: ${HISTORIA.FINAIS[c.fim].nome}` : ""}`),
+      el("h3", "", "Relíquias"), ...(c.rel.length ? c.rel.map(id => { const r = RELIQUIAS.find(r => r[0] === id); return el("p", "hint", `${r[1]} ${r[2]}: ${r[3]}`); }) : [el("p", "hint", "Vença chefes para guardar relíquias.")]),
+      el("h3", "", "Bilhetes da Lia"), ...(bilhetes.length ? bilhetes : [el("p", "hint", "Ainda nenhum.")]),
+      c.fim ? UI.button("Escolher o final de novo", () => { UI.close(); escolherFinal(); }, "wide purple") : "", UI.button("Fechar", () => UI.close(), "wide"));
+  }
+
+  /* ---------- tela: conversa ---------- */
+  function contar(linhas, depois, extra) {
+    tela = "fala"; $("app").classList.remove("lutando");
+    const ids = time(), nomes = { a: ids[0], b: ids[1] ?? ids[0], c: ids[2] ?? ids[0] };
+    const lista = linhas.slice();
+    fala = { lista, i: 0, ids, nomes, depois, extra: extra || null };
+    mostrar();
+  }
+  function quemE(q) {
+    const k = CAPS[cap];
+    if (q === "n") return { nome: "", id: 0 };
+    if (q === "x") return { nome: k.chefe.nome, chefe: true };
+    if (q === "s") return { nome: "Dom Sério", serio: true };
+    if (q === "g") return { nome: short(fala.convidado), id: fala.convidado };
+    if (fala.nomes[q]) return { nome: short(fala.nomes[q]), id: fala.nomes[q] };
+    return { nome: q, morador: true };
+  }
+  function mostrar() {
+    const [q, t] = fala.lista[fala.i], p = quemE(q), ultima = fala.i === fala.lista.length - 1;
+    fala.atual = p; fala.t = 0;
+    const caixa = el("div", "camp-fala");
+    if (p.nome) caixa.append(el("b", "", p.nome));
+    caixa.append(el("p", p.nome ? "" : "narra", t));
+    const botoesF = ultima && fala.extra ? fala.extra : [UI.row(UI.button(ultima ? "Continuar ▶" : "▶", avancar, "big gold"), UI.button("Pular", () => { if (fala.extra) { fala.i = fala.lista.length - 1; mostrar(); } else { const d = fala.depois; fala = null; d(); } }))];
+    UI.panel(caixa, ...botoesF, el("p", "hint", `${fala.i + 1}/${fala.lista.length}`));
+    if (q !== "n") Sound.sfx(q === "x" || q === "s" ? "boo" : "pop");
+  }
+  function avancar() { if (!fala) return; if (fala.i < fala.lista.length - 1) { fala.i++; mostrar(); } else { const d = fala.depois; fala = null; d(); } }
+
+  /* ---------- entrar numa parada ---------- */
+  function entrar(c, s) {
+    cap = c; sel = s;
+    const k = CAPS[c], tipo = TIPOS[s], C0 = C(), primeira = !C0.visto[chave(c, s)];
+    const guerrear = () => lutar(c, s);
+    if (tipo === "evento") {
+      const ev = k.evento;
+      const escolhas = ev.opcoes.map(([txt, lado, res]) => UI.button(`${lado === "cor" ? "❤️" : "🪙"} ${txt}`, () => {
+        const novo = !estrelas(c, s);
+        if (novo) { C0[lado]++; C0.conf += 15; gain(lado === "amb" ? 500 + c * 300 : 150 + c * 100); marcas()[chave(c, s)] = 1; save(); }
+        const i = res.indexOf(":");
+        contar([[res.slice(0, i), res.slice(i + 1)]], () => { if (novo) UI.toast(`+15 🎊 · ${lado === "cor" ? "a caravana se lembrará da gentileza" : "os bolsos agradecem"}`); sel = 2; mapa(); });
+      }, "wide " + (lado === "cor" ? "red" : "gold")));
+      return contar(ev.fala, () => {}, escolhas);
+    }
+    let antes = null;
+    if (primeira) {
+      C0.visto[chave(c, s)] = 1;
+      if (s === 0) { antes = k.abre.slice(); const conv = time().find(id => HISTORIA.CONVIDADOS[id]); if (conv) antes.push(["g", HISTORIA.CONVIDADOS[conv]]); }
+      else if (s === 3) antes = k.acampa;
+      else if (tipo === "chefe") antes = k.chefe.antes;
+    }
+    if (antes) { const conv = time().find(id => HISTORIA.CONVIDADOS[id]); contar(antes, guerrear); fala.convidado = conv; } else guerrear();
+  }
+
+  /* ---------- a batalha ---------- */
+  function heroi(id, i, n) {
+    const st = stats(id), sk = D.CLOWN_SKILLS[id];
+    const vida = st.hp * 3.2 * (1 + up("vida") * 0.07 + rel("vida"));
+    return { id, i, sk, hp: vida, max: vida, atk: st.atk * (1 + up("forca") * 0.06 + rel("atk")), cd: 0.5 + i * 0.3, anim: "idle", at: rand(0, 3), dur: 0, flash: 0, selo: 0, cova: 0, livre: 0, bote: 0 };
+  }
+  function monstro(tipo, i, mult, grande) {
+    const m = MONSTROS[tipo], vida = m.hp * mult.v * (grande ? Math.min(6, 3.6 + cap * 0.4) : 1);
+    return { tipo, i, hp: vida, max: vida, atk: m.atk * mult.a * (grande ? 1.35 : 1), every: m.every, cool: rand(1.4, 3), h: m.h * (grande ? 1.7 : 1), grande, flash: 0, stun: 0, bote: 0, cast: null, prox: grande ? 5 : 0, dist: m.dist, vivo: true, entra: 1 + i * 0.25 };
+  }
+  const tiposDe = c => ["bat", "skull", "pumpkin", "spider", "ghost", "brute"].slice(0, Math.min(6, 3 + Math.floor(c / 2)));
+  const menos = m => ({ v: m.v * 0.85, a: m.a * 0.9 });
+  const onda = (n, mult) => Array.from({ length: n }, (_, i) => monstro(pick(tiposDe(cap)), i, mult));
+  function lutar(c, s) {
+    cap = c; sel = s;
+    const tipo = TIPOS[s], mult = { v: vidaM(c, s), a: atkM(c, s) }, ids = time(), k = CAPS[c];
+    const b = { c, s, tipo, mult, t: 0, riso: Math.min(10, 3 + up("inicio")), gar: 0, escudo: rel("escudo") ? 4 : 0, reverencia: 0, buff: 0, foco: null, fim: null, fimT: 0, volta: rel("volta"), caidos: 0, banner: { t: 2.4, texto: "" }, extras: [], escuro: 0, tempo: 0, par: tipo === "chefe" ? 130 : 60, desafio: tipo === "desafio" ? DESAFIOS[c % 3] : "", ondas: [], aparos: 0, dica: "", fila: [] };
+    b.herois = ids.map((id, i) => heroi(id, i, ids.length));
+    if (tipo === "luta") { b.inimigos = onda(3, mult); b.ondas = [onda(s === 0 && c === 0 ? 3 : 4, mult)]; b.banner.texto = k.lugar; }
+    else if (tipo === "elite") { b.inimigos = [monstro(["brute", "skull", "pumpkin", "ghost", "spider"][c % 5], 0, mult, true), monstro("bat", 1, mult), monstro("bat", 2, mult)]; b.banner.texto = "💀 O GUARDIÃO"; }
+    else if (tipo === "desafio") {
+      b.banner.texto = DESC[b.desafio][0].toUpperCase();
+      b.inimigos = onda(b.desafio === "pressa" ? 5 : 3, menos(mult));
+      if (b.desafio === "carroca") { const v = 700 * mult.a; b.carroca = { hp: v, max: v }; b.ondas = [onda(3, menos(mult)), onda(4, menos(mult))]; }
+      if (b.desafio === "sobreviver") b.tempo = 40;
+      if (b.desafio === "pressa") b.tempo = 45;
+    } else {
+      const vida = (1900 + c * 120) * mult.v;
+      b.chefe = { chefe: true, mec: k.chefe.mec, i: 0, hp: vida, max: vida, atk: 17 * mult.a, every: 2.6, cool: 3, h: 190, flash: 0, stun: 0, bote: 0, cast: null, prox: 6, truque: 6, vivo: true, entra: 1, fe: k.chefe.mec === "escudo" ? 3 : 0, fase: 1 };
+      b.inimigos = [b.chefe]; b.banner.texto = "👑 " + k.chefe.nome.toUpperCase(); b.dica = k.chefe.dica;
+    }
+    luta = b; tela = "luta"; FX.list.length = 0; $("app").classList.add("lutando");
+    Sound.play("battle"); Sound.sfx(tipo === "chefe" ? "boom" : "drum");
+    controles();
+  }
+  const custo = h => Math.max(1.5, HAB[h.sk.aType][0] - rel("custo"));
+  function controles() {
+    const b = luta, fila = el("div", "camp-habs");
+    botoes = b.herois.map(h => {
+      const bt = el("button", "camp-hab"); bt.type = "button"; bt.style.setProperty("--cor", h.sk.aColor || "#a868ff");
+      const vida = el("i", "vida"), enche = el("b"); vida.append(enche);
+      const nome = el("span", "", h.sk.aName), preco = el("small", "", `😆${custo(h)}`);
+      bt.append(UI.portrait(h.id, 1.3), nome, preco, vida);
+      bt.addEventListener("pointerdown", e => { e.preventDefault(); Sound.init(); usar(h); });
+      fila.append(bt); return { h, bt, enche, nome, preco };
+    });
+    const riso = el("div", "camp-riso"), cheio = el("b"), num = el("span"); riso.append(cheio, num);
+    const rev = el("button", "btn big purple camp-rev", "🛡️ REVERÊNCIA 😆2"); rev.type = "button"; rev.addEventListener("pointerdown", e => { e.preventDefault(); Sound.init(); reverencia(); });
+    const gar = el("button", "btn big gold camp-gar"); gar.type = "button"; const garB = el("b"); gar.append(el("span", "", "🎆 GRANDE NÚMERO"), garB); gar.addEventListener("pointerdown", e => { e.preventDefault(); Sound.init(); grandeNumero(); });
+    const sair = UI.button("↩ Desistir", () => mapa(), "camp-sair");
+    botoes.riso = cheio; botoes.num = num; botoes.rev = rev; botoes.gar = gar; botoes.garB = garB;
+    UI.panel(riso, fila, UI.row(rev, gar), el("p", "hint", b.dica || "Toque num inimigo para focar. Apare golpes no último instante para devolvê-los."), sair);
+    pintaControles();
+  }
+  function pintaControles() {
+    const b = luta; if (!b || !botoes) return;
+    for (const q of botoes) {
+      const h = q.h, preso = h.selo > 0, fora = h.hp <= 0 || h.cova > 0;
+      q.enche.style.width = Math.max(0, h.hp / h.max * 100) + "%";
+      q.nome.textContent = fora ? (h.cova > 0 ? "ENTERRADO" : "caiu") : preso ? "🔖 ARRANQUE!" : h.sk.aName;
+      q.bt.classList.toggle("pronto", !fora && (preso || b.riso >= custo(h))); q.bt.classList.toggle("fora", fora); q.bt.classList.toggle("selado", preso);
+    }
+    botoes.riso.style.width = b.riso * 10 + "%"; botoes.num.textContent = `😆 RISO ${Math.floor(b.riso)}/10`;
+    botoes.rev.classList.toggle("pronto", b.riso >= 2);
+    botoes.garB.style.width = b.gar + "%"; botoes.gar.classList.toggle("pronto", b.gar >= 100);
+  }
+
+  /* ---------- posições ---------- */
+  const S = () => Math.min(view.w / 360, view.h / 400) * 1.05;
+  const posH = (h, n = luta.herois.length) => { const k = n < 2 ? 0.5 : h.i / (n - 1); return { x: view.w * (h.i % 2 ? 0.14 : 0.33), y: view.h * (0.52 + k * 0.42) }; };
+  const posE = u => {
+    if (u.chefe) return { x: view.w * (u.px ?? 0.73), y: view.h * (u.py ?? 0.84) };
+    const vivos = luta.inimigos.filter(e => !e.chefe && e.vivo), i = vivos.indexOf(u), n = vivos.length;
+    if (u.balao) return { x: view.w * (0.45 + u.anda * 0.25), y: view.h * (0.5 + u.lado * 0.38) };
+    if (u.grande) return { x: view.w * 0.72, y: view.h * 0.82 };
+    const col = i % 2, k = n < 3 ? 0.35 + i * 0.4 : i / (n - 1);
+    return { x: view.w * (col ? 0.86 : 0.66) + (u.entra > 0 ? u.entra * view.w * 0.3 : 0), y: view.h * (0.46 + k * 0.48) };
+  };
+  const alvoAltura = (u, p) => p.y - (u.chefe ? 90 : u.h * 0.4) * S();
+  const vivosH = () => luta.herois.filter(h => h.hp > 0 && h.cova <= 0);
+  const vivosE = () => luta.inimigos.filter(e => e.vivo);
+  const anima = (h, a, d) => { h.anim = a; h.at = 0; h.dur = d; };
+
+  /* ---------- dano ---------- */
+  function ferir(e, dano, deQuem, crit) {
+    const b = luta; if (!e.vivo || b.fim) return 0;
+    if (e.falso) { // cópia do espelho: devolve o golpe
+      e.vivo = false; const p = posE(e); FX.burst(p.x, p.y - 80, "#d080ff", 30, 200); Sound.sfx("slash"); FX.text(p.x, p.y - 130, "ERA CÓPIA!", "#ff8090", 16);
+      for (const h of vivosH()) apanhar(h, e.atk * 0.5); return 0;
+    }
+    if (e.chefe && e.mec === "escudo" && e.fe > 0) dano *= 0.35;
+    if (e.chefe && b.extras.some(x => x.tipo === "nota")) dano *= 0.5;
+    e.hp -= dano; e.flash = 0.16;
+    const p = posE(e);
+    FX.text(p.x + rand(-14, 14), alvoAltura(e, p) - rand(0, 20), String(Math.max(1, Math.round(dano))), crit ? "#ffe040" : "#fff", crit ? 17 : 12);
+    FX.burst(p.x, alvoAltura(e, p), deQuem?.sk?.aColor || "#fff", crit ? 10 : 4, 100);
+    if (e.hp <= 0) { e.vivo = false; if (b.foco === e) b.foco = null; FX.burst(p.x, alvoAltura(e, p), "#c8a0ff", e.chefe ? 60 : 20, 200); FX.ring(p.x, p.y, "#c8a0ff", 60, 0.5); Sound.sfx(e.balao ? "pop" : "thud"); b.gar = Math.min(100, b.gar + 5 * (1 + up("gargalhada") * 0.1)); }
+    return dano;
+  }
+  function apanhar(h, dano) {
+    const b = luta; if (h.hp <= 0 || h.cova > 0 || b.fim) return;
+    const p = posH(h);
+    if (h.livre > 0) { FX.text(p.x, p.y - 70, "errou!", "#a0e0ff", 12); return; }
+    if (b.escudo > 0) dano *= 0.4;
+    h.hp -= dano; h.flash = 0.18; anima(h, "hurt", 0.35);
+    FX.text(p.x, p.y - 72 * S(), "-" + Math.round(dano), "#ff7080", 13); b.gar = Math.min(100, b.gar + 1.5);
+    if (h.hp > 0) return;
+    if (b.volta > 0) { b.volta--; h.hp = h.max * 0.5; FX.text(p.x, p.y - 90, "🎈 DE PÉ!", "#80ffb0", 18); Sound.sfx("levelup"); return; }
+    h.hp = 0; h.anim = "sleep"; b.caidos++; Sound.sfx("lose");
+  }
+  function curar(frac) { for (const h of luta.herois) if (h.hp > 0) { const v = h.max * frac; h.hp = Math.min(h.max, h.hp + v); const p = posH(h); if (frac > 0.05) { FX.text(p.x, p.y - 80 * S(), "+" + Math.round(v), "#70ffa0", 13); FX.burst(p.x, p.y - 30, "#70ffa0", 8, 60, { g: -80 }); } } }
+  const forte = h => h.atk * (luta.buff > 0 ? 1.5 : 1);
+  function alvo() { const b = luta; if (b.foco?.vivo) return b.foco; const v = vivosE(); return v.find(e => e.balao) || v.filter(e => !e.falso).sort((a, c) => a.hp - c.hp)[0] || v[0]; }
+  function interromper(e) {
+    if (!e.cast || e.cast.firme) return false;
+    const p = posE(e); e.cast = null; FX.text(p.x, alvoAltura(e, p) - 40, "INTERROMPIDO!", "#80e8ff", 18); Sound.sfx("sino");
+    luta.gar = Math.min(100, luta.gar + 12); quebrarFe(e); return true;
+  }
+  function quebrarFe(e) {
+    if (!e.chefe || e.mec !== "escudo" || e.fe <= 0) return;
+    if (--e.fe <= 0) { e.stun = 6; e.volta = 14; luta.banner = { t: 1.8, texto: "A FÉ RACHOU! BATA AGORA!", cor: "#ffe080" }; Sound.sfx("boom"); FX.shake = 12; }
+  }
+
+  const agendar = (t, f) => luta.fila.push({ t, f });
+
+  /* ---------- ações do jogador ---------- */
+  function usar(h) {
+    const b = luta; if (!b || b.fim || h.hp <= 0 || h.cova > 0) return;
+    const p = posH(h);
+    if (h.selo > 0) { h.selo--; Sound.sfx("slash"); FX.burst(p.x, p.y - 50, "#ff5060", 14, 140); if (!h.selo) FX.text(p.x, p.y - 90, "livre!", "#80ffb0", 16); return pintaControles(); }
+    const c = custo(h); if (b.riso < c) { Sound.sfx("click"); return; }
+    b.riso -= c; anima(h, h.sk.aType === "dash" || h.sk.aType === "burst" || h.sk.aType === "multi" ? "attack" : "cast", 0.65);
+    const cor = h.sk.aColor || "#c080ff", d = forte(h), t = alvo();
+    b.gar = Math.min(100, b.gar + c * 2.6 * (1 + up("gargalhada") * 0.1));
+    FX.text(p.x, p.y - 100 * S(), h.sk.aName + "!", cor, 14); FX.ring(p.x, p.y, cor, 70, 0.4); Sound.sfx("slash");
+    const raio = (e, dano) => { const q = posE(e); FX.beam(p.x, p.y - 40 * S(), q.x, alvoAltura(e, q), cor, 7); ferir(e, dano, h, Math.random() < 0.15 + rel("crit")); };
+    switch (h.sk.aType) {
+      case "aoe": for (const e of vivosE()) raio(e, d * 2.2); FX.shake = 8; Sound.sfx("boom"); break;
+      case "burst": if (t) raio(t, d * 5.5); FX.shake = 7; break;
+      case "dash": if (t) raio(t, d * 3.6); h.livre = 4; FX.burst(p.x, p.y - 40, "#a0e0ff", 20, 90); break;
+      case "multi": for (let i = 0; i < 5; i++) agendar(i * 0.11, () => { const v = vivosE(); const e = b.foco?.vivo ? b.foco : pick(v); if (e) { raio(e, d * 1.25); Sound.sfx("pop"); } }); break;
+      case "heal": curar(0.28); for (const o of b.herois) o.selo = 0; Sound.sfx("levelup"); break;
+      case "stun": for (const e of vivosE()) { interromper(e); e.stun = Math.max(e.stun, e.chefe ? 1.6 : 2.8); raio(e, d * 0.9); } break;
+      case "shield": b.escudo = 5; curar(0.08); Sound.sfx("sino"); break;
+      case "buff": b.buff = 8; b.riso = Math.min(10, b.riso + 2); for (const o of vivosH()) { const q = posH(o); FX.burst(q.x, q.y - 40, "#ffd040", 14, 90, { g: -60 }); } Sound.sfx("levelup"); break;
+      case "drain": { let soma = 0; for (const e of vivosE()) soma += Math.min(e.hp, d * 1.7), raio(e, d * 1.7); curar(Math.min(0.25, soma / Math.max(1, vivosH().reduce((a, o) => a + o.max, 0)))); break; }
+    }
+    pintaControles();
+  }
+  function reverencia() {
+    const b = luta; if (!b || b.fim || b.riso < 2 || b.reverencia > 0) return;
+    b.riso -= 2; b.reverencia = 0.9; Sound.sfx("boing");
+    for (const h of vivosH()) anima(h, "sit", 0.8);
+    pintaControles();
+  }
+  function grandeNumero() {
+    const b = luta; if (!b || b.fim || b.gar < 100) return;
+    b.gar = 0; b.banner = { t: 1.6, texto: "🎆 O GRANDE NÚMERO! 🎆", cor: "#ffe080" };
+    const soma = vivosH().reduce((a, h) => a + forte(h), 0);
+    for (const h of vivosH()) { anima(h, "cheer", 1.4); h.selo = 0; }
+    for (const e of vivosE()) { interromper(e); e.stun = Math.max(e.stun, 3); if (!e.falso) ferir(e, soma * 5, null, true); else e.vivo = false; }
+    curar(0.3); b.escudo = Math.max(b.escudo, 3); FX.shake = 20; Sound.sfx("win"); Sound.sfx("boom");
+    for (let i = 0; i < 14; i++) setTimeout(() => FX.burst(rand(0, view.w), rand(40, view.h * 0.6), pick(["#ff4080", "#ffd040", "#60e0ff", "#a0ff60"]), 26, 170, { g: 120 }), i * 90);
+    pintaControles();
+  }
+
+  /* ---------- golpes anunciados e truques dos chefes ---------- */
+  function anunciar(e, nome, dur, fazer, opc = {}) { e.cast = Object.assign({ nome, t: dur, T: dur, fazer }, opc); Sound.sfx("drum"); }
+  function golpeForte(e, nome = "GOLPE FORTE", forcaG = 2.6, dur = 1.9) {
+    anunciar(e, nome, dur, () => {
+      const b = luta, p = posE(e);
+      FX.shake = 14; Sound.sfx("boom"); FX.ring(p.x, p.y, "#ff3050", 220, 0.6);
+      if (b.reverencia > 0 && b.reverencia > 0.35) { // apertou na hora certa
+        b.aparos++; b.riso = Math.min(10, b.riso + 3 + rel("apara")); b.gar = Math.min(100, b.gar + 20);
+        FX.text(view.w / 2, view.h * 0.42, "APARADO!", "#ffe040", 30); Sound.sfx("win");
+        ferir(e, e.atk * 5, null, true); e.stun = Math.max(e.stun, 2); quebrarFe(e);
+        return;
+      }
+      const meio = b.reverencia > 0 ? 0.35 : 1;
+      if (meio < 1) FX.text(view.w / 2, view.h * 0.42, "bloqueado", "#a0e0ff", 18);
+      for (const h of vivosH()) apanhar(h, e.atk * forcaG * meio);
+      if (b.carroca) b.carroca.hp -= e.atk * forcaG * meio;
+    });
+  }
+  const livre = () => vivosH().filter(h => h.selo <= 0);
+  const TRUQUE = {
+    carimbo(e) { const h = pick(livre()); if (!h) return; anunciar(e, "CARIMBO!", 1.1, () => { h.selo = 2; const p = posH(h); FX.burst(p.x, p.y - 60, "#ff3040", 24, 150); FX.shake = 8; Sound.sfx("thud"); }); return 8; },
+    sino(e) { golpeForte(e, "BADALADA", 2.7, e.hp < e.max / 2 ? 1.5 : 2.1); return e.hp < e.max / 2 ? 5 : 7; },
+    cova(e) { if (vivosH().length < 2) { golpeForte(e, "PAZADA"); return 7; } const h = pick(vivosH()); anunciar(e, "SETE PALMOS", 1.5, () => { if (h.hp > 0) { h.cova = 6; const p = posH(h); FX.burst(p.x, p.y, "#8c6c40", 30, 130, { g: 150 }); Sound.sfx("thud"); } }); return 10; },
+    espelho(e) {
+      if (luta.inimigos.some(o => o.falso && o.vivo)) return 5;
+      anunciar(e, "MIL CARAS", 1.2, () => {
+        const vagas = [[0.55, 0.62], [0.74, 0.86], [0.9, 0.6]].sort(() => Math.random() - 0.5);
+        e.px = vagas[0][0]; e.py = vagas[0][1];
+        for (let i = 1; i < 3; i++) luta.inimigos.push({ chefe: true, falso: true, mec: "", i, hp: 1, max: 1, atk: e.atk, h: 190, px: vagas[i][0], py: vagas[i][1], flash: 0, stun: 0, bote: 0, cast: null, vivo: true, entra: 0, every: 99, cool: 99 });
+        luta.foco = null; Sound.sfx("boo");
+      });
+      return 11;
+    },
+    fome(e) {
+      anunciar(e, "HORA DO LANCHE", 1, () => { for (let i = 0; i < 2; i++) { const v = 55 * luta.mult.v; luta.inimigos.push({ balao: true, tipo: "balao", i, lado: i, anda: 0, hp: v, max: v, atk: 0, every: 99, cool: 99, h: 60, flash: 0, stun: 0, bote: 0, cast: null, vivo: true, entra: 0 }); } FX.text(view.w / 2, view.h * 0.4, "Estoure os balões!", "#ff90a0", 18); });
+      return 10;
+    },
+    ritmo(e) { for (let i = 0; i < 4; i++) luta.extras.push({ tipo: "nota", x: rand(0.18, 0.82), y: rand(0.28, 0.6), t: -i * 0.55, vida: 1.7, grupo: e }); luta.acertos = 0; return 9; },
+    escuro(e) { anunciar(e, "APAGA TUDO", 1.1, () => { luta.escuro = 9; for (let i = 0; i < 3; i++) luta.extras.push({ tipo: "lanterna", x: rand(0.1, 0.9), y: rand(0.25, 0.65) }); Sound.sfx("boo"); }); return 13; },
+    escudo(e) { golpeForte(e, "ANÁTEMA", 1.9, 1.9); return 6.5; },
+    relogio(e) {
+      anunciar(e, "REBOBINAR ⏪", 4.5, () => { e.hp = Math.min(e.max, e.hp + e.max * 0.16); const p = posE(e); FX.text(p.x, p.y - 170, "+16% de vida", "#70ffa0", 18); Sound.sfx("lose"); luta.extras = luta.extras.filter(x => x.tipo !== "relogio"); });
+      luta.extras.push({ tipo: "relogio", x: 0.5, y: 0.3, toques: 6, de: e });
+      return 11;
+    },
+    serio(e) {
+      const f = e.hp < e.max * 0.33 ? 3 : e.hp < e.max * 0.66 ? 2 : 1;
+      if (f !== e.fase) { e.fase = f; luta.banner = { t: 2, texto: f === 2 ? "\"VOCÊS NÃO ENTENDEM!\"" : "\"DEVOLVAM A MINHA FILHA!\"", cor: "#ff6070" }; FX.shake = 16; Sound.sfx("scream"); curar(0.25); }
+      const lista = f === 1 ? ["carimbo", "sino"] : f === 2 ? ["cova", "sino", "fome"] : ["escuro", "ritmo", "sino"];
+      e.n = (e.n || 0) + 1; TRUQUE[lista[e.n % lista.length]](e);
+      return f === 3 ? 6 : 8;
+    }
+  };
+
+  /* ---------- o relógio da batalha ---------- */
+  function passo(dt) {
+    const b = luta;
+    b.banner && (b.banner.t -= dt) <= 0 && (b.banner = null);
+    for (const h of b.herois) { h.at += dt; h.flash -= dt; h.livre -= dt; h.bote = Math.max(0, h.bote - dt); if (h.dur && h.at > h.dur && h.hp > 0) anima(h, "idle", 0); }
+    if (b.fim) { b.fimT += dt; if (b.fimT > 1.8 && b.fim !== "pronto") terminar(); return; }
+    b.t += dt;
+    for (let i = b.fila.length - 1; i >= 0; i--) if ((b.fila[i].t -= dt) <= 0) b.fila.splice(i, 1)[0].f();
+    if (b.fim) return;
+    b.reverencia -= dt; b.escudo -= dt; b.buff -= dt; b.escuro -= dt;
+    b.riso = Math.min(10, b.riso + dt * 0.85 * (1 + up("riso") * 0.06 + rel("riso")));
+    if (rel("regen")) curar(rel("regen") * dt);
+    if (b.escuro <= 0) b.extras = b.extras.filter(x => x.tipo !== "lanterna");
+    for (const h of b.herois) {
+      if (h.cova > 0) { h.cova -= dt; if (h.cova <= 0) { const p = posH(h); FX.burst(p.x, p.y, "#8c6c40", 20, 120); } continue; }
+      if (h.hp <= 0 || h.selo > 0) continue;
+      if ((h.cd -= dt) > 0) continue;
+      const e = alvo(); if (!e || e.entra > 0) continue;
+      h.cd = 1.15; anima(h, "attack", 0.42); h.bote = 0.3;
+      const crit = Math.random() < 0.1 + rel("crit");
+      agendar(0.15, () => { if (h.hp <= 0) return; const alvoAgora = e.vivo ? e : alvo(); if (!alvoAgora) return; const q = posE(alvoAgora); if (b.escuro > 0 && b.extras.some(x => x.tipo === "lanterna") && Math.random() < 0.7) return FX.text(q.x, q.y - 90, "errou", "#909090", 12); FX.slash(q.x - 12, alvoAltura(alvoAgora, q), h.sk.aColor || "#fff", 1); ferir(alvoAgora, forte(h) * rand(0.85, 1.15) * (crit ? 1.8 : 1), h, crit); });
+    }
+    for (const e of b.inimigos) {
+      if (!e.vivo) continue;
+      e.flash -= dt; e.bote = Math.max(0, e.bote - dt);
+      if (e.entra > 0) { e.entra -= dt * 1.6; continue; }
+      if (e.volta > 0 && (e.volta -= dt) <= 0) { e.fe = 3; b.banner = { t: 1.4, texto: "A fé voltou.", cor: "#c8c8d8" }; }
+      if (e.balao) { e.anda += dt / 6; if (e.anda >= 1) { e.vivo = false; const ch = b.chefe; if (ch?.vivo) { ch.hp = Math.min(ch.max, ch.hp + ch.max * 0.06); const p = posE(ch); FX.text(p.x, p.y - 170, "NHAC! +6%", "#70ffa0", 18); Sound.sfx("honk"); } } continue; }
+      if (e.stun > 0) { e.stun -= dt; continue; }
+      if (e.falso) continue;
+      if (e.cast) { if ((e.cast.t -= dt) <= 0) { const f = e.cast.fazer; e.cast = null; e.bote = 0.5; f(); } continue; }
+      if (e.chefe && (e.truque -= dt) <= 0) { e.truque = TRUQUE[e.mec](e) || 7; continue; }
+      if (e.grande && (e.prox -= dt) <= 0) { e.prox = 7.5; golpeForte(e); continue; }
+      if ((e.cool -= dt) <= 0) {
+        e.cool = e.every * rand(0.85, 1.15); e.bote = 0.35;
+        const p = posE(e);
+        if (b.carroca && Math.random() < 0.55) { b.carroca.hp -= e.atk; FX.burst(view.w * 0.07, view.h * 0.8, "#c89040", 8, 90); Sound.sfx("thud"); continue; }
+        const h = pick(vivosH()); if (!h) continue;
+        const q = posH(h); FX.beam(p.x - 14, alvoAltura(e, p), q.x + 8, q.y - 40 * S(), e.dist || e.chefe ? "#80e8ff" : "#ff5060", e.chefe ? 5 : 2);
+        apanhar(h, e.atk);
+      }
+    }
+    for (let i = b.extras.length - 1; i >= 0; i--) {
+      const x = b.extras[i];
+      if (x.tipo !== "nota") continue;
+      x.t += dt;
+      if (x.t > x.vida) { b.extras.splice(i, 1); FX.text(x.x * view.w, x.y * view.h, "desafinou", "#ff7080", 14); for (const h of vivosH()) apanhar(h, x.grupo.atk * 0.65); }
+    }
+    b.inimigos = b.inimigos.filter(e => e.vivo || e === b.chefe);
+    // novas ondas, fim de jogo
+    if (b.desafio === "sobreviver" && vivosE().length < 2 && b.tempo > 5) b.inimigos.push(...onda(2, menos(b.mult)));
+    if (b.tempo > 0) { b.tempo -= dt; if (b.tempo <= 0) { if (b.desafio === "sobreviver") return acabar(true); return acabar(false, "O tempo acabou."); } }
+    if (!b.herois.some(h => h.hp > 0)) return acabar(false, "A caravana caiu.");
+    if (b.carroca && b.carroca.hp <= 0) return acabar(false, "A carroça foi destruída.");
+    const chefeMorto = b.chefe && !b.chefe.vivo;
+    if (chefeMorto || !vivosE().length) {
+      if (!chefeMorto && b.ondas.length) { b.inimigos = b.ondas.shift(); b.banner = { t: 1.4, texto: "MAIS CRIATURAS!" }; Sound.sfx("drum"); }
+      else if (b.desafio !== "sobreviver") acabar(true);
+    }
+  }
+  function acabar(venceu, motivo) {
+    const b = luta; if (b.fim) return;
+    b.fim = venceu ? "vitoria" : "derrota"; b.motivo = motivo; b.extras = []; b.escuro = 0; b.fimT = 0;
+    for (const e of b.inimigos) e.cast = null;
+    if (venceu) { for (const h of vivosH()) anima(h, "cheer", 9); b.banner = { t: 9, texto: "VITÓRIA!", cor: "#ffe080" }; Sound.sfx("win"); }
+    else { b.banner = { t: 9, texto: "DERROTA", cor: "#ff6070" }; Sound.sfx("lose"); }
+  }
+  function terminar() {
+    const b = luta, venceu = b.fim === "vitoria"; b.fim = "pronto";
+    const c = C(), k = CAPS[b.c];
+    if (!venceu) {
+      const consolo = 40 + nivel(b.c, b.s) * 12; gain(consolo); save();
+      return UI.modal(el("h2", "", "A caravana recua"), el("p", "hint", b.motivo || ""), el("p", "hint ok", `Mesmo assim, a plateia jogou ${consolo} 👻.`),
+        el("p", "hint", b.tipo === "chefe" ? `Dica: ${k.chefe.dica}` : "Dica: apare golpes anunciados com a Reverência, guarde Riso para atordoar, e melhore o time no Camarim."),
+        UI.button("↻ Tentar de novo", () => { UI.close(); lutar(b.c, b.s); }, "big red wide"), UI.button("🗺️ Voltar ao mapa", () => { UI.close(); mapa(); }, "wide"));
+    }
+    const ganhas = 1 + (b.caidos === 0 ? 1 : 0) + (b.t <= b.par || b.desafio === "sobreviver" ? 1 : 0);
+    const antes = estrelas(b.c, b.s), primeira = !antes, novas = Math.max(0, ganhas - antes), peso = c.dificil ? 2 : 1;
+    marcas()[chave(b.c, b.s)] = Math.max(antes, ganhas);
+    const almas = Math.round((120 + nivel(b.c, b.s) * 45) * (primeira ? 2 : 0.6) * peso * (b.tipo === "chefe" ? 3 : 1));
+    const conf = ((primeira ? 12 + b.c * 2 : 3) + novas * 6 + (b.tipo === "chefe" && primeira ? 30 : 0)) * peso;
+    gain(almas); c.conf += conf; save();
+    const linhas = [el("h2", "", b.tipo === "chefe" ? `${k.chefe.nome} caiu!` : "Vitória!"), el("div", "camp-estrelas", "★".repeat(ganhas) + "☆".repeat(3 - ganhas)),
+      el("p", "hint", `${b.caidos ? "✗" : "✓"} ninguém caiu · ${b.t <= b.par || b.desafio === "sobreviver" ? "✓" : "✗"} em até ${b.par}s (${Math.round(b.t)}s) · ${b.aparos} aparos`),
+      el("p", "hint ok", `+${almas.toLocaleString("pt-BR")} 👻 · +${conf} 🎊`)];
+    const seguir = () => {
+      UI.close();
+      if (b.tipo === "chefe") return posChefe(b.c, primeira);
+      cap = b.c; sel = Math.min(5, b.s + 1); mapa();
+    };
+    UI.modal(...linhas, UI.button("Continuar ▶", seguir, "big gold wide"), UI.button("↻ Jogar de novo", () => { UI.close(); lutar(b.c, b.s); }, "wide"));
+  }
+  function posChefe(c, primeira) {
+    const k = CAPS[c];
+    const avanca = () => {
+      if (c === CAPS.length - 1) { if (primeira) return escolherFinal(); cap = c; sel = 5; return mapa(); }
+      cap = c + 1; sel = 0; mapa(); if (primeira) UI.toast(`🗺️ Capítulo ${c + 2}: ${CAPS[c + 1].nome}`);
+    };
+    const premio = () => { // relíquia permanente + palhaço de presente
+      if (!primeira || C().dificil) return avanca();
+      mapa(); reliquia(() => juntar(c, avanca));
+    };
+    cap = c;
+    if (primeira) { const conv = time().find(id => HISTORIA.CONVIDADOS[id]); contar(k.chefe.depois, premio); fala.convidado = conv; } else premio();
+  }
+  const devendo = () => Math.min(RELIQUIAS.length, CAPS.filter((_, i) => C().feito[chave(i, 5)]).length) - C().rel.length;
+  function reliquia(depois) {
+    const livres = RELIQUIAS.filter(r => !C().rel.includes(r[0])).sort(() => Math.random() - 0.5).slice(0, 3);
+    if (!livres.length || devendo() <= 0) return depois();
+    UI.modal(el("h2", "", "Relíquia do capítulo"), el("p", "hint", "Fica com a caravana para sempre. Escolha uma."),
+      ...livres.map(r => UI.button(`${r[1]} ${r[2]} — ${r[3]}`, () => { C().rel.push(r[0]); save(); UI.close(); Sound.sfx("levelup"); depois(); }, "wide purple")));
+  }
+  function juntar(c, depois) { // um artista da vila decide seguir a caravana
+    const quer = c < 2 ? "Rara" : c < 5 ? "Épica" : "Lendária";
+    let pool = D.CARDS.filter(k => k.rarity === quer && !state.owned[k.id]);
+    if (!pool.length) pool = D.CARDS.filter(k => !state.owned[k.id] && k.rarity !== "Alfa");
+    const ultimo = c === CAPS.length - 1;
+    if ((c % 2 === 0 && !ultimo) || !pool.length) return depois();
+    const novo = pick(pool);
+    state.owned[novo.id] = { lvl: 1, stars: 1, frags: 0, bond: 0 }; save(); Sound.sfx("win");
+    UI.modal(el("h2", "", "Um novo artista!"), UI.portrait(novo.id, 4), el("p", "hint ok", `${short(novo.id)} (${novo.rarity}) quer viajar com a caravana.`),
+      UI.button("Bem-vindo! 🎪", () => { UI.close(); depois(); }, "big gold wide"));
+  }
+  function escolherFinal() {
+    const c = C(); cap = CAPS.length - 1; tela = "fala";
+    const opcoes = [["quebrar", "🔨 Quebrar todos os potes", "red"], ["perdoar", "🤝 Contar uma piada ruim para a Lia", "purple"], ["guardar", "🎩 Ficar com os potes", "gold"]];
+    const podePerdoar = c.cor >= 6;
+    const bts = opcoes.map(([id, txt, cor]) => { const b = UI.button(id === "perdoar" && !podePerdoar ? `🔒 Um terceiro caminho (precisa de 6 ❤️, você tem ${c.cor})` : txt, () => {
+      contar(HISTORIA.FINAIS[id].texto, () => {
+        const primeiro = !c.fim; c.fim = id; if (primeiro) { c.conf += 200; gain(20000); } save(); mapa();
+        UI.modal(el("h2", "", "FIM"), el("p", "hint ok", `Final: ${HISTORIA.FINAIS[id].nome}`), el("p", "hint", `★ ${totalEstrelas()} estrelas · agora o Modo Pesadelo está aberto no mapa.${primeiro ? " Prêmio: 20.000 👻 e 200 🎊." : ""} Existem outros finais no Diário.`), UI.button("Aplausos 👏", () => UI.close(), "big gold wide"));
+      });
+    }, "wide " + cor); b.disabled = id === "perdoar" && !podePerdoar; return b; });
+    contar([["s", "Acabou. O que você vai fazer com eles?"]], () => {}, bts);
+  }
+
+  /* ---------- desenho ---------- */
+  function fundo(g, w, h, t) {
+    const k = CAPS[cap];
+    const gr = g.createLinearGradient(0, 0, 0, h * 0.7); gr.addColorStop(0, k.ceu[0]); gr.addColorStop(1, k.ceu[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { g.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(t * 0.7 + i)); g.fillStyle = "#fff0d0"; g.fillRect((i * 137.5) % w, (i * 53.3) % (h * 0.35), 2, 2); } g.globalAlpha = 1;
+    Scenery.glow(g, w * 0.82, h * 0.13, 70, "rgba(255,240,200,.45)"); g.fillStyle = "#f4ead0"; g.beginPath(); g.arc(w * 0.82, h * 0.13, 20, 0, 6.3); g.fill();
+    // silhueta de cada lugar
+    const chao = h * 0.44; g.fillStyle = "rgba(8,3,14,.62)";
+    for (let i = -1; i < 9; i++) {
+      const x = i * w / 7 + ((i * 31) % 17), alt = 30 + ((i * 47 + cap * 13) % 60 + 60) % 60;
+      g.beginPath();
+      switch (cap) {
+        case 1: g.rect(x, chao - alt - 20, 3, alt + 20); g.moveTo(x + 3, chao - alt - 18); g.lineTo(x + 30, chao - 24); g.lineTo(x + 3, chao - 24); break; // mastros
+        case 2: g.rect(x, chao - alt * 0.5, 16, alt * 0.5); g.arc(x + 8, chao - alt * 0.5, 8, Math.PI, 0); g.rect(x + 28, chao - 34, 5, 34); g.rect(x + 22, chao - 28, 17, 5); break; // lápides
+        case 3: g.rect(x, chao - alt - 30, 22, alt + 30); break; // espelhos
+        case 6: g.moveTo(x, chao); g.quadraticCurveTo(x + 10, chao - alt - 30, x + 34, chao - alt); g.quadraticCurveTo(x + 16, chao - alt * 0.6, x + 12, chao); break; // árvores
+        case 7: g.rect(x, chao - alt, 26, alt); g.moveTo(x, chao - alt); g.lineTo(x + 13, chao - alt - 46); g.lineTo(x + 26, chao - alt); break; // torres de igreja
+        case 8: g.arc(x + 14, chao - alt * 0.6, 18 + alt * 0.2, 0, 6.3); break; // engrenagens
+        default: g.rect(x, chao - alt, w / 8, alt); g.moveTo(x - 6, chao - alt); g.lineTo(x + w / 16, chao - alt - 26); g.lineTo(x + w / 8 + 6, chao - alt);
+      }
+      g.fill();
+      if (cap === 3) { g.fillStyle = "rgba(200,180,255,.14)"; g.fillRect(x + 3, chao - alt - 27, 16, alt + 22); g.fillStyle = "rgba(8,3,14,.62)"; }
+      else if (cap !== 1 && cap !== 2 && cap !== 6 && cap !== 8) { g.fillStyle = "rgba(255,200,80,.5)"; g.fillRect(x + 8, chao - alt * 0.6, 4, 6); g.fillStyle = "rgba(8,3,14,.62)"; }
+    }
+    const gc = g.createLinearGradient(0, chao, 0, h); gc.addColorStop(0, k.chao); gc.addColorStop(1, "#0a040c"); g.fillStyle = gc; g.fillRect(0, chao, w, h - chao);
+    for (let i = 0; i < 70; i++) { g.fillStyle = i % 2 ? "rgba(255,230,200,.07)" : "rgba(0,0,0,.25)"; g.fillRect((i * 97.7) % w, chao + (i * 41.3) % (h - chao), 5 + i % 9, 2); }
+    for (let i = 0; i < 3; i++) Scenery.glow(g, ((t * (6 + i * 3) + i * 190) % (w + 300)) - 150, h * (0.5 + i * 0.17), 110, "rgba(180,160,220,.07)");
+  }
+  function desenhaChefe(g, e, x, y, esc, anim, t, alpha = 1, capitulo = cap) {
+    const Q = { idle: 8, attack: 6, cast: 6, hurt: 3, sleep: 4, cheer: 6 }, n = Q[anim] || 8;
+    const q = anim === "idle" ? Math.floor(t * 6) % n : Math.min(n - 1, Math.floor(t * 10) % n);
+    const img = Abismo.chefe(CAPS[capitulo].chefe.spec, 101 + capitulo, anim, q, n, 0), k = esc * 1.28;
+    g.save(); g.translate(x, y); g.scale(-1, 1); g.globalAlpha *= alpha; g.imageSmoothingEnabled = true; g.drawImage(img, -64 * k, -170 * k, 132 * k, 178 * k); g.restore();
+  }
+  function desenhaMapa(g, w, h, t) {
+    fundo(g, w, h, t);
+    const s = S();
+    nodos = TIPOS.map((tipo, i) => ({ x: w * [0.14, 0.4, 0.72, 0.62, 0.28, 0.66][i], y: h * [0.9, 0.8, 0.73, 0.57, 0.47, 0.31][i], tipo, i }));
+    g.lineWidth = 7; g.strokeStyle = "rgba(0,0,0,.55)"; g.lineCap = "round";
+    const trilha = () => { g.beginPath(); nodos.forEach((n, i) => { if (!i) return g.moveTo(n.x, n.y); const a = nodos[i - 1]; g.quadraticCurveTo((a.x + n.x) / 2 + (i % 2 ? 40 : -40), (a.y + n.y) / 2, n.x, n.y); }); g.stroke(); };
+    trilha(); g.lineWidth = 3; g.strokeStyle = "#d8b060"; g.setLineDash([8, 9]); g.lineDashOffset = -t * 10; trilha(); g.setLineDash([]);
+    for (const n of nodos) {
+      const e = estrelas(cap, n.i), ok = aberto(cap, n.i), r = (n.tipo === "chefe" ? 30 : 22) * s, escolhido = n.i === sel;
+      if (escolhido) Scenery.glow(g, n.x, n.y, r * 2.6, "rgba(255,210,90,.6)");
+      g.beginPath(); g.arc(n.x, n.y, r + (escolhido ? 2 + Math.sin(t * 5) * 2 : 0), 0, 6.3); g.fillStyle = !ok ? "#1c1420" : e ? "#2c5c3c" : "#7c1830"; g.fill(); g.lineWidth = 3; g.strokeStyle = escolhido ? "#ffe080" : ok ? "#c89c50" : "#4c4050"; g.stroke();
+      g.font = `${Math.round(r * 0.95)}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(ok ? ICONE[n.tipo] : "🔒", n.x, n.y + 1);
+      if (e && n.tipo !== "evento") { g.font = "900 12px system-ui"; g.fillStyle = "#ffd040"; g.fillText("★".repeat(e), n.x, n.y + r + 9); }
+    }
+    g.textBaseline = "alphabetic";
+    const ch = nodos[5];
+    desenhaChefe(g, null, Math.min(w - 40 * s, ch.x + 72 * s), ch.y + 34 * s, s * 0.62, "idle", t, aberto(cap, 5) ? 1 : 0.35);
+    const ids = time(), aqui = nodos[sel];
+    ids.slice(0, 3).forEach((id, i) => { const x = clamp(aqui.x - (34 + i * 20) * s, 20, w - 20), y = aqui.y + (i * 5 - 4) * s; Art.shadow(g, x, y, 10 * s); Art.blit(g, id, "idle", t + i * 0.6, x, y, s * 0.55, false); });
+    title(g, CAPS[cap].lugar, w / 2, h * 0.09, w - 24, 20);
+    if (C().dificil) title(g, "😈 PESADELO", w / 2, h * 0.16, w - 24, 13, "#ff6070");
+  }
+  function desenhaFala(g, w, h, t) {
+    fundo(g, w, h, t);
+    const s = S(), p = fala?.atual || { nome: "" };
+    const chefeFala = p.chefe || (p.serio && true);
+    fala && (fala.ids || []).slice(0, 3).forEach((id, i) => { const ativo = p.id === id, x = w * (0.16 + i * 0.16), y = h * (0.9 - (i % 2) * 0.07); if (ativo) return; Art.shadow(g, x, y, 14 * s); g.save(); g.globalAlpha = 0.65; Art.blit(g, id, "idle", t + i, x, y, s * 0.9, false); g.restore(); });
+    if (p.id) { Scenery.glow(g, w * 0.34, h * 0.6, 130 * s, "rgba(255,220,150,.3)"); Art.shadow(g, w * 0.34, h * 0.92, 30 * s); Art.blit(g, p.id, fala.t < 1.2 ? "cheer" : "idle", t, w * 0.34, h * 0.92, s * 1.9, false); }
+    else if (chefeFala) { const ci = p.serio ? CAPS.length - 1 : cap; Scenery.glow(g, w * 0.66, h * 0.55, 160 * s, "rgba(255,40,60,.3)"); desenhaChefe(g, null, w * 0.66, h * 0.92, s * 1.15, "idle", t, 1, ci); }
+    else if (p.morador) {
+      if (p.nome === "Lia") { Scenery.glow(g, w * 0.68, h * 0.66, 90 * s, "rgba(255,240,200,.6)"); g.save(); g.globalAlpha = 0.85; Mobs.person(g, 1, t, w * 0.68, h * 0.88 + Math.sin(t * 2) * 4, s * 0.95, true, false, false); g.fillStyle = "#e0203c"; g.beginPath(); g.arc(w * 0.68, h * 0.88 - 92 * s, 7 * s, 0, 6.3); g.fill(); g.restore(); }
+      else { Scenery.glow(g, w * 0.68, h * 0.66, 100 * s, "rgba(140,200,255,.25)"); Art.shadow(g, w * 0.68, h * 0.9, 22 * s); Mobs.person(g, (cap * 3 + 2) % Math.max(1, Mobs.FOLK_COUNT), t, w * 0.68, h * 0.9, s * 1.7, true, false, false); }
+    }
+    title(g, CAPS[cap].nome, w / 2, h * 0.1, w - 24, 20);
+  }
+  function barra(g, x, y, w, k, cor) { g.fillStyle = "rgba(8,2,14,.85)"; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); g.fillStyle = cor; g.fillRect(x - w / 2, y, w * clamp(k, 0, 1), 5); }
+  function desenhaLuta(g, w, h, t) {
+    const b = luta, s = S();
+    g.save();
+    if (FX.shake) g.translate(rand(-1, 1) * FX.shake, rand(-1, 1) * FX.shake);
+    fundo(g, w, h, t);
+    const coisas = [];
+    for (const hr of b.herois) { const p = posH(hr); coisas.push({ y: p.y, f: () => {
+      if (hr.cova > 0) { g.fillStyle = "#3c2818"; g.beginPath(); g.ellipse(p.x, p.y, 30 * s, 13 * s, 0, Math.PI, 0); g.fill(); g.fillStyle = "#c8c0b0"; g.fillRect(p.x - 3, p.y - 38 * s, 6, 28 * s); g.fillRect(p.x - 11, p.y - 32 * s, 22, 6); title(g, "TOQUE!", p.x, p.y - 52 * s, 90, 13, "#ffe080"); return; }
+      const bote = hr.bote > 0 ? Math.sin(hr.bote / 0.3 * Math.PI) * 26 * s : 0;
+      Art.shadow(g, p.x + bote, p.y, 15 * s);
+      if (hr.hp <= 0) return Art.blit(g, hr.id, "sleep", 0, p.x, p.y, s * 1.18, false, { rot: -1.5, alpha: 0.45 });
+      if (b.buff > 0) Scenery.glow(g, p.x, p.y - 30 * s, 40 * s, "rgba(255,200,60,.45)");
+      Art.blit(g, hr.id, hr.anim, hr.at, p.x + bote, p.y, s * 1.18, false, { who: hr, alpha: hr.livre > 0 ? 0.6 : 1 });
+      if (b.escudo > 0 || b.reverencia > 0) { g.strokeStyle = b.reverencia > 0.35 ? "#ffe060" : "rgba(120,210,255,.8)"; g.lineWidth = b.reverencia > 0 ? 4 : 2; g.beginPath(); g.ellipse(p.x, p.y - 32 * s, 24 * s, 38 * s, 0, 0, 6.3); g.stroke(); }
+      barra(g, p.x, p.y - 100 * s, 38 * s, hr.hp / hr.max, "#58e890");
+      if (hr.selo > 0) { g.save(); g.translate(p.x, p.y - 45 * s); g.rotate(-0.25); g.strokeStyle = g.fillStyle = "#ff2838"; g.lineWidth = 3; g.strokeRect(-34, -12, 68, 24); g.font = "900 12px system-ui"; g.textAlign = "center"; g.fillText("VENCIDO", 0, 5); g.restore(); }
+    } }); }
+    if (b.carroca) coisas.push({ y: h * 0.8, f: () => { const x = w * 0.06, y = h * 0.82; g.fillStyle = "#6c3c20"; g.fillRect(x - 20, y - 36, 40, 26); g.fillStyle = "#a81c30"; g.beginPath(); g.moveTo(x - 24, y - 36); g.lineTo(x, y - 60); g.lineTo(x + 24, y - 36); g.fill(); g.strokeStyle = "#c89c50"; g.lineWidth = 3; for (const d of [-12, 12]) { g.beginPath(); g.arc(x + d, y - 8, 9, 0, 6.3); g.stroke(); } barra(g, x + 8, y - 70, 44, b.carroca.hp / b.carroca.max, "#ffc040"); } });
+    for (const e of b.inimigos) { if (!e.vivo) continue; const p = posE(e); coisas.push({ y: p.y, f: () => {
+      const bote = e.bote > 0 ? -Math.sin(Math.min(1, e.bote / 0.35) * Math.PI) * 24 * s : 0;
+      if (e.balao) { Scenery.glow(g, p.x, p.y - 40, 40, "rgba(255,60,80,.4)"); g.strokeStyle = "#c8b8c0"; g.lineWidth = 1; g.beginPath(); g.moveTo(p.x, p.y - 24); g.lineTo(p.x + Math.sin(t * 4 + e.i) * 5, p.y); g.stroke(); g.fillStyle = e.flash > 0 ? "#fff" : "#c81830"; g.beginPath(); g.ellipse(p.x, p.y - 42, 15 * s, 19 * s, 0, 0, 6.3); g.fill(); g.fillStyle = "#180408"; for (const d of [-5, 5]) g.fillRect(p.x + d - 2, p.y - 48, 4, 4); g.fillRect(p.x - 6, p.y - 37, 12, 2); barra(g, p.x, p.y - 72 * s, 30, e.hp / e.max, "#ff5070"); return; }
+      Art.shadow(g, p.x, p.y, (e.chefe ? 40 : e.grande ? 30 : 16) * s);
+      if (e.chefe) {
+        const anim = e.cast ? "cast" : e.bote > 0 ? "attack" : e.flash > 0 ? "hurt" : "idle";
+        if (!e.falso) { Scenery.glow(g, p.x, p.y - 90 * s, 120 * s, e.stun > 0 ? "rgba(120,220,255,.3)" : "rgba(255,30,60,.22)"); }
+        desenhaChefe(g, e, p.x + bote, p.y, s * 1.02, anim, e.cast ? e.cast.T - e.cast.t : t);
+        if (!e.falso && b.inimigos.some(o => o.falso && o.vivo)) { for (let i = 0; i < 3; i++) Scenery.glow(g, p.x + Math.cos(t * 3 + i * 2.1) * 30 * s, p.y - 110 * s + Math.sin(t * 3 + i * 2.1) * 40 * s, 12, "rgba(255,255,180,.9)"); }
+        if (!e.falso && e.fe > 0) { g.strokeStyle = "rgba(255,230,140,.8)"; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x, p.y - 86 * s, 56 * s, 100 * s, 0, 0, 6.3); g.stroke(); g.fillStyle = "#ffe080"; g.font = "16px system-ui"; g.textAlign = "center"; g.fillText("✟".repeat(e.fe), p.x, p.y - 192 * s); }
+      } else Mobs.monster(g, e.tipo, e.stun > 0 ? 0 : t + e.i * 0.17, p.x + bote, p.y, s * (e.grande ? 1.9 : 1.05), false, e.tipo === "ghost" ? 0.85 : 1, clamp(e.flash / 0.16, 0, 1));
+      if (e.stun > 0) { g.fillStyle = "#ffe860"; g.font = "14px system-ui"; g.textAlign = "center"; for (let i = 0; i < 3; i++) g.fillText("★", p.x + Math.cos(t * 7 + i * 2.1) * 18, p.y - (e.chefe ? 160 : e.h) * s + Math.sin(t * 7 + i * 2.1) * 5); }
+      if (!e.chefe) barra(g, p.x, p.y - e.h * s - 4, (e.grande ? 70 : 32) * s, e.hp / e.max, "#ff5070");
+    } }); }
+    coisas.sort((a, c) => a.y - c.y).forEach(c => c.f());
+    if (b.foco?.vivo) { const p = posE(b.foco), y = alvoAltura(b.foco, p), r = (b.foco.chefe ? 46 : 24) * s; g.strokeStyle = "#ffd040"; g.lineWidth = 2; g.beginPath(); g.arc(p.x, y, r + Math.sin(t * 8) * 2, 0, 6.3); g.moveTo(p.x - r - 6, y); g.lineTo(p.x - r + 6, y); g.moveTo(p.x + r - 6, y); g.lineTo(p.x + r + 6, y); g.stroke(); }
+    FX.draw(g);
+    if (b.escuro > 0 && b.extras.some(x => x.tipo === "lanterna")) { g.fillStyle = "rgba(0,0,6,.86)"; g.fillRect(-20, -20, w + 40, h + 40); }
+    // golpes anunciados: contagem bem visível
+    for (const e of b.inimigos) if (e.vivo && e.cast) {
+      const p = posE(e), x = clamp(p.x, 70, w - 70), y = Math.max(96, p.y - (e.chefe ? 198 : e.h + 26) * s), k = 1 - e.cast.t / e.cast.T, agora = e.cast.t < 0.55;
+      g.fillStyle = "rgba(10,2,16,.88)"; g.fillRect(x - 66, y - 16, 132, 32); g.strokeStyle = agora ? "#ffe040" : "#ff4060"; g.lineWidth = agora ? 3 : 1.5; g.strokeRect(x - 66, y - 16, 132, 32);
+      g.font = "900 12px system-ui"; g.textAlign = "center"; g.fillStyle = agora ? "#ffe040" : "#ff90a0"; g.fillText(agora ? "AGORA!  " + e.cast.nome : e.cast.nome, x, y - 2);
+      barra(g, x, y + 5, 118, k, agora ? "#ffe040" : "#ff4060");
+    }
+    for (const x of b.extras) {
+      const px = x.x * w, py = x.y * h;
+      if (x.tipo === "nota" && x.t >= 0) { g.strokeStyle = "#80a8ff"; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 22 + (1 - x.t / x.vida) * 34, 0, 6.3); g.stroke(); g.fillStyle = "#1c2458"; g.beginPath(); g.arc(px, py, 22, 0, 6.3); g.fill(); g.fillStyle = "#fff"; g.font = "22px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🎵", px, py); g.textBaseline = "alphabetic"; }
+      if (x.tipo === "lanterna") { Scenery.glow(g, px, py, 60 + Math.sin(t * 6 + px) * 8, "rgba(255,190,70,.75)"); g.font = "30px system-ui"; g.textAlign = "center"; g.fillText("🏮", px, py + 10); }
+      if (x.tipo === "relogio" && x.de.cast) { Scenery.glow(g, px, py, 60, "rgba(255,200,80,.6)"); g.fillStyle = "#f4e8c8"; g.beginPath(); g.arc(px, py, 32, 0, 6.3); g.fill(); g.strokeStyle = "#8c6c20"; g.lineWidth = 5; g.stroke(); g.strokeStyle = "#180c04"; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(-t * 9) * 24, py + Math.sin(-t * 9) * 24); g.moveTo(px, py); g.lineTo(px + Math.cos(-t * 2) * 15, py + Math.sin(-t * 2) * 15); g.stroke(); title(g, `TOQUE! ${x.toques}`, px, py + 54, 140, 15, "#ffe080"); }
+    }
+    // topo: chefe, relógio, aviso
+    if (b.chefe) { const e = b.chefe; barra(g, w / 2, 30, w - 40, e.hp / e.max, "#e02848"); g.font = "900 12px system-ui"; g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "#0c0410"; const n = CAPS[b.c].chefe.nome; g.strokeText(n, w / 2, 22); g.fillStyle = "#ffe8d0"; g.fillText(n, w / 2, 22); }
+    if (b.tempo > 0) title(g, `⏱️ ${Math.ceil(b.tempo)}s`, w / 2, 30, 120, 18, b.tempo < 10 ? "#ff6070" : "#fff");
+    if (b.banner) title(g, b.banner.texto, w / 2, h * 0.17, w - 24, 22, b.banner.cor || "#fff");
+    g.restore();
+  }
+
+  /* ---------- toques na tela ---------- */
+  function toque(p) {
+    Sound.init();
+    if (tela === "mapa") { const n = nodos.find(n => Math.hypot(p.x - n.x, p.y - n.y) < 34 * S()); if (n) { sel = n.i; Sound.sfx("click"); mapa(); } return; }
+    if (tela === "fala") { if (fala && !(fala.extra && fala.i === fala.lista.length - 1)) avancar(); return; }
+    const b = luta; if (!b || b.fim) return;
+    for (let i = b.extras.length - 1; i >= 0; i--) {
+      const x = b.extras[i], px = x.x * view.w, py = x.y * view.h;
+      if (Math.hypot(p.x - px, p.y - py) > 44) continue;
+      if (x.tipo === "nota" && x.t >= 0) { b.extras.splice(i, 1); b.acertos++; FX.burst(px, py, "#80a8ff", 20, 140); FX.text(px, py - 20, x.t > x.vida * 0.4 ? "PERFEITO!" : "boa", "#ffe080", 15); Sound.sfx("coin"); if (b.acertos >= 4) { interromper(x.grupo); x.grupo.stun = 4; b.gar = Math.min(100, b.gar + 25); b.banner = { t: 1.5, texto: "AFINADO! ELE TRAVOU!", cor: "#ffe080" }; } return; }
+      if (x.tipo === "lanterna") { b.extras.splice(i, 1); FX.burst(px, py, "#ffc040", 20, 140); Sound.sfx("pop"); if (!b.extras.some(x => x.tipo === "lanterna")) { b.escuro = 0; FX.text(view.w / 2, view.h * 0.4, "LUZ!", "#ffe080", 26); } return; }
+      if (x.tipo === "relogio") { x.toques--; FX.burst(px, py, "#ffd060", 10, 120); Sound.sfx("click"); if (x.toques <= 0) { interromper(x.de); b.extras.splice(i, 1); } return; }
+    }
+    const cova = b.herois.find(h => { if (h.cova <= 0) return false; const q = posH(h); return Math.hypot(p.x - q.x, p.y - (q.y - 20)) < 44; });
+    if (cova) { cova.cova -= 1.25; const q = posH(cova); FX.burst(q.x, q.y - 10, "#8c6c40", 12, 120, { g: 150 }); Sound.sfx("thud"); return; }
+    const e = vivosE().slice().reverse().find(e => { const q = posE(e), alt = (e.chefe ? 180 : e.h + 10) * S(), lg = (e.chefe ? 55 : 30) * S(); return Math.abs(p.x - q.x) < lg && p.y < q.y + 12 && p.y > q.y - alt; });
+    if (e) { b.foco = b.foco === e ? null : e; Sound.sfx("click"); }
+  }
+
+  return {
+    music: "tent",
+    enter() { const c = C(); for (let i = CAPS.length - 1; i >= 0; i--) if (aberto(i, 0)) { cap = i; break; } sel = TIPOS.findIndex((_, i) => !estrelas(cap, i)); if (sel < 0) sel = 5; mapa(); reliquia(() => {}); }, // se o jogo fechou antes da escolha, oferece de novo
+    exit() { luta = null; fala = null; $("app").classList.remove("lutando"); },
+    resize() {},
+    pauseOnModal: true,
+    update(dt) { FX.update(dt); tempoTela += dt; if (fala) fala.t += dt; if (tela === "luta" && luta) { passo(dt); pintaControles(); } },
+    draw(g, w, h, t) { if (tela === "luta" && luta) desenhaLuta(g, w, h, t); else if (tela === "fala") desenhaFala(g, w, h, t); else desenhaMapa(g, w, h, t); },
+    down: toque,
+    debug: () => ({ tela, cap, sel, luta, fala, passo, terminar, lutar, usar, reverencia, grandeNumero, toque, avancar, mapa, entrar, posE, escolherFinal, C })
+  };
 })();
 
 /* ===== abertura: rufo, lona que abre, palhaços que caem no picadeiro e o letreiro ===== */
