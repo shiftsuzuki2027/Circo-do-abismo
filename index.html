@@ -167,7 +167,17 @@ header h1{font-weight:400;font-size:15px;color:#d8b878;text-shadow:0 2px 0 #4c0c
 @media not all and (orientation:landscape) and (max-height:600px){[data-scene=hell] #panel{max-height:46%}}
 .ifala{background:#f2e6cc;color:#1c0c14;border-radius:10px;padding:8px 10px;border:2px solid #8c6c38}.ifala p{margin:6px 0 0;font-size:14px;line-height:1.35}.icab{display:flex;gap:8px;align-items:center}.icab canvas{width:34px;height:40px;flex:none}.icab b{display:block;font-size:13px}.icab small{display:block;font-size:11px;opacity:.75}
 .iopts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}.iopts button{min-height:34px;padding:4px 6px;font-size:13px}
-#modal .btn.wide+.row{margin-top:10px}#modal .btn.reembolso{font-size:13px;min-height:0;padding:6px 10px;margin-top:-4px;opacity:.85}
+#modal .btn.wide+.row{margin-top:10px}.vagas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0;padding:6px;border:2px dashed #6c5430;border-radius:12px}
+.vaga{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:68px;border-radius:9px;border:1px dashed #6c5430;background:#140a1680;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0}
+.vaga.cheia{border-style:solid;background:radial-gradient(circle at 50% 38%,#6c1c38,#24081a 75%);border-color:#f0d080;cursor:grab}
+.vaga span{font-size:10px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vaga b{font-size:24px;opacity:.4}.vaga i{position:absolute;top:1px;right:3px;font-size:9px;font-style:normal;opacity:.8}
+.vaga.alvo{outline:3px solid #ffd860;outline-offset:1px}.vagas.recebe{border-color:#ffd860;background:#ffd86014}
+.elenco{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:72px;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;touch-action:none;border-radius:10px}
+.elenco .cell{touch-action:none;user-select:none;-webkit-user-select:none}.elenco .cell.no-time{opacity:.35}.elenco.recebe{outline:2px dashed #ff7090}
+.elenco canvas,.vaga canvas{pointer-events:none}
+.fantasma{position:fixed;z-index:60;transform:translate(-50%,-70%) scale(1.1);pointer-events:none;filter:drop-shadow(0 8px 10px #000c)}
+.combos{min-height:1.4em}
+#modal .btn.reembolso{font-size:13px;min-height:0;padding:6px 10px;margin-top:-4px;opacity:.85}
 .ipag{text-align:left;border-bottom:1px solid #5c4424;padding:6px 0}.ipag b{color:#ffd978}.ipag p{margin:3px 0 0;font-size:13px;line-height:1.35}
 [data-scene=stage] #fullbtn{display:block}
 [data-scene=stage] #panel{max-height:31%;padding:6px 10px}
@@ -6383,21 +6393,66 @@ function squad() {
   return ring.length ? ring.slice(0, 7) : [...new Set([...state.team, ...own.sort((a, b) => stats(b).power - stats(a).power)])].filter(id => state.owned[id]).slice(0, 7);
 }
 function chooseSquad(after) {
-  let sel = squad();
-  const info = el("p", "hint"), grid = el("div", "grid"), combos = el("p", "hint ok");
+  let embalo = 0, sel = squad(), arr = null; // arr = o que está sendo arrastado
+  const info = el("p", "hint"), vagas = el("div", "vagas"), lista = el("div", "elenco"), combos = el("p", "hint ok combos");
+  const cheio = () => UI.toast("O time está cheio (7). Arraste sobre alguém para trocar, ou tire um antes.");
+  /* põe um palhaço na posição pedida: de dentro do time troca de lugar; de fora entra (ou substitui) */
+  function poe(id, pos) {
+    const de = sel.indexOf(id);
+    if (de >= 0) { if (pos === null || pos >= sel.length) { sel.splice(de, 1); sel.push(id); } else { sel[de] = sel[pos]; sel[pos] = id; } }
+    else if (pos !== null && pos < sel.length && sel.length >= 7) sel[pos] = id;
+    else if (sel.length >= 7) return cheio();
+    else sel.splice(pos === null ? sel.length : Math.min(pos, sel.length), 0, id);
+    Sound.sfx("pop"); paint();
+  }
+  const tira = id => { sel = sel.filter(x => x !== id); Sound.sfx("boing"); paint(); };
+  const alvo = (x, y) => { const e = document.elementFromPoint(x, y); return e && { vaga: e.closest(".vaga"), time: !!e.closest(".vagas"), modal: !!e.closest("#modal") }; };
+  const limpa = () => { arr?.fantasma?.remove(); arr = null; for (const v of vagas.children) v.classList.remove("alvo"); vagas.classList.remove("recebe"); lista.classList.remove("recebe"); };
+  function arrastavel(cel, id, doTime) {
+    cel.addEventListener("pointerdown", e => { if (arr) limpa(); cancelAnimationFrame(embalo); arr = { id, doTime, x: e.clientX, y: e.clientY, ux: e.clientX, v: 0, p: e.pointerId, fantasma: null, rola: false }; try { cel.setPointerCapture(e.pointerId); } catch (x) {} });
+    cel.addEventListener("pointermove", e => {
+      if (!arr || arr.p !== e.pointerId) return;
+      if (arr.rola) { const d = arr.ux - e.clientX; lista.scrollLeft += d; arr.v = d; arr.ux = e.clientX; return; }
+      if (!arr.fantasma) {
+        const dx = e.clientX - arr.x, dy = e.clientY - arr.y;
+        if (Math.hypot(dx, dy) < 9) return;
+        // na lista de baixo, dedo bem de lado = passar a lista; para cima ou na diagonal = pegar o palhaço
+        if (!doTime && Math.abs(dx) > Math.abs(dy) * 1.7) { arr.rola = true; arr.ux = e.clientX; lista.scrollLeft -= dx; return; }
+        arr.fantasma = el("div", "fantasma"); arr.fantasma.append(UI.portrait(id, 2.4)); document.body.append(arr.fantasma);
+        (doTime ? lista : vagas).classList.add("recebe"); Sound.sfx("click");
+      }
+      arr.fantasma.style.left = e.clientX + "px"; arr.fantasma.style.top = e.clientY + "px";
+      const a = alvo(e.clientX, e.clientY); for (const v of vagas.children) v.classList.toggle("alvo", v === a?.vaga);
+    });
+    cel.addEventListener("pointerup", e => {
+      if (!arr || arr.p !== e.pointerId) return;
+      if (arr.rola) { let v = arr.v; limpa(); const desliza = () => { if (Math.abs(v) > 1 && lista.isConnected) { lista.scrollLeft += v; v *= 0.93; embalo = requestAnimationFrame(desliza); } }; desliza(); return; }
+      const arrastou = !!arr.fantasma, a = arrastou ? alvo(e.clientX, e.clientY) : null; limpa();
+      if (!arrastou) return sel.includes(id) ? tira(id) : poe(id, null); // um toque também serve
+      if (a?.time) poe(id, a.vaga ? +a.vaga.dataset.vaga : null);
+      else if (doTime && a?.modal) tira(id);
+    });
+    cel.addEventListener("pointercancel", limpa);
+    cel.addEventListener("contextmenu", e => e.preventDefault());
+  }
   const paint = () => {
-    info.textContent = `${sel.length}/7 no circo. Este é o time do RPG, da Marcha e da Invasão.`;
-    combos.textContent = GRUPOS.map(g => { const n = g.ids.filter(i => sel.includes(i)).length; return `${g.icon} ${g.name}: ${n}/${g.ids.length}${n === g.ids.length ? " ✓ cenas liberadas!" : ""}`; }).join("  ·  ");
-    for (const c of grid.children) c.classList.toggle("on", sel.includes(+c.dataset.id));
+    info.textContent = `Time: ${sel.length}/7. Arraste para cima para entrar, para baixo para sair.${sel.length ? "" : " Vazio = escolha automática."}`;
+    vagas.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
+      const id = sel[i], v = el("div", "vaga" + (id ? " cheia" : "")); v.dataset.vaga = i;
+      if (id) { v.append(UI.portrait(id, 1.7), el("span", "", short(id))); arrastavel(v, id, true); } else v.append(el("b", "", "+"));
+      if (i < 5) v.append(el("i", "", "⚔️"));
+      return v;
+    }));
+    const achados = GRUPOS.map(g => [g, g.ids.filter(i => sel.includes(i)).length]).filter(([, n]) => n);
+    combos.textContent = achados.length ? achados.map(([g, n]) => `${g.icon} ${g.name} ${n}/${g.ids.length}${n === g.ids.length ? " ✓" : ""}`).join("  ·  ") : "⚔️ = os 5 primeiros também lutam na Batalha";
+    for (const c of lista.children) c.classList.toggle("no-time", sel.includes(+c.dataset.id));
   };
   for (const id of Object.keys(state.owned).map(Number).sort((a, b) => a - b)) {
-    const c = el("button", "cell"); c.type = "button"; c.dataset.id = id; c.append(UI.portrait(id), el("span", "", short(id)));
-    c.addEventListener("click", () => { if (sel.includes(id)) sel = sel.filter(x => x !== id); else if (sel.length < 7) sel.push(id); else UI.toast("Cabem 7. Tire alguém primeiro."); Sound.sfx("pop"); paint(); });
-    grid.append(c);
+    const c = el("button", "cell"); c.type = "button"; c.dataset.id = id; c.append(UI.portrait(id), el("span", "", short(id))); arrastavel(c, id, false); lista.append(c);
   }
-  const apply = ids => { state.ring = ids; save(); UI.close(); after(); };
-  const quick = UI.row(...GRUPOS.filter(g => g.ids.every(i => state.owned[i])).map(g => UI.button(`${g.icon} Chamar ${g.name}`, () => { sel = [...g.ids, ...sel.filter(i => !g.ids.includes(i))].slice(0, 7); paint(); })));
-  UI.modal(el("h2", "", "👥 Quem entra em cena?"), info, combos, quick, grid, UI.row(UI.button("Automático", () => apply([])), UI.button("Pronto", () => apply(sel.length ? sel : []), "gold")));
+  const apply = ids => { limpa(); state.ring = ids; state.team = (ids.length ? ids : squad()).slice(0, 5); save(); UI.close(); after(); };
+  const quick = UI.row(...GRUPOS.filter(g => g.ids.every(i => state.owned[i])).map(g => UI.button(`${g.icon} ${g.name}`, () => { sel = [...g.ids, ...sel.filter(i => !g.ids.includes(i))].slice(0, 7); paint(); })));
+  UI.modal(el("h2", "", "👥 Meu time"), info, vagas, combos, el("p", "hint", "Seus palhaços (deslize para o lado para ver mais)"), lista, quick, UI.row(UI.button("Automático", () => apply([])), UI.button("Pronto", () => apply(sel), "gold")));
   paint();
 }
 
@@ -7428,7 +7483,7 @@ scenes.stage = (() => {
     } else who.append(el("p", "hint", "Toque num palhaço para conversar. Um ❗ significa que ele quer contar algo."));
     const needs = el("div", "meters"); needs.append(meter("🍿 Fome", "hunger"), meter("🎈 Humor", "fun"), meter("🌙 Energia", "energy"));
     const scenes_ = Grupos.active(actors.map(a => a.id)).map(g => UI.button(`${g.icon} Cena: ${g.name}`, () => { if (!sleeping && !show) playScene(g); }, "big red wide"));
-    const modes = UI.row(UI.button("👥 Elenco", chooseCast, "big purple"), UI.button("📜 Tarefas", showQuests, "big"), UI.button("🛒 Loja", () => go("shop"), "big gold"));
+    const modes = UI.row(UI.button("👥 Meu time", chooseCast, "big purple"), UI.button("📜 Tarefas", showQuests, "big"), UI.button("🛒 Loja", () => go("shop"), "big gold"));
     UI.panel(who, tools, needs, ...scenes_, modes);
   }
 
@@ -7998,12 +8053,6 @@ scenes.book = (() => {
     FX.text(view.w / 2, view.h * 0.3, kind === "lvl" ? `NÍVEL ${o.lvl}!` : `${o.stars}★!`, "#ffe27a", 24);
     build(true);
   }
-  function toggleTeam() {
-    const i = state.team.indexOf(sel);
-    if (i >= 0) { if (state.team.length === 1) return UI.toast("O time precisa de pelo menos 1 palhaço"); state.team.splice(i, 1); }
-    else { if (state.team.length >= 5) return UI.toast("Time cheio (5). Tire alguém primeiro."); state.team.push(sel); }
-    save(); build(true);
-  }
   async function showCard() {
     const id = sel, src = await Cards.get(id);
     if (sceneName !== "book") return;
@@ -8025,7 +8074,7 @@ scenes.book = (() => {
         UI.row(UI.button(chapterReady(sel) ? "📖 Quer te contar algo" : "💬 Conversar", () => Talk.menu(sel), "gold")));
       const lv = UI.button(o.lvl >= 50 ? "Nível máximo" : `⬆ Nível · ${levelCost(sel)} 💧`, () => upgrade("lvl"), "gold");
       const sr = UI.button(o.stars >= 10 ? "10★ máximo" : `★ Estrela · ${starCost(sel)} ✦`, () => upgrade("star"), "purple"); sr.disabled = o.stars >= 10 || o.frags < starCost(sel);
-      head.append(UI.row(lv, sr), UI.row(UI.button(state.team.includes(sel) ? "✓ No time (tirar)" : "➕ Pôr no time", toggleTeam, state.team.includes(sel) ? "green" : ""), UI.button("🃏 Ver carta", showCard)));
+      head.append(UI.row(lv, sr), UI.row(UI.button("👥 Meu time", () => chooseSquad(() => build(true)), squad().includes(sel) ? "green" : ""), UI.button("🃏 Ver carta", showCard)));
     } else head.append(el("p", "hint", "Ainda escondido no abismo. Invoque para descobrir."));
     const chips = el("div", "chips");
     for (const f of ["Todas", ...Object.keys(RAR)]) chips.append(UI.button(f, () => { filter = f; build(true); }, "chip" + (filter === f ? " on" : "")));
@@ -8036,7 +8085,7 @@ scenes.book = (() => {
       const has = !!state.owned[x.id], cell = el("button", "cell" + (has ? "" : " locked") + (x.id === sel ? " on" : ""));
       cell.style.borderColor = x.id === sel ? "#fff" : has ? RAR[x.rarity].color : "#3c2c50";
       cell.append(UI.portrait(x.id), el("span", "", has ? short(x.id) : "???"));
-      if (state.team.includes(x.id)) cell.append(el("small", "", "TIME"));
+      if (squad().includes(x.id)) cell.append(el("small", "", "TIME"));
       cell.addEventListener("click", () => { Sound.sfx("click"); select(x.id); build(); });
       grid.append(cell);
     }
@@ -8943,7 +8992,7 @@ scenes.rpg = (() => {
     if (state.rpgBest < MAPAS[mapaSel].need) mapaSel = 0;
     const mapas = el("div", "row mapas");
     MAPAS.forEach((M, i) => { const aberto = state.rpgBest >= M.need, b = UI.button(aberto ? `${M.icon} ${M.nome}` : `🔒 ${M.nome}`, () => { if (!aberto) return UI.toast(`Sobreviva ${M.need / 60} minutos numa noite para abrir.`); mapaSel = i; panel(); }, i === mapaSel ? "on" : ""); mapas.append(b); });
-    UI.panel(mapas, el("p", "hint", `Chefe deste lugar: ${MAPAS[mapaSel].dono}.`), UI.row(UI.button(`🗺️ Entrar na noite com ${short(heroId)}`, () => start(heroId), "big red"), UI.button("👥 Elenco", () => chooseSquad(panel), "big purple")), UI.row(UI.button("🔮 Poderes permanentes", lojaMeta, "big gold")), info, el("p", "hint", `Escolha o herói: só ele entra na noite. Recorde: ${Math.floor(state.rpgBest / 60)}m${state.rpgBest % 60}s.`), grid);
+    UI.panel(mapas, el("p", "hint", `Chefe deste lugar: ${MAPAS[mapaSel].dono}.`), UI.row(UI.button(`🗺️ Entrar na noite com ${short(heroId)}`, () => start(heroId), "big red"), UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), UI.row(UI.button("🔮 Poderes permanentes", lojaMeta, "big gold")), info, el("p", "hint", `Escolha o herói: só ele entra na noite. Recorde: ${Math.floor(state.rpgBest / 60)}m${state.rpgBest % 60}s.`), grid);
   }
 
   function damage(e, dmg) {
@@ -9978,7 +10027,7 @@ scenes.inv = (() => {
     const deals = el("div", "deals");
     for (const c of offers) deals.append(UI.button(`📜 ${c.text} · +${c.prize} 🎟️`, () => { contract = c; const y = $("panel").scrollTop; panel(); $("panel").scrollTop = y; }, "wide" + (c === contract ? " on" : "")));
     const go_ = UI.button(`😈 Soltar o circo (${chosen.length})`, start, "big green"); go_.id = "invStart"; go_.disabled = !chosen.length;
-    UI.panel(UI.row(go_, UI.button("👥 Elenco", () => chooseSquad(panel), "big purple")), UI.button("🌙 Noites sem fim (uma vila atrás da outra)", () => { corrente = { n: 0, almas: 0, saque: 0, t0: Date.now() }; start(); }, "wide purple"), maps, el("p", "hint", "Contrato da noite:"), deals, el("p", "hint", "Os palhaços agem sozinhos. Vai o elenco do Circo (até 7). Assista."), grid);
+    UI.panel(UI.row(go_, UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), UI.button("🌙 Noites sem fim (uma vila atrás da outra)", () => { corrente = { n: 0, almas: 0, saque: 0, t0: Date.now() }; start(); }, "wide purple"), maps, el("p", "hint", "Contrato da noite:"), deals, el("p", "hint", "Os palhaços agem sozinhos. Vai o elenco do Circo (até 7). Assista."), grid);
   }
   function panel() {
     if (!run || (run.over && !corrente)) return setup();
@@ -10371,7 +10420,7 @@ scenes.march = (() => {
     if (!run) {
       const team = el("div", "row wrap"); for (const id of squad()) { const c = el("div", "cell"); c.append(UI.portrait(id, 1.4), el("span", "", short(id))); team.append(c); }
       const list = el("div", "info"); for (const id of squad()) list.append(el("p", "hint", `${short(id)} · ${POW[id].m.n}: ${POW[id].m.d}`));
-      UI.panel(UI.row(UI.button(`🥁 Marchar da onda ${m.wave}`, start, "big red"), UI.button("👥 Elenco", () => chooseSquad(panel), "big purple")), UI.row(UI.button("🎒 Equipamento", equipamento), UI.button(`🎖️ ${medals()} Recomeçar`, renascer), UI.button("📋 Relatório", relatorio)), el("p", "hint", `Recorde: onda ${m.best}. O time é o elenco do Circo (até 7). Toque no tambor no ritmo para entrar em frenesi; toque num soldado para focar.`), team, list, shop(), UI.button("↺ Voltar à onda 1 (mantém melhorias)", () => { m.wave = 1; save(); panel(); }, "wide"));
+      UI.panel(UI.row(UI.button(`🥁 Marchar da onda ${m.wave}`, start, "big red"), UI.button("👥 Meu time", () => chooseSquad(panel), "big purple")), UI.row(UI.button("🎒 Equipamento", equipamento), UI.button(`🎖️ ${medals()} Recomeçar`, renascer), UI.button("📋 Relatório", relatorio)), el("p", "hint", `Recorde: onda ${m.best}. O time é o elenco do Circo (até 7). Toque no tambor no ritmo para entrar em frenesi; toque num soldado para focar.`), team, list, shop(), UI.button("↺ Voltar à onda 1 (mantém melhorias)", () => { m.wave = 1; save(); panel(); }, "wide"));
       return;
     }
     const skills = el("div", "skillbar");
@@ -14512,7 +14561,7 @@ const Guia = (() => {
   const falta = id => state.novato && ABRE[id] ? Math.max(0, ABRE[id] - vitorias()) : 0;
 
   const T = [
-    ["stage", "🎪", "O Circo", ["É a casa do bando. Toque num palhaço para conversar, fazer carinho e ganhar lágrimas; toques seguidos fazem combo.", "Um ❗ quer dizer que ele tem algo para contar. Conversar aumenta a confiança e libera a história dele.", "Fome, Humor e Energia: jogue 🍿 Pipoca para a fome, faça 🎪 Show ou 😈 Trollar para o humor e mande 🌙 Dormir para a energia. Circo contente rende mais lágrimas por minuto, mesmo com o jogo fechado (até 4 horas).", "👥 Elenco escolhe quem fica no circo (até 7). 📜 Tarefas dá prêmios. ⛶ mostra o picadeiro em tela cheia.", "Juntar certos palhaços (como os sete pecados ou os quatro cavaleiros) libera cenas só deles.", "Em Jogos há 3 desafios por dia, em modos diferentes, que pagam 🎟️ e um bônus por completar todos."]],
+    ["stage", "🎪", "O Circo", ["É a casa do bando. Toque num palhaço para conversar, fazer carinho e ganhar lágrimas; toques seguidos fazem combo.", "Um ❗ quer dizer que ele tem algo para contar. Conversar aumenta a confiança e libera a história dele.", "Fome, Humor e Energia: jogue 🍿 Pipoca para a fome, faça 🎪 Show ou 😈 Trollar para o humor e mande 🌙 Dormir para a energia. Circo contente rende mais lágrimas por minuto, mesmo com o jogo fechado (até 4 horas).", "👥 Meu time: arraste os palhaços para os lugares para escolher quem fica no circo (até 7). 📜 Tarefas dá prêmios. ⛶ mostra o picadeiro em tela cheia.", "Juntar certos palhaços (como os sete pecados ou os quatro cavaleiros) libera cenas só deles.", "Em Jogos há 3 desafios por dia, em modos diferentes, que pagam 🎟️ e um bônus por completar todos."]],
     ["money", "💧", "Lágrimas e Ingressos", ["💧 Lágrimas: ganhas no Circo, Batalha, Campanha, RPG, Marcha, tarefas e presente diário. Servem para invocar, subir o nível dos palhaços e apostar nas mesas.", "🎟️ Ingressos: ganhos na Invasão, no Espetáculo Noturno e no pôquer. Compram roupas, pets, móveis, o ovo misterioso e estilos de arte."]],
     ["summon", "🎁", "Invocar", ["Uma invocação custa 150 💧; dez de uma vez custam 1.350 💧 e garantem pelo menos uma Rara.", "Lendária é garantida a cada 40 invocações e Alfa a cada 150.", "Repetidos viram fragmentos ✦, que sobem as estrelas do palhaço.", "🗝️ Camarim Secreto (aba Coleção): 5 palhaços lendários que não saem na invocação. Abrem nos níveis 5, 10, 15, 20 e 25 da conta e custam de 8.000 a 35.000 💧."]],
     ["book", "📖", "Coleção e evolução", ["Toque num palhaço para ver ataque, vida, habilidade e história.", "Suba o nível com 💧 e as estrelas com ✦. Os dois deixam o palhaço mais forte em todos os modos."]],
