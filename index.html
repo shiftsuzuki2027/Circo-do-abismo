@@ -256,6 +256,41 @@ header h1{font-weight:400;font-size:15px;color:#d8b878;text-shadow:0 2px 0 #4c0c
 #nav button em{transition:transform .25s cubic-bezier(.3,2,.5,1)}#nav button.on em{transform:translateY(-2px) scale(1.18)}
 header{position:relative}header::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;pointer-events:none;z-index:5;background:radial-gradient(circle at 50% 0,#b81e46 0 6px,transparent 6.5px) 0 0/14px 6px repeat-x}
 @media (prefers-reduced-motion:reduce){#splash .btn{animation:none}}
+/* ==== interface: veludo e latão ==== */
+:root{--ouro:#c89c50;--ouro2:#f3d99a;--veludo:#5c0f28;--noite:#0c050b}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+header{gap:6px;padding:7px 8px;background:radial-gradient(120% 160% at 50% -40%,#4a1230,#12070f 70%);border-bottom:1px solid var(--ouro);box-shadow:0 1px 0 #000,0 2px 0 #6c5030,0 6px 14px #0009;position:relative;z-index:4}
+.pill{display:flex;align-items:center;gap:4px;height:32px;padding:0 10px;color:#f8ecd8;font:700 13px system-ui;white-space:nowrap;background:linear-gradient(#2c1622,#110810);border:1px solid #8c6c38;border-radius:99px;box-shadow:inset 0 1px 0 #ffffff18,inset 0 -2px 6px #000a}
+.pill small{margin-left:2px;font-size:10.5px}
+.pill.bump{animation:bump .5s ease-out}@keyframes bump{35%{transform:scale(1.13);border-color:var(--ouro2);box-shadow:0 0 12px #ffd86088}}
+.icon{width:32px;height:32px;border-radius:50%;flex:0 0 32px;background:linear-gradient(#2c1622,#110810)}
+@media (max-width:520px){header{gap:4px;padding-left:6px;padding-right:6px}.pill{padding:0 7px;font-size:12px}.pill small{font-size:9.5px}.icon{width:29px;height:29px;flex-basis:29px}header h1{display:none}header .pill:first-of-type{margin-right:auto}}
+#panel{position:relative;padding:11px 10px 10px;border-top:2px solid var(--ouro);background:radial-gradient(130% 70% at 50% 0,#2a0d1e,transparent 70%),linear-gradient(#150912,#08040a);box-shadow:0 -1px 0 #000,0 -8px 18px #0008,inset 0 3px 0 #08040a,inset 0 4px 0 #5c4424}
+.btn{border-radius:9px;min-height:40px;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -10px 16px #0006,0 3px 0 #050205,0 5px 10px #0007;letter-spacing:.2px}
+.btn:active{transform:translateY(2px) scale(.98);box-shadow:inset 0 2px 8px #000a,0 1px 0 #050205}
+.btn.big{min-height:48px}.btn.wide{margin-top:9px}.row{gap:8px;margin-bottom:9px}
+.btn.gold{background:linear-gradient(#a87424,#6c4410 55%,#4c2e08);border-color:#ffd878;color:#fff4d8}
+.btn:disabled{filter:grayscale(.6)}
+.cell{border-radius:9px;box-shadow:inset 0 1px 0 #ffffff14,0 3px 6px #0008}.cell span{font-size:10.5px}.cell small{font-size:10px}
+.chip{border-radius:99px;min-height:32px}
+.tools .tool{border-radius:12px}.tool em{filter:drop-shadow(0 2px 3px #000a)}.tool span{font-size:11px}
+.meter{font-size:11px}.meter i{height:9px;border:1px solid #4c3820}
+.hint{color:#c0a8c8;line-height:1.4}
+#nav{position:relative;z-index:4;background:linear-gradient(#1a0a14,#0a0409);border-top:1px solid var(--ouro);box-shadow:0 -1px 0 #000;padding-top:3px}
+#nav button{padding:5px 0 6px;border-radius:10px 10px 0 0;font-size:11px}
+#nav button.on{background:radial-gradient(90% 80% at 50% 10%,#6c1834,#2a0814 75%,transparent);box-shadow:inset 0 2px var(--ouro2)}
+#nav button.on::before{content:"◆";position:absolute;top:-7px;left:50%;transform:translateX(-50%);color:var(--ouro2);font-size:10px;text-shadow:0 0 6px #ffb040}
+#modal{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#modal>div{max-width:370px;border-radius:14px;padding:20px 16px 16px;background:radial-gradient(120% 60% at 50% 0,#3c1228,transparent 70%),linear-gradient(#1c0c18,#0c050b);border:1px solid var(--ouro2);box-shadow:0 0 0 4px #0c050b,0 0 0 5px #8c6c38,0 18px 50px #000c,0 0 60px #a0204055}
+#modal h2{font-size:21px;padding-bottom:9px;margin-bottom:11px;background:linear-gradient(90deg,transparent,var(--ouro),transparent) bottom/100% 1px no-repeat}
+#toast{top:calc(52px + env(safe-area-inset-top));bottom:auto;border-radius:99px;border:1px solid var(--ouro2);padding:9px 18px;font:700 12.5px system-ui;background:linear-gradient(#3c1228,#1c0812);box-shadow:0 8px 22px #000c,0 0 16px #c89c5044;width:max-content;max-width:92%}
+.hub{gap:9px}
+.hub .tile{position:relative;min-height:96px;padding:14px 6px 8px;border-color:color-mix(in srgb,var(--cor),#fff 35%);background:radial-gradient(90% 70% at 50% 0,var(--cor),transparent 75%),linear-gradient(#21101c,#0e060c)}
+.hub .tile em{font-size:32px;filter:drop-shadow(0 3px 4px #000b)}.hub .tile b{font-size:16px}
+.hub .tile small{font:700 10.5px system-ui;color:var(--ouro2);margin-top:3px}
+.hub .selo{position:absolute;top:4px;right:5px;font:700 9px system-ui;font-style:normal;color:#e8e0ff;background:#0008;border:1px solid #ffffff30;border-radius:99px;padding:2px 6px}
+.circo{padding:6px 10px;border:1px solid #6c5030;border-radius:9px;background:linear-gradient(#2c1220,#14080e)}
+.btn.aba{border-radius:9px 9px 4px 4px}
 </style>
 </head>
 <body>
@@ -264,6 +299,7 @@ header{position:relative}header::after{content:"";position:absolute;left:0;right
     <h1>CIRCO DO<br>ABISMO</h1>
     <div class="pill">👻 <span id="souls">0</span><small id="income"></small></div>
     <div class="pill">💰 <span id="saque">0</span></div>
+    <button type="button" class="pill" id="tk" aria-label="Bilhetes do circo">🎟️ <span id="bilhetes">0</span></button>
     <button class="icon" id="style" type="button" aria-label="Estilo da arte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2 0 1.500-2 1-3-.6-1.4.4-2.500 2-2.500h3c2 0 3-1.500 3-3.500 0-5-4-9-9-9z"/><circle cx="7.500" cy="11" r="1.200"/><circle cx="11" cy="7.500" r="1.200"/><circle cx="16" cy="8.500" r="1.200"/></svg></button>
     <button class="icon" id="mute" type="button" aria-label="Som">🔊</button>
     <button class="icon" id="reset" type="button" aria-label="Recomeçar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.200-5.100M7 3v4.500h4.500"/></svg></button>
@@ -4595,8 +4631,15 @@ function spend(n) { if (state.souls < n) { UI.toast(`Faltam ${Math.ceil(n - stat
 
 /* ---- interface ---- */
 const UI = {
-  hud() { $("souls").textContent = state.souls >= 1e6 ? (state.souls / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : Math.floor(state.souls).toLocaleString("pt-BR"); $("income").textContent = `+${income()}/s`; $("saque").textContent = Math.floor(state.saque).toLocaleString("pt-BR"); },
-  toast(msg) { Sound.sfx("sino"); const t = $("toast"); t.textContent = msg; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); },
+  hud() { const pulo = $("souls").parentElement, antes = this.antes ?? state.souls; this.antes = state.souls; if (state.souls - antes > Math.max(25, income() * 3)) { pulo.classList.remove("bump"); void pulo.offsetWidth; pulo.classList.add("bump"); } $("bilhetes").textContent = state.noite?.bil || 0; $("souls").textContent = state.souls >= 1e6 ? (state.souls / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : Math.floor(state.souls).toLocaleString("pt-BR"); $("income").textContent = `+${income()}/s`; $("saque").textContent = Math.floor(state.saque).toLocaleString("pt-BR"); },
+  fila: [], mostrando: "",
+  toast(msg) { // um aviso de cada vez, em fila, sem um apagar o outro
+    if (msg === this.mostrando || this.fila.includes(msg)) return;
+    this.fila.push(msg); if (this.fila.length > 3) this.fila.shift();
+    if (this.mostrando) return;
+    const proximo = () => { const t = $("toast"), m = this.fila.shift(); this.mostrando = m || ""; if (!m) return; Sound.sfx("sino"); t.textContent = m; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); setTimeout(proximo, this.fila.length ? 1700 : 2600); };
+    proximo();
+  },
   panel(...nodes) { const p = $("panel"); p.replaceChildren(...nodes); p.scrollTop = 0; },
   button(label, onClick, cls = "") { const b = el("button", "btn " + cls, label); b.type = "button"; b.addEventListener("click", e => { Sound.init(); Sound.sfx("click"); onClick(b, e); }); return b; },
   row(...kids) { const r = el("div", "row"); r.append(...kids); return r; },
@@ -6511,11 +6554,20 @@ const curtain = (g, w, h, t) => { Scenery.tent(g, w, h, t, 0); g.fillStyle = "rg
 
 scenes.games = (() => {
   const LIST = [["battle", "⚔️", "Batalha", "Ondas de monstros"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
+  /* cada mesa de jogo com sua cor, o seu recorde e o selo de quem roda a noite toda */
+  const EXTRA = {
+    battle: ["#a8304c", () => `Onda ${state.wave || 1}`], rpg: ["#6c3cb0", () => state.rpgBest ? `Recorde ${Math.floor(state.rpgBest / 60)}min` : "Novo: armas e baús", true],
+    inv: ["#1c7058", () => state.invBest ? `Terror ${state.invBest}%` : "O circo age sozinho", true], march: ["#a86018", () => state.march?.best ? `Onda ${state.march.best}` : "Ondas sem fim", true],
+    poker: ["#2c5c98", () => `${Math.floor(state.souls).toLocaleString("pt-BR")} 👻 na mesa`], bj: ["#883088", () => "Contra a banca"]
+  };
   function build() {
     const grid = el("div", "hub");
     for (const [id, icon, name, sub] of LIST) {
       if (!scenes[id]) continue;
-      const b = UI.button("", () => go(id), "tile"); b.append(el("em", "", icon), el("b", "", name), el("span", "", sub)); grid.append(b);
+      const [cor, info, noite] = EXTRA[id] || ["#6c3cb0", () => ""];
+      const b = UI.button("", () => go(id), "tile"); b.style.setProperty("--cor", cor); b.append(el("em", "", icon), el("b", "", name), el("span", "", sub), el("small", "", info()));
+      if (noite) b.append(el("i", "selo", "🌙 noite toda"));
+      grid.append(b);
     }
     UI.panel(grid);
   }
@@ -9824,6 +9876,8 @@ const Abertura = (() => {
 })();
 /* todo botão do jogo responde com som */
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("button") && e.target.closest("button").id !== "start") { Sound.init(); Sound.sfx("click"); } });
+
+$("tk").addEventListener("click", () => { Sound.init(); if ($("splash").classList.contains("gone")) go("noite"); });
 
 
 </script>
