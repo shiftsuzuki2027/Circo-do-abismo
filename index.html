@@ -6953,7 +6953,7 @@ const Salto = (() => {
 /* ===== CIRCO: um circo vivo ===== */
 scenes.stage = (() => {
   const FX = makeFX();
-  let actors = [], balloons = [], corn = [], pies = [], drag = null, tool = "hand", show = 0, sleeping = false;
+  let actors = [], balloons = [], corn = [], pies = [], petisco = false, drag = null, tool = "hand", show = 0, sleeping = false;
   let scene_on = false, game = null, prank = "raio", pranks = [], trollCd = 0, gameEls = null;
   let talk = null, nextTalk = 2, nextAct = 1.5, orb = null, nextOrb = 25, request = null, nextReq = 14, combo = 0, comboT = 0, meters = {}, sel = null;
   const floor = () => [view.h * 0.46, view.h * 0.95];
@@ -7135,7 +7135,7 @@ scenes.stage = (() => {
     pet.t += dt; pet.sayT -= dt;
     if (pet.z > 0 || pet.vz) { pet.vz -= 720 * dt; pet.z = Math.max(0, pet.z + pet.vz * dt); if (!pet.z) pet.vz = 0; }
     if (sleeping) { pet.mode = "sleep"; pet.goal = null; return; }
-    if (corn.length && !pet.goal && !pet.z) { const c = corn[0]; if (dist(pet, c) < 12) { corn.splice(0, 1); Sound.sfx("pop"); FX.glyph(pet.x, pet.y - 40 * s, "🍿"); } else pet.goal = { x: c.x, y: c.y, fast: true }; }
+    if (petisco && corn.length && !pet.goal && !pet.z) { const c = corn[corn.length - 1]; if (dist(pet, c) < 12) { corn.splice(corn.length - 1, 1); petisco = false; Sound.sfx("pop"); FX.glyph(pet.x, pet.y - 40 * s, "🍿"); } else pet.goal = { x: c.x, y: c.y, fast: true }; }
     if (pet.goal) {
       const dx = pet.goal.x - pet.x, dy = pet.goal.y - pet.y, dd = Math.hypot(dx, dy), v = d.speed * (pet.goal.fast ? 1.8 : 1) * dt;
       pet.mode = "walk"; if (Math.abs(dx) > 2) pet.flip = dx < 0;
@@ -7242,8 +7242,33 @@ scenes.stage = (() => {
   }
   function popcorn(p) {
     const q = ell({ x: p.x, y: Math.max(p.y, floor()[0]) });
-    for (let i = 0; i < 9; i++) corn.push({ x: q.x + rand(-22, 22), y: q.y + rand(-7, 7), z: rand(60, 150), vz: 0 });
-    Sound.sfx("pop");
+    for (let i = 0; i < 9; i++) { const c = ell({ x: q.x + rand(-30, 30), y: q.y + rand(-9, 9) }); corn.push({ x: c.x, y: c.y, z: rand(60, 150), vz: 0 }); }
+    petisco = true; Sound.sfx("pop");
+    if (sleeping || game) return;
+    // os mais próximos largam o que estiverem fazendo
+    actors.filter(a => !a.trote && !a.salto && !a.hidden && a !== drag?.a && a.z <= 2).sort((a, b) => dist(a, q) - dist(b, q)).slice(0, 5).forEach(a => { if (a.use) leave(a); a.goal = null; a.mastiga = 0; set(a, "idle", 0); });
+  }
+  /* quem alcança come; quem está longe vai atrás de um milho só dele (sem todo mundo disputar o mesmo) */
+  function comer(dt) {
+    for (const a of actors) a.mastiga = Math.max(0, (a.mastiga || 0) - dt);
+    for (const c of corn) if (c.dono && (c.dono.pipoca !== c || !actors.includes(c.dono))) c.dono = null;
+    if (sleeping || game || !corn.length) { for (const a of actors) a.pipoca = null; return; }
+    const s = S();
+    for (const a of actors) {
+      if (a.trote || a.salto || a.use || a.hidden || a.z > 2 || a.vz || drag?.a === a || a.mastiga > 0) { a.pipoca = null; continue; }
+      const perto = corn.find(c => c.z <= 0 && Math.abs(c.x - a.x) < 24 * s && Math.abs(c.y - a.y) < 16 * s);
+      if (perto) {
+        corn.splice(corn.indexOf(perto), 1); a.pipoca = null; a.goal = null; a.mastiga = 0.9; state.hunger = Math.min(100, state.hunger + 3); set(a, "sit", 0.6); a.squash = 0.12;
+        FX.burst(perto.x, perto.y - 30 * s, "#fff0a8", 5, 50); FX.glyph(a.x, a.y - 66 * s, "🍿"); Sound.sfx("pop"); bond(a, 1); if (Math.random() < 0.3) say(a, pick(["Nhac!", "Crocante de alma!", "Mais!"]), 1.2);
+        continue;
+      }
+      if (a.pipoca && !corn.includes(a.pipoca)) { a.pipoca = null; a.goal = null; }
+      if (!a.pipoca && (free(a) || a.anim === "walk")) {
+        const c = corn.filter(c => !c.dono && c.z <= 0).sort((x, y) => dist(a, x) - dist(a, y))[0];
+        if (c) { a.pipoca = c; c.dono = a; }
+      }
+      if (a.pipoca) a.goal = { x: a.pipoca.x, y: a.pipoca.y };
+    }
   }
   function balloonParty() {
     for (let i = 0; i < 10; i++) balloons.push({ x: rand(30, view.w - 30), y: view.h + rand(0, 140), vy: rand(30, 60), p: rand(0, 6), r: rand(13, 18), c: pick(["#ff5c8a", "#a86cff", "#ffc83d", "#3dc8ff", "#48e0a0"]) });
@@ -7506,9 +7531,8 @@ scenes.stage = (() => {
           else { a.x += dx / d * v; a.y += dy / d * v; }
         } else if (a.dur && a.at > a.dur && !game) set(a, sleeping ? "sleep" : "idle", sleeping ? 9999 : 0);
         if (show && !a.goal && !a.z && a.anim !== "cheer" && a.anim !== "cast") set(a, Math.random() < 0.6 ? "cheer" : "cast", rand(0.8, 1.6));
-        // comer pipoca
-        if (!sleeping && !game && corn.length && free(a) && drag?.a !== a) { const c = corn.reduce((m, c) => (!m || dist(a, c) < dist(a, m)) ? c : m, null); if (c && c.z <= 0) { if (dist(a, c) < 10) { corn.splice(corn.indexOf(c), 1); state.hunger = Math.min(100, state.hunger + 3); set(a, "sit", 0.6); a.squash = 0.12; FX.burst(c.x, c.y - 30 * S(), "#fff0a8", 5, 50); Sound.sfx("pop"); bond(a, 1); if (Math.random() < 0.3) say(a, pick(["Nhac!", "Crocante de alma!", "Mais!"]), 1.2); } else a.goal = { x: c.x, y: c.y }; } }
       }
+      comer(dt);
       // ninguém fica um em cima do outro
       for (let i = 0; i < actors.length; i++) for (let j = 0; j < i; j++) {
         const a = actors[i], b = actors[j];
