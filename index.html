@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Circo do Abismo">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Circo do Abismo 2</title>
+<title>Circo do Abismo</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -204,12 +204,23 @@ header h1{font-weight:400;font-size:15px;color:#d8b878;text-shadow:0 2px 0 #4c0c
 .btn.prank{padding:3px 0;min-height:42px}.btn.prank em{display:block;font:19px system-ui}.btn.prank span{font-size:10px;line-height:1.1;display:block}
 .btn.game{display:grid;grid-template-columns:40px 1fr;text-align:left;column-gap:6px;align-items:center;padding:8px}.btn.game em{grid-row:span 2;font:28px system-ui;text-align:center}.btn.game span{font-size:11px;opacity:.85;line-height:1.25}
 .gametitle{text-align:center;color:#ffd978;font:400 20px "IM Fell English SC",Georgia,serif}.gamehud{text-align:center;font-size:18px;margin:4px 0}.gamebtn{min-height:62px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+/* ---- festa de circo ---- */
+#splash h1{padding:18px 20px 14px;border-radius:18px;background:radial-gradient(circle,#ffe58a 0 2.5px,#8a5a1c 3.5px,transparent 4.5px) 0 0/18px 18px round;position:relative;z-index:0}
+#splash h1::before{content:"";position:absolute;inset:9px;border-radius:12px;background:linear-gradient(#4a0c26,#1c0412);border:2px solid #e8b83c;z-index:-1}
+#splash h1 span{letter-spacing:.14em;font-size:.26em}
+#splash .btn{animation:chama 1.3s ease-in-out infinite}
+@keyframes chama{50%{transform:scale(1.06);box-shadow:0 0 26px #ffd05099}}
+.btn:not(:disabled):active,#nav button:active em{transform:scale(.94)}
+.btn{transition:transform .09s,filter .12s}.btn:active{filter:brightness(1.35)}
+#nav button em{transition:transform .25s cubic-bezier(.3,2,.5,1)}#nav button.on em{transform:translateY(-2px) scale(1.18)}
+header{position:relative}header::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;pointer-events:none;z-index:5;background:radial-gradient(circle at 50% 0,#b81e46 0 6px,transparent 6.5px) 0 0/14px 6px repeat-x}
+@media (prefers-reduced-motion:reduce){#splash .btn{animation:none}}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>CIRCO DO<br>ABISMO 2</h1>
+    <h1>CIRCO DO<br>ABISMO</h1>
     <div class="pill">👻 <span id="souls">0</span><small id="income"></small></div>
     <div class="pill">💰 <span id="saque">0</span></div>
     <button class="icon" id="style" type="button" aria-label="Estilo da arte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2 0 1.500-2 1-3-.6-1.4.4-2.500 2-2.500h3c2 0 3-1.500 3-3.500 0-5-4-9-9-9z"/><circle cx="7.500" cy="11" r="1.200"/><circle cx="11" cy="7.500" r="1.200"/><circle cx="16" cy="8.500" r="1.200"/></svg></button>
@@ -232,9 +243,9 @@ header h1{font-weight:400;font-size:15px;color:#d8b878;text-shadow:0 2px 0 #4c0c
 <div id="modal"><div></div></div>
 <div id="splash">
   <canvas id="splashbg" width="195" height="390"></canvas>
-  <h1>CIRCO DO ABISMO<span>O SEGUNDO ATO</span></h1>
+  <h1>CIRCO DO ABISMO<span>O MAIOR ESPETÁCULO DAS SOMBRAS</span></h1>
   <canvas id="parade" width="480" height="160"></canvas>
-  <button class="btn gold" id="start" type="button" disabled>🎭 ENTRAR NO CIRCO</button>
+  <button class="btn gold" id="start" type="button" disabled>🎪 ENTRAR NO CIRCO</button>
   <small>um jogo de Adriano Suzuki</small>
   <small id="boot">Carregando… se o botão não acender, abra o jogo pelo link, não pelo arquivo.</small>
 </div>
@@ -1621,6 +1632,18 @@ const PaintArt = (() => {
     }
     return p;
   }
+  /* passagem suave de um gesto para o outro */
+  const blends = new WeakMap();
+  const mix = (a, b, k) => Array.isArray(b) ? b.map((v, i) => mix(a[i], v, k)) : b === null ? null : a === null ? b : a + (b - a) * k;
+  function blend(who, anim, p) {
+    const now = performance.now(); let s = blends.get(who);
+    if (!s) blends.set(who, s = { anim, k: 1, now, last: p, from: p });
+    if (s.anim !== anim) { s.anim = anim; s.from = s.last; s.k = 0; }
+    s.k = Math.min(1, s.k + Math.min(60, now - s.now) / 200); s.now = now;
+    if (s.k < 1) { const e = ease(s.k); for (const key of Object.keys(p)) p[key] = mix(s.from[key], p[key], e); }
+    s.last = p;
+    return p;
+  }
   /* quanto girar o braço para apontar na direção desejada (graus, y para baixo) */
   function toward(a, i, deg, w, extra) {
     const rest = Math.atan2(a.h[1] - a.s[1], a.h[0] - a.s[0]);
@@ -1705,6 +1728,7 @@ const PaintArt = (() => {
     const img = sprite(id, H * scale * Math.hypot(tr.a, tr.b), wear);
     const R = rigOf(id, img), p = pose(anim, t, id), vira = ESQUERDA.has(id);
     if (vira) { p.x = -p.x; p.tilt = -p.tilt; if (anim === "walk" || anim === "attack") p.leg = p.leg.map(([a, b, c]) => [-a, -b, c]); }
+    if (opt.who) blend(opt.who, anim, p);
     const u = H / R.foot, W = m.w * u;
     ctx.save();
     ctx.imageSmoothingEnabled = state.art !== "pixel";
@@ -2726,6 +2750,66 @@ const Art = (() => {
   return { blit, shadow, portrait, ready, height, meta: PaintArt.meta, img: PaintArt.img, refresh: PaintArt.refresh };
 })();
 
+/* ===== vida de circo: virada suave, confete, estrelas, balões e os sons de cada gesto ===== */
+const CircoFX = (() => {
+  const W = new WeakMap(), COR = ["#ff4d7a", "#ffd23f", "#4fd1ff", "#6ee7a0", "#c58bff", "#fff3d6"];
+  const R = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
+  /* posições em "alturas do palhaço", a partir dos pés */
+  const add = (s, o) => { if (s.p.length < 46) s.p.push(Object.assign({ t: 0, life: 0.9, x: 0, y: 0, vx: 0, vy: 0, g: 0, r: 0.03, c: any(COR), k: "conf", a: R(0, 6.28), va: R(-9, 9) }, o)); };
+  const confete = (s, n, x, y, vx, vy, esp) => { for (let i = 0; i < n; i++) add(s, { x, y, vx: vx + R(-esp, esp), vy: vy + R(-esp, esp), g: 1.5, r: R(0.022, 0.04), life: R(0.7, 1.2) }); };
+  function entra(s, anim, dir) {
+    if (anim === "cheer") { confete(s, 14, 0, -0.85, 0, -0.65, 0.6); for (const d of [-1, 1]) add(s, { k: "balao", x: d * 0.3, y: -0.5, vx: d * 0.06, vy: -0.3, r: 0.085, life: 1.5 }); Sound.sfx("apito"); }
+    else if (anim === "attack") { confete(s, 12, dir * 0.28, -0.52, dir * 0.9, -0.25, 0.4); add(s, { k: "anel", x: dir * 0.3, y: -0.5, r: 0.28, life: 0.3, c: "#ffe9b0" }); Sound.sfx("zum"); }
+    else if (anim === "cast") { add(s, { k: "anel", x: 0, y: -0.04, r: 0.55, life: 0.55, c: "#c58bff" }); Sound.sfx("brilho"); }
+    else if (anim === "hurt") { confete(s, 6, 0, -0.7, 0, -0.3, 0.5); Sound.sfx("guincho"); }
+    else if (anim === "sit") Sound.sfx("almofada");
+  }
+  function continuo(s, anim, t, dt, dir) {
+    s.acc += dt;
+    if (anim === "walk") { const q = Math.floor(t * 8.5 / Math.PI); if (q !== s.passo) { s.passo = q; for (let i = 0; i < 3; i++) add(s, { k: "po", x: -dir * R(0.04, 0.16), y: R(-0.02, 0.01), vx: -dir * R(0.05, 0.3), vy: -R(0.02, 0.16), r: R(0.025, 0.05), life: 0.45, c: "#e2c4a8" }); if (q % 5 === 0) add(s, { k: "estrela", x: -dir * 0.14, y: -0.06, vx: -dir * 0.25, vy: -0.35, g: 0.9, r: 0.035, c: "#ffd23f", life: 0.6 }); Sound.sfx("passo", q); } }
+    else if (anim === "cast") { while (s.acc > 0.07) { s.acc -= 0.07; const a = t * 7 + R(-0.4, 0.4); add(s, { k: "estrela", x: Math.cos(a) * 0.38, y: -0.55 + Math.sin(a) * 0.22, vy: -0.28, r: R(0.025, 0.05), life: 0.7 }); } }
+    else if (anim === "cheer") { while (s.acc > 0.16) { s.acc -= 0.16; add(s, { x: R(-0.45, 0.45), y: R(-1.2, -0.95), vy: R(0.15, 0.4), r: 0.03, life: 0.9 }); } }
+    else if (anim === "sleep") { if (s.acc > 1.3) { s.acc = 0; add(s, { k: "z", x: 0.25, y: -0.35, vx: 0.08, vy: -0.22, r: 0.11, life: 1.8, c: "#d8ccff" }); Sound.sfx("ronco"); } }
+    else if (anim === "idle" && s.acc > s.prox) { s.acc = 0; s.prox = R(7, 16); if (Math.random() < 0.5) add(s, { k: "balao", x: any([-0.28, 0.28]), y: -0.55, vx: R(-0.08, 0.08), vy: -0.22, r: 0.07, life: 2.2 }); else confete(s, 7, any([-0.25, 0.25]), -0.62, 0, -0.35, 0.25); }
+  }
+  function desenha(g, s, dt, x, y, H) {
+    for (let i = s.p.length - 1; i >= 0; i--) {
+      const p = s.p[i]; p.t += dt; if (p.t >= p.life) { s.p.splice(i, 1); continue; }
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+      const k = p.t / p.life, px = x + p.x * H, py = y + p.y * H, r = p.r * H;
+      g.globalAlpha = s.alpha * Math.min(1, (1 - k) * 2.2); g.fillStyle = g.strokeStyle = p.c;
+      if (p.k === "conf") { const c = Math.cos(p.a), n = Math.sin(p.a), w = r * 0.9, h = r * 0.42 * Math.abs(Math.sin(p.a * 1.7)) + 0.5; g.beginPath(); g.moveTo(px + c * w, py + n * w); g.lineTo(px - n * h, py + c * h); g.lineTo(px - c * w, py - n * w); g.lineTo(px + n * h, py - c * h); g.fill(); }
+      else if (p.k === "po") { g.globalAlpha = s.alpha * 0.4 * (1 - k); g.beginPath(); g.arc(px, py, r * (1 + k * 1.6), 0, 6.29); g.fill(); }
+      else if (p.k === "estrela") { const a = r * (1 + Math.sin(k * 3.14) * 0.6); g.beginPath(); for (let j = 0; j < 10; j++) { const q = p.a * 0.3 + j * 0.628, m = j % 2 ? a * 0.45 : a; g.lineTo(px + Math.cos(q) * m, py + Math.sin(q) * m); } g.fill(); }
+      else if (p.k === "anel") { g.lineWidth = Math.max(1, H * 0.035 * (1 - k)); g.beginPath(); g.ellipse(px, py, r * Math.sqrt(k), r * Math.sqrt(k) * 0.55, 0, 0, 6.29); g.stroke(); }
+      else if (p.k === "balao") { const sx = px + Math.sin(p.t * 4 + p.va) * r * 0.4; g.lineWidth = 1; g.strokeStyle = "#f3e6d0"; g.beginPath(); g.moveTo(sx, py + r * 1.2); g.quadraticCurveTo(sx - r * 0.6, py + r * 2.2, sx + r * 0.2, py + r * 3); g.stroke(); g.beginPath(); g.ellipse(sx, py, r, r * 1.2, 0, 0, 6.29); g.fill(); g.beginPath(); g.moveTo(sx - r * 0.22, py + r * 1.35); g.lineTo(sx, py + r * 1.1); g.lineTo(sx + r * 0.22, py + r * 1.35); g.fill(); g.fillStyle = "rgba(255,255,255,.65)"; g.beginPath(); g.ellipse(sx - r * 0.38, py - r * 0.45, r * 0.18, r * 0.32, 0.5, 0, 6.29); g.fill(); }
+      else { g.font = `900 ${Math.round(r * (0.8 + k * 0.5))}px Georgia, serif`; g.textAlign = "center"; g.fillText("z", px + Math.sin(p.t * 3) * r * 0.3, py); }
+    }
+    g.globalAlpha = s.base;
+  }
+  const base = Art.blit;
+  Art.blit = (g, id, anim, t, x, y, scale = 1, flip = false, opt = {}) => {
+    const who = opt.who;
+    if (!who) return base(g, id, anim, t, x, y, scale, flip, opt);
+    const now = performance.now() / 1000;
+    let s = W.get(who);
+    if (!s) W.set(who, s = { face: flip ? -1 : 1, anim, last: now, p: [], acc: 0, passo: -1, prox: R(3, 12) });
+    const dt = Math.min(0.06, now - s.last); s.last = now;
+    const alvo = flip ? -1 : 1;
+    s.face += clamp(alvo - s.face, -dt * 13, dt * 13);
+    const k = Math.max(0.12, Math.abs(s.face)), dir = alvo, H = Art.height(id) * scale;
+    const vista = g.getTransform().a !== 0;
+    if (anim !== s.anim) { s.anim = anim; s.acc = 0; entra(s, anim, dir); }
+    if (vista) continuo(s, anim, t, dt, dir);
+    g.save(); g.translate(x, 0); g.scale(k, 1); g.translate(-x, 0);
+    base(g, id, anim, t, x, y, scale, s.face < 0, opt);
+    g.restore();
+    s.base = g.globalAlpha; s.alpha = g.globalAlpha * (opt.alpha ?? 1);
+    desenha(g, s, dt, x, y, H);
+  };
+  return { confete };
+})();
+
 /* ===== criaturas e moradores (traço gótico) ===== */
 const Mobs = (() => {
   const cache = new Map();
@@ -2905,7 +2989,7 @@ function makeFX() {
 
 /* ===== som: sintetizador, reverb e trilhas por modo ===== */
 const Sound = (() => {
-  let ac = null, out, sfxBus, musBus, verb, noise, muted = false, song = null, step = 0, nextAt = 0, timer = null;
+  let ac = null, out, sfxBus, musBus, verb, noise, muted = false, song = null, pedida = null, travada = false, step = 0, nextAt = 0, timer = null;
 
   function init() {
     if (ac) { if (ac.state === "suspended") ac.resume(); return true; }
@@ -2976,6 +3060,20 @@ const Sound = (() => {
     lose: () => seq([392, 370, 349, 262], 0.22, 0.5, { type: "sawtooth", vol: 0.05, cut: 900, vib: 0.02 }),
     scream: () => tone(700 + Math.random() * 500, 0.35, { type: "sawtooth", vol: 0.035, to: 380, vib: 0.1, cut: 2800 }),
     boo: () => { tone(220, 0.5, { type: "sawtooth", vol: 0.12, to: 90, vib: 0.06, cut: 1200 }); hiss(0.3, { vol: 0.08, freq: 600 }); },
+    /* ---- gestos de palhaço ---- */
+    passo: n => { if (n % 2) tone(190, 0.07, { type: "sine", vol: 0.035, to: 120, rev: 0.05 }); else tone(620, 0.06, { type: "triangle", vol: 0.018, to: 980, rev: 0.05 }); hiss(0.03, { vol: 0.025, freq: 700, type: "lowpass" }); },
+    apito: () => { tone(420, 0.28, { type: "sine", vol: 0.07, to: 1500, vib: 0.02 }); tone(1500, 0.22, { type: "sine", vol: 0.05, to: 700, at: 0.28 }); hiss(0.12, { vol: 0.07, freq: 5000, at: 0.02 }); },
+    zum: () => { hiss(0.22, { vol: 0.09, freq: 600, to: 4200 }); tone(233, 0.13, { type: "sawtooth", vol: 0.06, at: 0.12, cut: 1500 }); tone(294, 0.13, { type: "sawtooth", vol: 0.05, at: 0.12, cut: 1500 }); },
+    brilho: () => { seq([1047, 1319, 1568, 2093, 2637], 0.04, 0.22, { type: "sine", vol: 0.04, rev: 0.9 }); },
+    guincho: () => { tone(900, 0.09, { type: "square", vol: 0.04, to: 1700, cut: 3000 }); tone(1700, 0.16, { type: "square", vol: 0.04, to: 500, at: 0.09, cut: 3000 }); },
+    almofada: () => { tone(110, 0.3, { type: "sawtooth", vol: 0.08, to: 70, vib: 0.25, cut: 500, rev: 0.1 }); },
+    ronco: () => { tone(85, 0.6, { type: "sawtooth", vol: 0.04, to: 120, cut: 350, attack: 0.3 }); tone(900, 0.35, { type: "sine", vol: 0.012, to: 600, at: 0.7 }); },
+    voz: n => { const base = 250 + (n % 11) * 38, qtd = 3 + (n % 3); for (let i = 0; i < qtd; i++) { const f = base * (1 + ((n >> i) % 5 - 2) * 0.09); tone(f, 0.065, { type: "square", vol: 0.022, at: i * 0.075, to: f * (i % 2 ? 1.25 : 0.82), cut: 1900, rev: 0.15 }); } },
+    prato: () => { hiss(1.4, { vol: 0.13, freq: 6500, type: "highpass" }); tone(90, 0.3, { type: "sine", vol: 0.2, to: 40 }); },
+    rufo: () => { for (let i = 0; i < 34; i++) hiss(0.05, { vol: 0.025 + i * 0.0026, freq: 1100, at: i * 0.033 }); },
+    fanfarra: () => { const F = [[523, 0], [523, 0.13], [523, 0.26], [659, 0.39], [784, 0.62], [659, 0.86], [784, 1.0], [1047, 1.14]]; for (const [f, at] of F) { const d = at === 1.14 ? 0.9 : 0.16; tone(f, d, { type: "square", vol: 0.05, at, cut: 3200, vib: at === 1.14 ? 0.01 : 0 }); tone(f / 2, d, { type: "sawtooth", vol: 0.04, at, cut: 1500 }); tone(f * 1.25, d, { type: "triangle", vol: 0.035, at }); } },
+    cortina: () => { hiss(0.5, { vol: 0.07, freq: 350, to: 1800 }); tone(330, 0.3, { type: "sine", vol: 0.04, to: 660, at: 0.08 }); },
+    sino: () => { tone(1568, 0.5, { type: "sine", vol: 0.05, rev: 0.8 }); tone(2349, 0.35, { type: "sine", vol: 0.025, at: 0.02, rev: 0.8 }); },
     drum: () => { for (let i = 0; i < 12; i++) hiss(0.06, { vol: 0.06 + i * 0.008, freq: 900, at: i * 0.07 }); },
     reveal: r => { const base = { "Normal": [392, 523], "Rara": [440, 554, 659], "Épica": [494, 622, 740, 988], "Lendária": [523, 659, 784, 1047, 1319, 1568] }[r]; seq(base, 0.09, 0.6, { vol: 0.1 }); if (r === "Lendária") { SFX.boom(); hiss(1.2, { vol: 0.05, freq: 7000, type: "highpass" }); } }
   };
@@ -2983,41 +3081,64 @@ const Sound = (() => {
   /* ---- trilhas ---- */
   const N = n => n === null ? 0 : 440 * Math.pow(2, (n - 69) / 12);
   const _ = null;
+  /* melodias próprias em colcheias; os números são notas MIDI */
   const SONGS = {
-    tent: { bpm: 132, len: 48, mel: [74, _, 77, _, 81, _, 82, _, 81, _, 79, _, 76, _, 79, _, 81, _, 77, _, _, _, _, _, 74, _, 77, _, 81, _, 86, _, 84, _, 82, _, 81, _, 79, _, 76, _, 74, _, _, _, _, _], bass: [38, 43, 45, 38, 38, 46, 45, 38], chord: [[62, 65], [62, 67], [61, 64], [62, 65], [62, 65], [62, 65], [61, 64], [62, 65]], bar: 6, inst: "box", drum: "waltz" },
-    battle: { bpm: 150, len: 32, mel: [69, _, 69, 72, 76, _, 74, 72, 71, _, 71, 74, 77, _, 76, 74, 76, _, 76, 77, 81, _, 79, 77, 76, 74, 72, 71, 69, _, _, _], bass: [45, 43, 41, 40], chord: [[57, 60], [55, 59], [57, 60], [56, 59]], bar: 8, inst: "organ", drum: "march" },
-    rpg: { bpm: 164, len: 32, mel: [64, 67, 71, 67, 76, _, 74, 71, 62, 66, 69, 66, 74, _, 71, 69, 60, 64, 67, 64, 72, _, 71, 67, 59, 63, 66, 69, 71, 69, 66, 63], bass: [40, 38, 36, 35], chord: [[55, 59], [54, 57], [52, 55], [51, 54]], bar: 8, inst: "lead", drum: "drive" },
-    sneak: { bpm: 100, len: 32, mel: [62, _, _, 65, _, _, 68, 67, _, _, 65, _, 62, _, _, _, 62, _, _, 65, _, _, 69, 68, _, _, 65, _, 61, _, _, _], bass: [38, 38, 43, 37], chord: [[_, _], [_, _], [_, _], [_, _]], bar: 8, inst: "pluck", drum: "tick" }
+    abertura: { bpm: 168, bar: 8, inst: "calliope", drum: "galop",
+      mel: [72, 73, 74, 75, 76, _, 79, _, 84, _, 83, 82, 81, _, 79, _, 77, _, 81, _, 86, _, 84, 81, 79, 78, 79, 80, 79, _, _, _, 76, _, 79, _, 84, _, 88, _, 86, 84, 83, 84, 81, _, _, _, 77, 79, 81, 83, 84, _, 81, _, 79, _, 74, _, 72, _, _, _],
+      bass: [48, 48, 53, 55, 48, 53, 55, 48], chord: [[64, 67], [64, 69], [65, 69], [65, 67], [64, 67], [65, 69], [62, 67], [64, 67]] },
+    tent: { bpm: 150, bar: 6, inst: "calliope", drum: "waltz",
+      mel: [76, _, 79, _, 84, _, 83, _, 81, _, 79, _, 81, 80, 79, _, 76, _, 72, _, _, _, _, _, 74, _, 77, _, 81, _, 79, _, 77, _, 74, _, 76, 77, 78, 79, _, _, _, _, _, _, 74, 75, 76, _, 79, _, 84, _, 88, _, 86, _, 84, _, 81, _, 84, _, 81, _, 79, _, _, _, 76, _, 77, _, 81, _, 86, _, 83, _, 79, _, 74, _, 72, _, _, _, 84, _, 72, _, _, _, _, _],
+      bass: [48, 45, 48, 48, 50, 43, 48, 43, 48, 45, 53, 48, 50, 43, 48, 48], chord: [[64, 67], [64, 69], [64, 67], [64, 67], [65, 69], [62, 65], [64, 67], [62, 67], [64, 67], [64, 69], [65, 69], [64, 67], [65, 69], [62, 65], [64, 67], [64, 67]] },
+    battle: { bpm: 176, bar: 8, inst: "calliope", drum: "march",
+      mel: [81, 80, 79, 78, 77, 76, 75, 74, 73, _, 76, _, 81, _, _, _, 79, 78, 77, 76, 75, 74, 73, 72, 71, _, 74, _, 79, _, _, _, 69, _, 72, _, 76, _, 81, _, 84, _, 83, 81, 80, _, 83, _, 81, _, 76, _, 77, _, 74, _, 75, 76, 80, 83, 81, _, _, _],
+      bass: [45, 45, 43, 43, 45, 40, 41, 45], chord: [[57, 60], [57, 60], [55, 59], [55, 59], [57, 60], [56, 59], [57, 60], [57, 60]] },
+    rpg: { bpm: 172, bar: 8, inst: "calliope", drum: "drive",
+      mel: [76, _, 75, 76, 79, _, 76, _, 71, _, 74, 73, 72, _, 71, _, 72, _, 76, _, 79, 78, 77, 76, 75, _, 71, _, 66, _, _, _, 76, _, 79, _, 83, _, 82, 81, 79, _, 76, _, 72, _, 76, _, 78, 79, 78, 76, 75, 76, 75, 71, 76, _, _, _, 64, _, _, _],
+      bass: [40, 40, 36, 35, 40, 36, 35, 40], chord: [[55, 59], [55, 59], [55, 60], [54, 57], [55, 59], [55, 60], [54, 59], [55, 59]] },
+    sneak: { bpm: 104, bar: 8, inst: "pluck", drum: "tick",
+      mel: [62, _, _, 65, _, _, 68, 67, _, _, 65, _, 62, _, _, _, 62, _, _, 65, _, _, 69, 68, _, _, 65, _, 61, _, _, _, 74, _, _, 73, _, _, 72, 71, _, _, 68, _, 65, _, _, _, 69, 68, 67, _, 65, _, 63, _, 62, _, _, _, _, _, _, _],
+      bass: [38, 38, 43, 37, 38, 41, 43, 38], chord: [[_, _]] }
   };
   function schedule() {
     if (!ac || !song || muted) return;
     const s = SONGS[song], d = 30 / s.bpm; // colcheia
     if (nextAt < ac.currentTime) nextAt = ac.currentTime + 0.05;
     while (nextAt < ac.currentTime + 0.25) {
-      const i = step % s.len, bar = Math.floor(i / s.bar), beat = i % s.bar, o = { abs: nextAt, bus: musBus };
-      const m = s.mel[i];
+      const i = step % s.mel.length, bar = Math.floor(i / s.bar), beat = i % s.bar, o = { abs: nextAt, bus: musBus };
+      const m = s.mel[i], w = (extra) => Object.assign(extra, o);
       if (m !== null) {
-        if (s.inst === "box") { tone(N(m), d * 5, Object.assign({ type: "sine", vol: 0.09, rev: 0.9 }, o)); tone(N(m + 12) * 1.003, d * 2.5, Object.assign({ type: "sine", vol: 0.025, rev: 0.9 }, o)); }
-        else if (s.inst === "organ") { tone(N(m), d * 1.8, Object.assign({ type: "square", vol: 0.03, cut: 2200, vib: 0.008 }, o)); tone(N(m - 12), d * 1.8, Object.assign({ type: "triangle", vol: 0.04 }, o)); }
-        else if (s.inst === "lead") tone(N(m), d * 1.4, Object.assign({ type: "sawtooth", vol: 0.03, cut: 2600 }, o));
-        else tone(N(m), d * 1.5, Object.assign({ type: "triangle", vol: 0.1, rev: 0.7 }, o));
+        if (s.inst === "calliope") { // órgão a vapor: dois tubos levemente desafinados e um sopro
+          tone(N(m), d * 1.7, w({ type: "square", vol: 0.022, cut: 2600, vib: 0.012, attack: 0.02, rev: 0.5 }));
+          tone(N(m) * 1.006, d * 1.7, w({ type: "triangle", vol: 0.045, vib: 0.01, attack: 0.02 }));
+          tone(N(m + 12), d * 1.1, w({ type: "sine", vol: 0.014, vib: 0.012 }));
+          hiss(0.035, { vol: 0.01, freq: 6000, abs: nextAt, bus: musBus });
+        } else tone(N(m), d * 1.5, w({ type: "triangle", vol: 0.1, rev: 0.7 }));
       }
-      const root = s.bass[bar % s.bass.length];
-      const bassHit = s.drum === "waltz" ? beat === 0 : s.drum === "drive" ? beat % 2 === 0 : beat % 4 === 0;
-      if (bassHit) tone(N(root + (s.drum === "drive" && beat % 4 === 2 ? 12 : 0)), d * (s.drum === "waltz" ? 2.4 : 1.6), Object.assign({ type: "triangle", vol: 0.13, rev: 0.15 }, o));
-      const chordHit = s.drum === "waltz" ? (beat === 2 || beat === 4) : s.drum === "march" ? beat % 4 === 2 : false;
-      if (chordHit) for (const n of s.chord[bar % s.chord.length]) if (n) tone(N(n), d * 0.9, Object.assign({ type: "triangle", vol: 0.035 }, o));
-      if (s.drum === "march") { if (beat % 4 === 0) tone(110, 0.14, Object.assign({ type: "sine", vol: 0.16, to: 45, rev: 0 }, o)); if (beat % 4 === 2 || beat === 7) hiss(0.08, { vol: 0.05, freq: 1800, abs: nextAt, bus: musBus }); }
-      if (s.drum === "drive") { if (beat % 2 === 0) tone(130, 0.12, Object.assign({ type: "sine", vol: 0.15, to: 45, rev: 0 }, o)); hiss(0.03, { vol: beat % 4 === 2 ? 0.05 : 0.02, freq: 8000, type: "highpass", abs: nextAt, bus: musBus }); }
+      const root = s.bass[bar % s.bass.length], half = s.bar / 2;
+      const boom = s.drum === "waltz" ? beat === 0 : s.drum === "tick" ? beat % 4 === 0 : beat % half === 0;
+      const chick = s.drum === "waltz" ? beat === 2 || beat === 4 : s.drum === "tick" ? false : beat % 4 === 2;
+      if (boom) tone(N(root + (beat ? 7 : 0)), d * 1.6, w({ type: "triangle", vol: 0.13, rev: 0.12 })); // tuba
+      if (chick) { for (const n of s.chord[bar % s.chord.length]) if (n) tone(N(n), d * 0.7, w({ type: "sawtooth", vol: 0.016, cut: 1700, rev: 0.25 })); hiss(0.05, { vol: s.drum === "waltz" ? 0.022 : 0.045, freq: 2200, abs: nextAt, bus: musBus }); }
+      if (boom && s.drum !== "tick") tone(110, 0.13, w({ type: "sine", vol: 0.13, to: 45, rev: 0 }));
+      if ((s.drum === "galop" || s.drum === "march") && beat === 7 && bar % 2) for (let j = 0; j < 3; j++) hiss(0.04, { vol: 0.03, freq: 1600, at: j * d / 3, abs: nextAt, bus: musBus });
+      if (s.drum !== "tick" && beat === 0 && bar % 8 === 0) hiss(0.7, { vol: 0.04, freq: 7000, type: "highpass", abs: nextAt, bus: musBus });
+      if (s.drum === "drive" && beat % 2) hiss(0.025, { vol: 0.02, freq: 8000, type: "highpass", abs: nextAt, bus: musBus });
       if (s.drum === "tick" && beat % 2 === 0) hiss(0.025, { vol: 0.03, freq: 5000, abs: nextAt, bus: musBus });
       step++; nextAt += d;
     }
   }
 
+  const ultimo = {}, MIN = { passo: 0.17, voz: 0.35, apito: 0.5, zum: 0.22, brilho: 0.4, guincho: 0.25, almofada: 1.5, ronco: 1.8, pop: 0.08, click: 0.06 };
   return {
     init,
-    play(name) { SFX.current = name; if (song === name) return; song = name; step = 0; nextAt = 0; },
-    sfx(name, arg) { if (ac && !muted && SFX[name]) SFX[name](arg); },
+    play(name) { pedida = name; if (travada && name !== "abertura") return; if (song === name) return; song = name; step = 0; nextAt = 0; },
+    hold(v) { travada = v; if (!v && pedida) this.play(pedida === "abertura" ? "tent" : pedida); },
+    sfx(name, arg) {
+      if (!ac || muted || !SFX[name]) return;
+      const t = ac.currentTime, min = MIN[name] ?? 0.045;
+      if (t - (ultimo[name] ?? -9) < min) return; // muitos palhaços ao mesmo tempo não viram barulho
+      ultimo[name] = t; SFX[name](arg);
+    },
     setMuted(m) { muted = m; if (out) out.gain.value = m ? 0 : 0.9; },
     suspend(h) { if (ac) h ? ac.suspend() : ac.resume(); },
     get ready() { return !!ac; }
@@ -3666,11 +3787,11 @@ function spend(n) { if (state.souls < n) { UI.toast(`Faltam ${Math.ceil(n - stat
 /* ---- interface ---- */
 const UI = {
   hud() { $("souls").textContent = state.souls >= 1e6 ? (state.souls / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : Math.floor(state.souls).toLocaleString("pt-BR"); $("income").textContent = `+${income()}/s`; $("saque").textContent = Math.floor(state.saque).toLocaleString("pt-BR"); },
-  toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); },
+  toast(msg) { Sound.sfx("sino"); const t = $("toast"); t.textContent = msg; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); },
   panel(...nodes) { const p = $("panel"); p.replaceChildren(...nodes); p.scrollTop = 0; },
   button(label, onClick, cls = "") { const b = el("button", "btn " + cls, label); b.type = "button"; b.addEventListener("click", e => { Sound.init(); Sound.sfx("click"); onClick(b, e); }); return b; },
   row(...kids) { const r = el("div", "row"); r.append(...kids); return r; },
-  modal(...nodes) { const m = $("modal"), box = m.firstElementChild; box.replaceChildren(...nodes); box.scrollTop = 0; m.classList.add("on"); },
+  modal(...nodes) { Sound.sfx("cortina"); const m = $("modal"), box = m.firstElementChild; box.replaceChildren(...nodes); box.scrollTop = 0; m.classList.add("on"); },
   close() { $("modal").classList.remove("on"); },
   get modalOpen() { return $("modal").classList.contains("on"); },
   portrait(id, px = 2) { // retrato para listas
@@ -3687,7 +3808,15 @@ const clash = (r, o) => r.x < o.x + o.w + 4 && r.x + r.w + 4 > o.x && r.y < o.y 
 const reserve = (x, y, w, h) => taken.push({ x, y, w, h });
 function screenPoint(g, x, y) { const m = g.getTransform(); return { x: (m.a * x + m.c * y + m.e) / view.dpr, y: (m.b * x + m.d * y + m.f) / view.dpr }; }
 /* balão de fala: só entra na fila; flushBubbles desenha */
+const ditos = new Map(); // cada fala nova sai com vozinha de palhaço
+function tagarela(text) {
+  const t = performance.now();
+  if (!ditos.has(text) || t - ditos.get(text) > 600) { let h = 7; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0; Sound.sfx("voz", h); }
+  ditos.set(text, t);
+  if (ditos.size > 60) ditos.delete(ditos.keys().next().value);
+}
 function bubble(g, text, x, y, w, bg = "#f2e6cc", top = 6) {
+  tagarela(String(text));
   const p = screenPoint(g, x, y), t = screenPoint(g, x, top);
   bubbles.push({ text: String(text), x: p.x, y: p.y, bg, top: Math.max(6, t.y) });
 }
@@ -3751,7 +3880,7 @@ const GAMES = ["battle", "rpg", "inv", "march", "poker", "bj"];
 function go(name) {
   if (name === sceneName) return;
   Talk.close();
-  if (sceneName && $("splash").classList.contains("gone")) wipe = 0.5;
+  if (sceneName && $("splash").classList.contains("gone")) { wipe = 0.5; Sound.sfx("cortina"); }
   $("app").classList.add("entering"); clearTimeout(go.t); go.t = setTimeout(() => $("app").classList.remove("entering"), 600);
   if (scene && scene.exit) scene.exit();
   UI.close();
@@ -3775,6 +3904,10 @@ let last = 0, clock = 0, autosave = 0, wipe = 0;
 /* vinheta, luz quente de cima e a cortina de veludo que abre a cada troca de tela */
 function grade(dt, w, h) {
   ctx.imageSmoothingEnabled = true;
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  const luz = ctx.createRadialGradient(w / 2, -h * 0.15, 0, w / 2, -h * 0.15, h * 0.95); luz.addColorStop(0, "rgba(255,170,90,.11)"); luz.addColorStop(1, "rgba(255,170,90,0)"); ctx.fillStyle = luz; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) { const x = (i * 97 + Math.sin(clock * 0.5 + i) * 26 + w * 3) % w, y = (i * 61 + clock * (6 + i % 5 * 3)) % h, a = 0.12 + 0.2 * Math.abs(Math.sin(clock * 1.4 + i * 2)); ctx.fillStyle = i % 4 ? `rgba(255,214,150,${a})` : `rgba(255,120,170,${a})`; ctx.beginPath(); ctx.arc(x, y, i % 6 ? 1.1 : 1.9, 0, 6.29); ctx.fill(); }
+  ctx.restore();
   Scenery.vignette(ctx, w, h, "rgba(6,0,14,.5)");
   if (wipe <= 0) return;
   wipe -= dt;
@@ -3788,6 +3921,7 @@ function grade(dt, w, h) {
 }
 function frame(ts) {
   requestAnimationFrame(frame);
+  if (document.getElementById("abertura")) { last = 0; return; } // o picadeiro espera a abertura acabar
   const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
   last = ts; clock += dt;
   state.souls += income() * dt;
@@ -5250,7 +5384,10 @@ scenes.stage = (() => {
           }
         }
         if (a.goal && !a.z && !game) {
-          const dx = a.goal.x - a.x, dy = a.goal.y - a.y, d = Math.hypot(dx, dy), v = (show ? 130 : 48) * dt;
+          const dx = a.goal.x - a.x, dy = a.goal.y - a.y, d = Math.hypot(dx, dy);
+          if (a.anim !== "walk") a.spd = 0.25;
+          a.spd = Math.min(1, (a.spd || 0.25) + dt * 2.6); // arranca e freia com peso
+          const v = (show ? 130 : 48) * dt * a.spd * clamp(d / 22, 0.4, 1);
           if (a.anim !== "walk") set(a, "walk", 0);
           if (Math.abs(dx) > 2) a.dir = dx > 0 ? 1 : -1;
           if (d <= v) { a.x = a.goal.x; a.y = a.goal.y; a.goal = null; set(a, show ? "cheer" : "idle", show ? 1.2 : 0); }
@@ -5301,14 +5438,14 @@ scenes.stage = (() => {
         if (a.trote) {
           const m = a.mod, x = a.x + m.dx, y = a.y + m.dy;
           Art.shadow(g, x, a.y, 17 * s * Math.max(0.3, 1 - m.z / 300) * Math.min(1.8, Math.abs(m.sx)));
-          if (!m.hide) Art.blit(g, a.id, a.anim, a.at, x, y - m.z, s * depthOf(a), a.dir < 0, { rot: m.rot, sx: m.sx, sy: m.sy });
+          if (!m.hide) Art.blit(g, a.id, a.anim, a.at, x, y - m.z, s * depthOf(a), a.dir < 0, { rot: m.rot, sx: m.sx, sy: m.sy, who: a });
           if (a.cream > 0 && !m.hide && Math.abs(m.rot) < 0.5) { const hy = y - m.z - 60 * s * depthOf(a) * m.sy; g.fillStyle = "#fff6e4"; for (const [dx, dy, r] of [[-5, 0, 5], [3, -3, 6], [5, 4, 4], [-2, 6, 3]]) { g.beginPath(); g.arc(x + dx * s, hy + dy * s, r * s * 0.9, 0, 6.3); g.fill(); } }
           return;
         }
         const ax = a.x + (a.ox || 0), ay = a.y - (a.lift || 0);
         Art.shadow(g, ax, a.lift ? a.y : a.y, 17 * s * Math.max(0.4, 1 - a.z / 300));
         const depth = 0.86 + 0.14 * (a.y - floor()[0]) / Math.max(1, floor()[1] - floor()[0]);
-        Art.blit(g, a.id, a.anim, a.at, ax, ay - a.z, s * depth * (actors.length > 4 ? 0.7 : 0.86), a.dir < 0, { rot: a.rot, sx: 1 + a.squash, sy: 1 - a.squash });
+        Art.blit(g, a.id, a.anim, a.at, ax, ay - a.z, s * depth * (actors.length > 4 ? 0.7 : 0.86), a.dir < 0, { rot: a.rot, sx: 1 + a.squash, sy: 1 - a.squash, who: a });
         const hy = ay - a.z - 44 * s * depth;
         if (a.cream > 0) { g.globalAlpha = Math.min(1, a.cream); g.fillStyle = "#fff6e4"; for (const [dx, dy, r] of [[-5, 0, 5], [3, -3, 6], [5, 4, 4], [-2, 6, 3]]) { g.beginPath(); g.arc(ax + dx * s, hy + dy * s + (5 - a.cream) * 2, r * s * 0.9, 0, 6.3); g.fill(); } g.globalAlpha = 1; }
         if (a.juggle > 0) ["#ff60a0", "#ffd040", "#50c8ff"].forEach((c, i) => { const p = t * 6 + i * 2.094; g.fillStyle = c; g.beginPath(); g.arc(ax + Math.cos(p) * 18 * s, hy - 12 * s + Math.sin(p) * 10 * s, 3.5 * s, 0, 6.3); g.fill(); });
@@ -5992,7 +6129,7 @@ scenes.battle = (() => {
         Art.shadow(g, u.x, u.y, (big ? 30 : 16) * s);
         if (u.side === 0) {
           if (u.hp <= 0) Art.blit(g, u.id, "sleep", 0, u.x, u.y, s, false, { rot: -1.5, alpha: 0.5 });
-          else { if (u.buff > 0) Scenery.glow(g, u.x, u.y - 24 * s, 34 * s, "rgba(255,200,60,.5)"); if (u.flash > 0) g.filter = "brightness(2.2)"; Art.blit(g, u.id, u.anim, u.at, u.x, u.y, s); g.filter = "none";
+          else { if (u.buff > 0) Scenery.glow(g, u.x, u.y - 24 * s, 34 * s, "rgba(255,200,60,.5)"); if (u.flash > 0) g.filter = "brightness(2.2)"; Art.blit(g, u.id, u.anim, u.at, u.x, u.y, s, false, { who: u }); g.filter = "none";
             if (u.shield > 0) { g.strokeStyle = "rgba(120,210,255,.8)"; g.lineWidth = 2; g.beginPath(); g.ellipse(u.x, u.y - 26 * s, 20 * s, 30 * s, 0, 0, 6.3); g.stroke(); } }
         } else {
           const lunge = u.attack > 0 ? -Math.sin(u.attack / 0.3 * Math.PI) * 12 : 0;
@@ -6356,11 +6493,11 @@ scenes.rpg = (() => {
       const things = [];
       for (const p of run.props) if (vis(p)) things.push({ y: p.y, f: () => prop(g, p, t) });
       for (const e of run.enemies) if (vis(e)) things.push({ y: e.y, f: () => { const big = e.type === "boss"; Art.shadow(g, e.x, e.y, ENEMY[e.type].r); Mobs.monster(g, e.type, t + e.ph, e.x, e.y, big ? 2.1 : e.type === "brute" ? 1.45 : 1.15, e.x > hero.x, e.type === "ghost" ? 0.85 : 1, clamp(e.flash * 10, 0, 1)); if (e.slow > 0) { g.fillStyle = "#a8e8ff"; for (let i = 0; i < 3; i++) g.fillRect(e.x - 12 + i * 11, e.y - 34 + Math.sin(t * 8 + i) * 3, 4, 4); } if (big || e.type === "brute") { const bw = big ? 80 : 40; g.fillStyle = "#12041c"; g.fillRect(e.x - bw / 2, e.y + 6, bw, 6); g.fillStyle = "#ff4868"; g.fillRect(e.x - bw / 2 + 1, e.y + 7, (bw - 2) * clamp(e.hp / e.max, 0, 1), 4); } } });
-      for (const f of run.friends) things.push({ y: f.y, f: () => { Art.shadow(g, f.x, f.y, 11); Art.blit(g, f.id, f.attack > 0 ? "attack" : f.moving ? "walk" : "idle", f.attack > 0 ? 0.28 - f.attack : t, f.x, f.y, 0.85, f.dir < 0); } });
-      for (const f of run.allies) things.push({ y: f.y, f: () => { Art.shadow(g, f.x, f.y, 11); Art.blit(g, f.id, f.attack > 0 ? "attack" : "idle", f.attack > 0 ? 0.6 - f.attack * 2 : t, f.x, f.y, 0.9, f.dir < 0, { alpha: 0.65 }); } });
+      for (const f of run.friends) things.push({ y: f.y, f: () => { Art.shadow(g, f.x, f.y, 11); Art.blit(g, f.id, f.attack > 0 ? "attack" : f.moving ? "walk" : "idle", f.attack > 0 ? 0.28 - f.attack : t, f.x, f.y, 0.85, f.dir < 0, { who: f }); } });
+      for (const f of run.allies) things.push({ y: f.y, f: () => { Art.shadow(g, f.x, f.y, 11); Art.blit(g, f.id, f.attack > 0 ? "attack" : "idle", f.attack > 0 ? 0.6 - f.attack * 2 : t, f.x, f.y, 0.9, f.dir < 0, { alpha: 0.65, who: f }); } });
       for (const d of run.dying || []) things.push({ y: d.y, f: () => { const k = d.t / 0.35; g.save(); g.translate(d.x, d.y); g.rotate((1 - k) * (d.flip ? -1.3 : 1.3)); g.scale(1 + (1 - k) * 0.4, Math.max(0.05, k)); Mobs.monster(g, d.type, t, 0, 0, d.type === "boss" ? 2.1 : 1.15, d.flip, k); g.restore(); } });
       for (const z of run.hazards) if (z.k === "mine") things.push({ y: z.y - 20, f: () => { g.font = "18px system-ui"; g.textAlign = "center"; g.fillText(z.e === undefined ? "💥" : z.e, z.x, z.y + Math.sin(t * 6 + z.x) * 2); } });
-      things.push({ y: hero.y, f: () => { Scenery.glow(g, hero.x, hero.y - 20, 70, "rgba(160,120,255,.3)"); Art.shadow(g, hero.x, hero.y, 15); if (hero.shield > 0 || run.wall > 0) { g.strokeStyle = "rgba(160,220,255,.7)"; g.lineWidth = 3; g.beginPath(); g.ellipse(hero.x, hero.y - 30, run.wall > 0 ? 90 : 36, run.wall > 0 ? 62 : 46, 0, 0, 6.3); g.stroke(); } Art.blit(g, heroId, hero.cast > 0 ? "cast" : hero.attack > 0 ? "attack" : hero.moving ? "walk" : "idle", hero.attack > 0 && !(hero.cast > 0) ? 0.6 - hero.attack * 2 : t, hero.x, hero.y, 1.2, hero.dir < 0, { alpha: hero.inv > 0 && Math.sin(t * 40) > 0 ? 0.4 : 1 }); g.fillStyle = "#12041c"; g.fillRect(hero.x - 21, hero.y + 7, 42, 7); g.fillStyle = "#58e890"; g.fillRect(hero.x - 20, hero.y + 8, 40 * clamp(hero.hp / hero.max, 0, 1), 5); } });
+      things.push({ y: hero.y, f: () => { Scenery.glow(g, hero.x, hero.y - 20, 70, "rgba(160,120,255,.3)"); Art.shadow(g, hero.x, hero.y, 15); if (hero.shield > 0 || run.wall > 0) { g.strokeStyle = "rgba(160,220,255,.7)"; g.lineWidth = 3; g.beginPath(); g.ellipse(hero.x, hero.y - 30, run.wall > 0 ? 90 : 36, run.wall > 0 ? 62 : 46, 0, 0, 6.3); g.stroke(); } Art.blit(g, heroId, hero.cast > 0 ? "cast" : hero.attack > 0 ? "attack" : hero.moving ? "walk" : "idle", hero.attack > 0 && !(hero.cast > 0) ? 0.6 - hero.attack * 2 : t, hero.x, hero.y, 1.2, hero.dir < 0, { alpha: hero.inv > 0 && Math.sin(t * 40) > 0 ? 0.4 : 1, who: hero }); g.fillStyle = "#12041c"; g.fillRect(hero.x - 21, hero.y + 7, 42, 7); g.fillStyle = "#58e890"; g.fillRect(hero.x - 20, hero.y + 8, 40 * clamp(hero.hp / hero.max, 0, 1), 5); } });
       things.sort((a, b) => a.y - b.y).forEach(o => o.f());
       if (lv("orbit")) { const n = 1 + lv("orbit"); for (let i = 0; i < n; i++) { const a = run.orbit + i / n * 6.283; g.save(); g.translate(hero.x + Math.cos(a) * 58, hero.y - 16 + Math.sin(a) * 42); g.rotate(t * 14); g.fillStyle = "#12041c"; g.fillRect(-10, -3, 20, 6); g.fillStyle = "#d8e8f4"; g.fillRect(-1, -2, 10, 4); g.fillStyle = "#8c5838"; g.fillRect(-9, -2, 8, 4); g.restore(); } }
       for (const p of run.shots) { Scenery.glow(g, p.x, p.y, 13, p.color, 0.9); g.fillStyle = "#fff"; g.fillRect(p.x - 2, p.y - 2, 5, 5); }
@@ -7034,7 +7171,7 @@ scenes.inv = (() => {
         Art.shadow(g, c.x, c.y, 15);
         if (cam.follow === i) { g.strokeStyle = "#ffe27a"; g.lineWidth = 2; g.beginPath(); g.ellipse(c.x, c.y, 20 + Math.sin(t * 5) * 2, 8, 0, 0, 6.3); g.stroke(); }
         const a = c.stun > 0 ? "sleep" : c.act > 0 ? c.actName : c.moving ? "walk" : c.hidden ? "sit" : "idle";
-        Art.blit(g, c.id, a, c.act > 0 && c.stun <= 0 ? c.actLen - c.act : t, c.x, c.y, 1, c.dir < 0, { alpha: c.hidden ? 0.5 : 1 });
+        Art.blit(g, c.id, a, c.act > 0 && c.stun <= 0 ? c.actLen - c.act : t, c.x, c.y, 1, c.dir < 0, { alpha: c.hidden ? 0.5 : 1, who: c });
         if (c.task) { g.font = "13px system-ui"; g.textAlign = "center"; g.fillText(ICON[c.task.kind], c.x, c.y - 80); }
       } }); });
       if (run.gold) { const q = run.gold; things.push({ y: q.y, f: () => { Scenery.glow(g, q.x, q.y - 12, 44, "rgba(255,210,60,.7)"); g.font = "24px system-ui"; g.textAlign = "center"; g.fillText("💰", q.x, q.y - 4 + Math.sin(t * 4) * 2); } }); }
@@ -7363,7 +7500,7 @@ scenes.march = (() => {
         Art.shadow(g, p.x, p.y, 15 * s);
         if (run && (run.shield > 0 || run.wall > 0)) Scenery.glow(g, p.x, p.y - 30 * s, 40 * s, "rgba(140,200,255,.35)");
         if (run && run.frenzy > 0) Scenery.glow(g, p.x, p.y - 30 * s, 40 * s, "rgba(255,140,50,.4)");
-        Art.blit(g, p.id, anim, anim === "attack" ? 0.6 - p.attack / 0.36 * 0.6 : anim === "hurt" ? 0.35 - p.hurt : t + p.i * 0.13, p.x, p.y, s * 0.68);
+        Art.blit(g, p.id, anim, anim === "attack" ? 0.6 - p.attack / 0.36 * 0.6 : anim === "hurt" ? 0.35 - p.hurt : t + p.i * 0.13, p.x, p.y, s * 0.68, false, { who: p });
         if (run) { g.fillStyle = "#12041c"; g.fillRect(p.x - 15 * s, p.y + 6, 30 * s, 5); g.fillStyle = p.hp < p.max * 0.3 ? "#ff5060" : "#58e890"; g.fillRect(p.x - 15 * s + 1, p.y + 7, (30 * s - 2) * clamp(p.hp / p.max, 0, 1), 3); }
       }]);
       if (run) {
@@ -7934,6 +8071,105 @@ scenes.bj = (() => {
   };
 })();
 
+/* ===== abertura: rufo, lona que abre, palhaços que caem no picadeiro e o letreiro ===== */
+const Abertura = (() => {
+  const back = k => { const c = 1.9; k = clamp(k, 0, 1) - 1; return 1 + (c + 1) * k * k * k + c * k * k; };
+  const suave = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+  const CORES = ["#ff4d7a", "#ffd23f", "#4fd1ff", "#6ee7a0", "#c58bff"];
+  function play(done) {
+    const cv = document.createElement("canvas"); cv.id = "abertura";
+    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:29;background:#050107;touch-action:none";
+    document.body.appendChild(cv);
+    const g = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const elenco = [33, 16, 27, 31, 1], quem = elenco.map(() => ({})), conf = [], fogos = [];
+    let w, h, t = 0, last = 0, fim = false, saindo = 0;
+    const marcos = new Set(), uma = (nome, fn) => { if (!marcos.has(nome)) { marcos.add(nome); fn(); } };
+    const size = () => { w = window.innerWidth; h = window.innerHeight; cv.width = w * dpr; cv.height = h * dpr; };
+    size(); window.addEventListener("resize", size);
+    Sound.play("abertura"); Sound.hold(true); Sound.sfx("rufo");
+    const chuva = (x, y, n, forca) => { for (let i = 0; i < n; i++) { const a = rand(0, 6.28), v = rand(0.3, 1) * forca; conf.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - forca * 0.5, a: rand(0, 6), va: rand(-9, 9), c: CORES[i % 5], r: rand(3, 7) }); } };
+    const sair = () => { if (!saindo) { saindo = 0.001; Sound.hold(false); done(); } };
+    cv.addEventListener("pointerdown", () => { if (t > 0.5) sair(); });
+
+    function lona(abre) {
+      for (const d of [-1, 1]) {
+        const larg = w / 2 + 2, some = larg * 0.86 * abre;
+        g.save(); if (d > 0) { g.translate(w, 0); g.scale(-1, 1); }
+        const n = 7, fw = (larg - some) / n;
+        for (let i = n - 1; i >= 0; i--) {
+          const x = i * fw, bal = Math.sin(t * 2 + i) * 3 * (abre > 0 ? 1 : 0.4), q = g.createLinearGradient(x, 0, x + fw, 0);
+          q.addColorStop(0, "#2c0410"); q.addColorStop(0.5, "#a3183c"); q.addColorStop(1, "#3c0616"); g.fillStyle = q;
+          g.beginPath(); g.moveTo(x, 0); g.lineTo(x + fw + 1, 0); g.quadraticCurveTo(x + fw * (1 - abre * 0.5) + bal, h * 0.55, x + fw + bal + 1, h); g.lineTo(x + bal, h); g.quadraticCurveTo(x - fw * abre * 0.4, h * 0.55, x, 0); g.fill();
+        }
+        g.restore();
+      }
+      for (let i = 0; i < 9; i++) { const x = (i + 0.5) * w / 9; g.fillStyle = i % 2 ? "#7c1430" : "#b82048"; g.beginPath(); g.moveTo(x - w / 18 - 1, 0); g.lineTo(x + w / 18 + 1, 0); g.lineTo(x + w / 18 + 1, 26); g.quadraticCurveTo(x, 62, x - w / 18 - 1, 26); g.fill(); g.fillStyle = "#f0c860"; g.beginPath(); g.arc(x, 45, 3.5, 0, 6.29); g.fill(); }
+    }
+    function cenario() {
+      const q = g.createRadialGradient(w / 2, h * 0.4, 10, w / 2, h * 0.5, h * 0.75); q.addColorStop(0, "#52123a"); q.addColorStop(1, "#070210"); g.fillStyle = q; g.fillRect(0, 0, w, h);
+      for (let i = -7; i <= 7; i += 2) { g.fillStyle = "rgba(170,34,70,.18)"; g.beginPath(); g.moveTo(w / 2, -40); g.lineTo(w / 2 + i * w * 0.16, h * 0.74); g.lineTo(w / 2 + (i + 1) * w * 0.16, h * 0.74); g.fill(); }
+      const chao = h * 0.74; const p = g.createRadialGradient(w / 2, chao, 10, w / 2, chao, w * 0.75); p.addColorStop(0, "#a8683c"); p.addColorStop(1, "#2a1018"); g.fillStyle = p; g.beginPath(); g.ellipse(w / 2, chao + h * 0.02, w * 0.72, h * 0.13, 0, 0, 6.29); g.fill();
+      g.lineWidth = 7; g.strokeStyle = "#c01c44"; g.stroke(); g.setLineDash([18, 18]); g.strokeStyle = "#f3dfb8"; g.stroke(); g.setLineDash([]);
+      g.globalCompositeOperation = "lighter";
+      for (const [x0, ph, c] of [[0, 0, "rgba(255,196,120,.13)"], [1, 2.2, "rgba(130,150,255,.13)"], [0.5, 4, "rgba(255,110,170,.09)"]]) { const tx = w / 2 + Math.sin(t * 1.1 + ph) * w * 0.4; g.fillStyle = c; g.beginPath(); g.moveTo(x0 * w, -20); g.lineTo(tx - w * 0.14, h * 0.76); g.lineTo(tx + w * 0.14, h * 0.76); g.fill(); }
+      g.globalCompositeOperation = "source-over";
+    }
+    function letreiro(k) {
+      const linhas = ["CIRCO DO", "ABISMO"], fs = Math.min(w * 0.17, h * 0.1, 78), y0 = h * 0.19;
+      g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${fs}px "IM Fell English SC", Georgia, serif`;
+      let n = 0;
+      linhas.forEach((txt, li) => {
+        const total = g.measureText(txt).width, esc = Math.min(1, w * 0.88 / total); let x = w / 2 - total * esc / 2;
+        for (const ch of txt) {
+          const cw = g.measureText(ch).width * esc, q = back((k - n * 0.06) / 0.4); n++;
+          if (k > (n - 1) * 0.06) {
+            g.save(); g.translate(x + cw / 2, y0 + li * fs * 1.08 - (1 - q) * h * 0.35 + Math.sin(t * 3 + n * 0.7) * 2.5); g.scale(esc, esc);
+            g.lineJoin = "round"; g.lineWidth = fs * 0.22; g.strokeStyle = "#1a0410"; g.strokeText(ch, 0, fs * 0.05); g.lineWidth = fs * 0.1; g.strokeStyle = "#a01438"; g.strokeText(ch, 0, 0);
+            const f = g.createLinearGradient(0, -fs / 2, 0, fs / 2); f.addColorStop(0, "#fff3c8"); f.addColorStop(0.55, "#f3c25a"); f.addColorStop(1, "#b8742c"); g.fillStyle = f; g.fillText(ch, 0, 0); g.restore();
+          }
+          x += cw;
+        }
+      });
+      g.textBaseline = "alphabetic";
+      if (k > 1) { const bw = w * 0.92, bh = fs * 2.5, bx = (w - bw) / 2, by = y0 - fs * 0.75, per = 2 * (bw + bh); for (let i = 0; i < 44; i++) { let d = i / 44 * per, x, y; if (d < bw) { x = bx + d; y = by; } else if ((d -= bw) < bh) { x = bx + bw; y = by + d; } else if ((d -= bh) < bw) { x = bx + bw - d; y = by + bh; } else { x = bx; y = by + bh - (d - bw); } const on = (i + Math.floor(t * 7)) % 3 === 0; g.fillStyle = on ? "#fff2b0" : "#7a5424"; if (on) { g.shadowColor = "#ffd860"; g.shadowBlur = 12; } g.beginPath(); g.arc(x, y, 3.4, 0, 6.29); g.fill(); g.shadowBlur = 0; } }
+    }
+    function frame(ts) {
+      if (fim) return;
+      const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016); last = ts; t += dt;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const abre = suave((t - 1.25) / 1.1);
+      cenario();
+      if (abre > 0) lona(abre); // aberta, a cortina fica atrás dos artistas
+      // os palhaços caem um a um e quicam
+      const ordem = [2, 1, 3, 0, 4], s = Math.min(w / 340, h / 600);
+      for (const i of [0, 4, 1, 3, 2]) {
+        const ini = 2.1 + ordem.indexOf(i) * 0.38, k = (t - ini) / 0.5; if (k <= 0) continue;
+        const meio = i === 2, x = w * (0.5 + (i - 2) * 0.165), yf = h * (meio ? 0.79 : i % 2 ? 0.75 : 0.72), y = yf - (1 - Math.min(1, k * k)) * h * 0.8;
+        const chao = k >= 1, sq = chao ? Math.max(0, 0.28 - (t - ini - 0.5)) : 0;
+        if (chao) uma("cai" + i, () => { Sound.sfx(meio ? "honk" : "boing"); chuva(x, yf - 20, meio ? 40 : 18, 260); });
+        Art.shadow(g, x, yf, 22 * s * Math.min(1, k));
+        Art.blit(g, elenco[i], !chao ? "cheer" : t > 5.4 || meio && t > 4.4 ? "cheer" : "idle", chao ? t + i * 0.37 : 0.3, x, y, s * (meio ? 1.75 : 1.35), i > 2, { sx: 1 + sq, sy: 1 - sq, who: quem[i] });
+      }
+      if (abre <= 0) { lona(0); { const r = w * 0.27 * suave(t / 0.5), sx = w / 2 + Math.sin(t * 5) * w * 0.17, sy = h * 0.48; const v = g.createRadialGradient(sx, sy, r * 0.75, sx, sy, r * 1.15 + 1); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(3,0,6,.9)"); g.fillStyle = v; g.fillRect(0, 0, w, h); } }
+      if (t > 1.25) uma("abre", () => { Sound.sfx("prato"); Sound.sfx("cortina"); });
+      if (t > 4.3) { letreiro((t - 4.3) / 0.9); uma("titulo", () => Sound.sfx("fanfarra")); }
+      if (t > 5.3) uma("festa", () => { chuva(w * 0.08, h * 0.62, 60, 520); chuva(w * 0.92, h * 0.62, 60, 520); Sound.sfx("apito"); });
+      if (t > 5.4 && fogos.length < 7 && Math.random() < dt * 4) { fogos.push({ x: rand(w * 0.1, w * 0.9), y: rand(h * 0.08, h * 0.45), t: 0, c: CORES[fogos.length % 5] }); Sound.sfx("pop"); }
+      g.globalCompositeOperation = "lighter";
+      for (const f of fogos) { f.t += dt; const k = f.t / 0.9; if (k >= 1) continue; g.globalAlpha = 1 - k; g.fillStyle = f.c; for (let j = 0; j < 18; j++) { const a = j * 0.349, r = Math.sqrt(k) * 70; g.beginPath(); g.arc(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r + k * k * 30, 2.4, 0, 6.29); g.fill(); } }
+      g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+      for (let i = conf.length - 1; i >= 0; i--) { const p = conf[i]; p.vy += 340 * dt; p.vx *= 0.985; p.vy = Math.min(p.vy, 130); p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; if (p.y > h + 10) { conf.splice(i, 1); continue; } g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r, -p.r / 3, p.r * 2, p.r * 0.7 * Math.abs(Math.sin(p.a * 2)) + 1); g.restore(); }
+      g.textAlign = "center"; g.font = "13px system-ui, sans-serif"; g.fillStyle = "rgba(255,240,220,.75)";
+      if (t > 0.8) g.fillText(t > 6 ? "toque para entrar no picadeiro" : "toque para pular", w / 2, h - 22);
+      if (t > 10.5) sair();
+      if (saindo) { saindo += dt / 0.55; cv.style.opacity = String(Math.max(0, 1 - saindo)); cv.style.pointerEvents = "none"; if (saindo >= 1) { fim = true; window.removeEventListener("resize", size); cv.remove(); return; } }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  return { play };
+})();
+
 /* ===== arranque ===== */
 (() => {
   document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => { Sound.init(); Sound.sfx("click"); go(b.dataset.go); }));
@@ -7949,7 +8185,7 @@ scenes.bj = (() => {
     document.querySelectorAll("canvas.portrait").forEach(c => { const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.drawImage(Art.portrait(+c.dataset.id, c.width / 2, c.height / 2, state.wear[c.dataset.id]), 0, 0); });
     UI.toast(`🎨 ${ART_STYLES[i][1]} (${i + 1}/${ART_STYLES.length})`);
   });
-  $("reset").addEventListener("click", () => UI.modal(el("h2", "", "Recomeçar?"), el("p", "", "Apaga o progresso do Circo 2. O jogo antigo não é alterado."),
+  $("reset").addEventListener("click", () => UI.modal(el("h2", "", "Recomeçar?"), el("p", "", "Apaga todo o progresso deste circo."),
     UI.row(UI.button("Cancelar", () => UI.close()), UI.button("Apagar", () => { resetting = true; try { localStorage.setItem(KEY, JSON.stringify(DEFAULT())); } catch (e) {} location.reload(); }, "red"))));
   window.addEventListener("resize", resize);
   if (window.ResizeObserver) new ResizeObserver(() => { const r = $("stage").getBoundingClientRect(); if (Math.abs(r.width - view.w) > 1 || Math.abs(r.height - view.h) > 1) resize(); }).observe($("stage"));
@@ -7967,7 +8203,7 @@ scenes.bj = (() => {
     requestAnimationFrame(frame); go("stage");
   };
   Art.ready.then(open, open); setTimeout(open, 6000);
-  $("start").addEventListener("click", () => { Sound.init(); Sound.sfx("honk"); $("splash").classList.add("gone"); if (offline) UI.toast(`Enquanto você dormia: +${offline} 👻`); });
+  $("start").addEventListener("click", () => { Sound.init(); $("splash").classList.add("gone"); Abertura.play(() => { Sound.play(scene?.music || "tent"); if (offline) UI.toast(`Enquanto você dormia: +${offline} 👻`); }); });
   // fundo vivo da abertura: lona, holofotes que varrem e brasas subindo
   const bc = $("splashbg"), bx = bc.getContext("2d");
   (function backdrop(ts) {
@@ -7987,10 +8223,12 @@ scenes.bj = (() => {
   (function parade(ts) {
     if ($("splash").classList.contains("gone")) return;
     const t = ts / 1000 || 0; sg.clearRect(0, 0, sc.width, sc.height); sg.imageSmoothingEnabled = true;
-    [33, 16, 1, 27, 31].forEach((id, i) => Art.blit(sg, id, i === 2 ? "cheer" : "idle", t + i * 0.4, 62 + i * 89, 146, i === 2 ? 1.75 : 1.5));
+    [33, 16, 1, 27, 31].forEach((id, i) => Art.blit(sg, id, i === 2 ? "cheer" : "idle", t + i * 0.4, 62 + i * 89, 150, i === 2 ? 1.3 : 1.15));
     requestAnimationFrame(parade);
   })(0);
 })();
+/* todo botão do jogo responde com som */
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("button") && e.target.closest("button").id !== "start") { Sound.init(); Sound.sfx("click"); } });
 
 
 </script>
