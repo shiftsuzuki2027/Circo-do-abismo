@@ -1883,6 +1883,17 @@ const ChibiArt = (() => {
     if (k === "blind") { cel(P("M82 166 Q180 150 278 166 L276 204 Q180 190 84 204 Z"), c, { lw: 5, deco: () => stripes(shade(c, -0.25), 82, 280, 14, 140, 220) }); tube([[272, 180], [304, 196], [300, 228]], 10, c); return; }
     for (const [x, d] of [[L, -1], [Rr, 1]]) {
       if (k === "buttons") { dot(x, y, 25, s.eye[1], 5); g.fillStyle = CRM; for (const [a, b] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) g.fill(ell(x + a, y + b, 3.6, 3.6)); stroke(P(`M${x - 7} ${y - 7} L${x + 7} ${y + 7} M${x + 7} ${y - 7} L${x - 7} ${y + 7}`), 2.5, CRM); continue; }
+      if (k === "void") { // órbitas vazias, escorrendo, com um ponto de luz
+        g.fillStyle = "#050205"; g.fill(ell(x, y + 3, 35, 39, d * -0.22));
+        for (const [dx, len] of [[-12, 40], [6, 62], [17, 28]]) { g.fillRect(x + dx * d - 3, y + 26, 6, len); g.fill(ell(x + dx * d, y + 26 + len, 4.5, 6)); }
+        if (!closed) { glow(x + d * 2, y + 2, 18, c); g.fillStyle = c; g.fill(ell(x + d * 2, y + 2, 4.5, 4.5)); } continue;
+      }
+      if (k === "rot") { // um olho saltado, o outro costurado ou morto
+        g.fillStyle = "#1c100c"; g.fill(ell(x, y, 33, 31));
+        if (d < 0) { if (closed) stroke(P(`M${x - 22} ${y} l44 0`), 6, "#8c7c50"); else { const o = ell(x, y, 29, 29); g.fillStyle = c; g.fill(o); stroke(o, 4); for (let i = 0; i < 5; i++) { const a = i * 1.3; stroke(P(`M${x + Math.cos(a) * 28} ${y + Math.sin(a) * 28} L${x + Math.cos(a + 0.3) * 13} ${y + Math.sin(a + 0.3) * 13}`), 2, "#a01820"); } g.fillStyle = INK; g.fill(ell(x - 4, y + 3, 6, 6)); } }
+        else { stroke(P(`M${x - 24} ${y - 22} L${x + 24} ${y + 22} M${x + 24} ${y - 22} L${x - 24} ${y + 22}`), 5, "#b8a878"); }
+        continue;
+      }
       if (k === "porcelain") { // olhos enormes de boneca
         if (closed) { stroke(P(`M${x - 30} ${y} Q${x} ${y + 18} ${x + 30} ${y}`), 7); for (let i = -1; i < 2; i++) stroke(P(`M${x + i * 16} ${y + 9} l${i * 5} 12`), 4); continue; }
         const o = ell(x, y + 4, 33, 39); g.fillStyle = "#fffafc"; g.fill(o); g.save(); g.clip(o); dot(x, y + 9, 28, s.eye[1], 4); g.fillStyle = INK; g.fill(ell(x, y + 11, 14, 18)); shine(x - 11, y - 5, 10, 12); shine(x + 11, y + 24, 5, 5); g.restore(); stroke(o, 5);
@@ -1919,6 +1930,18 @@ const ChibiArt = (() => {
   }
   function mouth(s, state) {
     let k = s.mouth; if (k === "none") return;
+    if (k === "maw") { // sorriso de orelha a orelha, cheio de agulhas
+      const a = state === "o" ? 24 : 0, m = P(`M94 212 Q136 244 180 240 Q224 244 266 212 Q250 ${270 + a} 180 ${278 + a} Q110 ${270 + a} 94 212 Z`);
+      g.fillStyle = "#1c0206"; g.fill(m); g.save(); g.clip(m); g.fillStyle = "#e8e4d4";
+      for (let x = 98, i = 0; x < 266; x += 13, i++) { const cima = 236 + Math.sin((x - 94) / 172 * Math.PI) * 5 - Math.abs(x - 180) * 0.3; g.fill(poly([[x, cima - 14], [x + 12, cima - 14], [x + 6, cima + 18 + (i % 3) * 7]])); g.fill(poly([[x + 6, 296 + a], [x + 18, 296 + a], [x + 12, 252 + a - Math.abs(x - 180) * 0.28 - (i % 2) * 9]])); }
+      g.restore(); stroke(m, 6, "#6c040e"); stroke(P("M94 212 L78 194 M266 212 L282 194"), 5, "#6c040e"); return;
+    }
+    if (k === "jaw") { // lábios podres, gengiva e queixo aberto
+      const a = state === "o" ? 20 : 0, m = P(`M126 236 Q180 226 236 240 Q232 ${268 + a} 180 ${270 + a} Q128 ${268 + a} 126 236 Z`);
+      g.fillStyle = "#2c0608"; g.fill(m); g.save(); g.clip(m); g.fillStyle = "#c8bc84";
+      for (let x = 130, i = 0; x < 236; x += 17, i++) { if (i !== 2) g.fillRect(x, 232, 13, 14 + (i % 2) * 5); if (i !== 4) g.fillRect(x + 6, 258 + a - (i % 3) * 5, 12, 20); }
+      g.restore(); stroke(m, 5.5); stroke(P(`M214 ${262 + a} q6 18 2 34`), 5, "#7c9c28"); return;
+    }
     if (state === "o") k = "laugh";
     const lips = "#b81c28";
     const corners = () => { for (const x of [118, 242]) dot(x, 238, 9, lips, 3.5); };
@@ -2131,7 +2154,8 @@ const ChibiArt = (() => {
     ctx.translate(180 + p.x, 466 + (mounted ? p.y * 0.4 : p.y)); ctx.rotate(p.rot); ctx.transform(1, 0, -p.lean, p.sy, 0, 0);
     if (s.small) ctx.scale(0.86, 0.86);
     const novo = Skins.on(), F = novo && Skins.FORMA[state.art];
-    if (novo && !mounted) { const pula = state.art === "retro" && (anim === "idle" || anim === "walk") ? Math.abs(Math.sin(t * 5 + id)) * 0.05 : 0; ctx.scale(F.corpo * (1 + pula * 0.6), F.corpo * (1 - pula)); } // 1930: tudo quica no compasso
+    if (novo && !mounted) { const pula = state.art === "retro" && (anim === "idle" || anim === "walk") ? Math.abs(Math.sin(t * 5 + id)) * 0.05 : 0; ctx.scale(F.corpo * (1 + pula * 0.6), F.corpo * (F.alto || 1) * (1 - pula)); }
+    if (novo && state.art === "pesadelo" && (t * 1.3 + id * 0.7) % 4 < 0.22) p.head += Math.sin(t * 70) * 0.32; // espasmo de pescoço // 1930: tudo quica no compasso
     ctx.translate(-180, -466);
     if (novo) Skins.atras(ctx, id, t);
     if (p.glow > 0.05) { const gr = ctx.createRadialGradient(180, 260, 10, 180, 260, 250); const col = RIMS[D.CARDS[id - 1].rarity]; gr.addColorStop(0, col + "99"); gr.addColorStop(1, col + "00"); ctx.globalAlpha = p.glow; ctx.fillStyle = gr; ctx.fillRect(-70, 0, 500, 510); ctx.globalAlpha = 1; }
@@ -2658,10 +2682,10 @@ const PixArt = (() => {
 })();
 
 /* ===== estilos de arte: o botão 🎨 alterna entre todas as versões que o circo já teve ===== */
-const ART_STYLES = [["pintura", "Pintura das cartas"], ["chibi", "Chibi cartoon"], ["pixelart", "Pixel art chibi"], ["pixel", "Pintura pixelada"], ["gotico", "Bonequinhas góticas"], ["diabo", "Diabinhos"], ["vodu", "Vodu de pano"], ["retro", "Desenho de 1930"]];
+const ART_STYLES = [["pintura", "Pintura das cartas"], ["chibi", "Chibi cartoon"], ["pixelart", "Pixel art chibi"], ["pixel", "Pintura pixelada"], ["gotico", "Bonequinhas góticas"], ["diabo", "Diabinhos"], ["vodu", "Vodu de pano"], ["retro", "Desenho de 1930"], ["pesadelo", "Pesadelo"], ["podre", "Circo dos mortos"]];
 const Art = (() => {
   const cards = SPR_CARD.map(src => { const i = new Image(); i.src = src; return i; });
-  const NOVO = () => ["gotico", "diabo", "vodu", "retro"].includes(state.art);
+  const NOVO = () => Skins.on();
   const BASE = () => NOVO() || state.art === "chibi" || state.art === "pixelart" || state.art === "cartas";
   const height = id => state.art === "chibi" || NOVO() ? (id >= 33 && id <= 36 ? 86 : 70) : state.art === "pixelart" ? 74 : state.art === "cartas" ? 100 : PaintArt.height(id);
 
@@ -3343,14 +3367,15 @@ const Soldados = (() => {
   return { draw };
 })();
 
-/* ===== quatro estilos novos: cor, textura e enfeites para palhaços, bichos e inimigos ===== */
+/* ===== estilos desenhados: cor, textura e enfeites para palhaços, bichos e inimigos ===== */
 const Skins = (() => {
-  const NOMES = ["gotico", "diabo", "vodu", "retro"];
+  const NOMES = ["gotico", "diabo", "vodu", "retro", "pesadelo", "podre"];
+  const terror = () => state.art === "pesadelo" || state.art === "podre";
   const on = () => NOMES.includes(state.art), art = () => state.art;
   const TAU = Math.PI * 2, INK = "#170b14";
   /* rampas: sombra, meio-tom e luz */
-  const RAMPA = { gotico: [[20, 9, 34], [118, 74, 132], [250, 238, 248]], diabo: [[34, 2, 10], [208, 34, 48], [255, 222, 166]], vodu: [[38, 22, 12], [150, 112, 72], [238, 218, 178]], retro: [[22, 17, 18], [134, 124, 112], [250, 241, 216]] };
-  const FORCA = { gotico: 0.6, diabo: 0.62, vodu: 0.7, retro: 1 };
+  const RAMPA = { gotico: [[20, 9, 34], [118, 74, 132], [250, 238, 248]], diabo: [[34, 2, 10], [208, 34, 48], [255, 222, 166]], vodu: [[38, 22, 12], [150, 112, 72], [238, 218, 178]], retro: [[22, 17, 18], [134, 124, 112], [250, 241, 216]], pesadelo: [[3, 2, 6], [66, 62, 76], [214, 214, 208]], podre: [[14, 16, 8], [92, 108, 62], [200, 208, 156]] };
+  const FORCA = { gotico: 0.6, diabo: 0.62, vodu: 0.7, retro: 1, pesadelo: 0.93, podre: 0.78 };
   /* recolore uma tela já pintada (uma vez só, fica guardada) */
   function tingir(c, estilo = state.art) {
     const w = c.width, h = c.height, k = c.getContext("2d", { willReadFrequently: true }), d = k.getImageData(0, 0, w, h), o = d.data, R = RAMPA[estilo], f = FORCA[estilo];
@@ -3360,7 +3385,7 @@ const Skins = (() => {
       let q = f, A, B, t;
       if (l < 0.5) { A = R[0]; B = R[1]; t = l * 2; } else { A = R[1]; B = R[2]; t = (l - 0.5) * 2; }
       let nr = A[0] + (B[0] - A[0]) * t, ng = A[1] + (B[1] - A[1]) * t, nb = A[2] + (B[2] - A[2]) * t;
-      if (estilo === "retro" && r > 90 && r > g * 1.6 && r > b * 1.35) { nr = 60 + l * 260; ng = 16 + l * 60; nb = 18 + l * 50; } // o vermelho sobrevive ao preto e branco
+      if ((estilo === "retro" || estilo === "pesadelo" || estilo === "podre") && r > 90 && r > g * 1.6 && r > b * 1.35) { nr = 60 + l * 260; ng = 16 + l * 60; nb = 18 + l * 50; if (estilo !== "retro") { nr *= 0.68; ng *= 0.3; nb *= 0.35; q = 1; } } // sangue escuro // o vermelho sobrevive ao preto e branco
       if (estilo === "diabo" && r > 180 && g > 150 && b < 140) q = 0.1; // olhos amarelos continuam acesos
       o[i] = r + (nr - r) * q; o[i + 1] = g + (ng - g) * q; o[i + 2] = b + (nb - b) * q;
       if (estilo === "vodu") { const p = i / 4, x = p % w, y = (p / w) | 0, trama = ((x % 4 === 0) !== (y % 4 === 0) ? -15 : 4) + ((x * 7 + y * 13) % 11) - 5; if (l > 0.18) { o[i] += trama; o[i + 1] += trama; o[i + 2] += trama; } }
@@ -3373,16 +3398,26 @@ const Skins = (() => {
     if (e === "gotico") return Object.assign({}, s, { skin: "#f1e8ee", eye: ["porcelain", ["#8a4cc8", "#c8365c", "#3c8c9c", "#b87830"][id % 4]], mouth: s.mouth === "none" ? "none" : ["smile", "purse", "frown"][id % 3], nose: s.nose ? "#a82c50" : null, mk: [["cheeks", "#e05c8c"], ["tears", "#4c2c70"], ["crack", "#3c2438"]][id % 3] });
     if (e === "diabo") return Object.assign({}, s, { eye: ["evil", "#ffe030"], mouth: ["teeth", "laugh", "tongue", "teeth"][id % 4], nose: "point", mk: ["stripes", "#5c0610"] });
     if (e === "vodu") return Object.assign({}, s, { skin: "#d8bc8c", eye: ["buttons", ["#2c1c18", "#6c2030", "#28485c", "#3c4c28"][id % 4]], mouth: s.mouth === "none" ? "none" : "stitch", nose: "#7c3c2c", mk: ["stitchline", "#4c2c1c"] });
+    if (e === "pesadelo") return Object.assign({}, s, { skin: "#d9d6d2", eye: ["void", id % 3 ? "#ffffff" : "#ff2030"], mouth: "maw", nose: id % 2 ? null : "skull", mk: [["crack", "#14060c"], ["drip", "#14060c"], ["drip", "#7c0612"]][id % 3] });
+    if (e === "podre") return Object.assign({}, s, { skin: "#a8b48c", eye: ["rot", "#e8e070"], mouth: "jaw", nose: id % 2 ? "#6c1820" : "skull", mk: [["stitchline", "#2c1c10"], ["crack", "#3c1418"], ["drip", "#5c0a10"]][id % 3] });
     return Object.assign({}, s, { skin: "#f7efd8", eye: ["pie", INK], mouth: ["laugh", "grin", "tongue"][id % 3], nose: "#17101a", mk: ["cheeks", "#d8463c"] });
   }
   /* proporções: cabeça e corpo */
-  const FORMA = { gotico: { cab: 1.2, corpo: 0.84 }, diabo: { cab: 1.08, corpo: 0.92 }, vodu: { cab: 1.1, corpo: 0.94 }, retro: { cab: 1.04, corpo: 1 } };
+  const FORMA = { gotico: { cab: 1.2, corpo: 0.84 }, diabo: { cab: 1.08, corpo: 0.92 }, vodu: { cab: 1.1, corpo: 0.94 }, retro: { cab: 1.04, corpo: 1 }, pesadelo: { cab: 0.9, corpo: 0.8, alto: 1.22 }, podre: { cab: 1, corpo: 0.96 } };
+  /* uma mosca: corpo preto e asas que tremem */
+  const mosca = (g, x, y, r, t) => { for (const d of [-1, 1]) elipse(g, x + d * r, y - r * (0.7 + 0.5 * Math.abs(Math.sin(t * 40))), r * 0.9, r * 0.5, "rgba(210,220,230,.75)", 0, d * 0.5); elipse(g, x, y, r, r * 0.75, "#0c0a08", 0); };
 
   const elipse = (g, x, y, rx, ry, cor, lw = 5, rot = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fillStyle = cor; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } };
   const forma = (g, d, cor, lw = 5) => { const p = new Path2D(d); g.fillStyle = cor; g.fill(p); if (lw) { g.lineWidth = lw; g.lineJoin = "round"; g.strokeStyle = INK; g.stroke(p); } };
   /* atrás do boneco (espaço do desenho: pés em 180,466) */
   function atras(g, id, t) {
-    if (state.art === "diabo") {
+    if (state.art === "pesadelo") { // braços de sombra saindo das costas, com olhos no escuro
+      const q = g.createRadialGradient(180, 300, 20, 180, 300, 220); q.addColorStop(0, "rgba(0,0,0,.72)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(-60, 60, 480, 480);
+      for (let i = 0; i < 6; i++) { const d = i % 2 ? 1 : -1, n = i >> 1, w = Math.sin(t * 2.2 + i * 1.7 + id) * 24, ex = 180 + d * (150 + n * 10) + w, ey = 130 + n * 110 + w * 0.6; g.lineCap = "round"; g.strokeStyle = "#08040a"; g.lineWidth = 16; g.beginPath(); g.moveTo(180, 330); g.bezierCurveTo(180 + d * 90, 300 + n * 20 - w, 180 + d * 100, ey + 70, ex, ey); g.stroke(); g.lineWidth = 6; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(ex, ey); g.quadraticCurveTo(ex + d * 16 + k * 14, ey - 26, ex + d * 14 + k * 26, ey - 40 + Math.abs(k) * 12 + Math.sin(t * 5 + k) * 6); g.stroke(); } }
+      if ((t * 0.7 + id) % 3 < 2.4) for (const d of [-1, 1]) elipse(g, (id % 2 ? 40 : 320) + d * 16, 150, 8, 5, "#ff1828", 0);
+    } else if (state.art === "podre") {
+      for (let i = 0; i < 5; i++) { const k = (t * 0.3 + i / 5) % 1; g.globalAlpha = 0.34 * (1 - k); elipse(g, 90 + i * 45 + Math.sin(t + i) * 20, 460 - k * 220, 34 + k * 30, 22 + k * 18, "#7c9c28", 0); } g.globalAlpha = 1;
+    } else if (state.art === "diabo") {
       const bate = Math.sin(t * 6 + id) * 0.16;
       for (const d of [-1, 1]) { g.save(); g.translate(180 + d * 40, 300); g.scale(d, 1); g.rotate(bate); forma(g, "M0 0 Q50 -110 168 -96 Q142 -66 156 -34 Q122 -46 112 -8 Q86 -30 70 12 Q44 -6 10 44 Z", "#7c0c24", 7); g.lineWidth = 4; g.strokeStyle = "#3c0412"; g.stroke(new Path2D("M4 6 Q56 -70 168 -96 M8 12 Q60 -36 112 -8")); g.restore(); }
       const rab = Math.sin(t * 3 + id) * 26;
@@ -3399,9 +3434,13 @@ const Skins = (() => {
       for (const [x, y, a, c] of [[150, 340, -0.7, "#d8262c"], [214, 372, 0.9, "#f0b83c"], [196, 316, 0.3, "#3a78c8"]].slice(0, 2 + id % 2)) { const px = x + Math.cos(a - 1.57) * 62, py = y + Math.sin(a - 1.57) * 62; g.lineWidth = 7; g.strokeStyle = INK; g.beginPath(); g.moveTo(x, y); g.lineTo(px, py); g.stroke(); g.lineWidth = 3; g.strokeStyle = "#e8ecf4"; g.stroke(); elipse(g, px, py, 13, 13, c, 5); elipse(g, px - 4, py - 4, 4, 4, "#fff", 0); }
       g.setLineDash([12, 10]); g.lineWidth = 5; g.strokeStyle = "#3c2014"; g.beginPath(); g.moveTo(180, 300); g.quadraticCurveTo(170, 352, 182, 400); g.stroke(); g.setLineDash([]);
     } else if (state.art === "retro") { for (const y of [318, 354, 390]) elipse(g, 180, y, 13, 13, "#f7efd8", 5); }
+    else if (state.art === "podre") { elipse(g, 180, 362, 34, 38, "#1c0608", 5); g.strokeStyle = "#d8d0b0"; g.lineWidth = 8; g.lineCap = "round"; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(152, 342 + i * 18); g.quadraticCurveTo(180, 358 + i * 18, 208, 342 + i * 18); g.stroke(); } } // costelas à mostra
+    else if (state.art === "pesadelo") { g.fillStyle = "#6c040e"; for (const [x, y, l] of [[160, 300, 70], [196, 296, 46], [178, 304, 96]]) { g.fillRect(x - 4, y, 8, l); elipse(g, x, y + l, 7, 10, "#6c040e", 0); } }
   }
   function cabeca(g, id, t) {
-    if (state.art === "diabo") for (const d of [-1, 1]) { forma(g, `M${180 + d * 44} 88 Q${180 + d * 56} 30 ${180 + d * 112} 4 Q${180 + d * 96} 46 ${180 + d * 92} 96 Z`, "#d8223a", 7); g.lineWidth = 4; g.strokeStyle = "#7c0c1c"; g.stroke(new Path2D(`M${180 + d * 62} 66 q${d * 14} 6 ${d * 28} 0 M${180 + d * 74} 44 q${d * 9} 5 ${d * 18} 0`)); }
+    if (state.art === "podre") { for (let i = 0; i < 4; i++) { const a = t * (2.6 + i * 0.5) + i * 1.9 + id; mosca(g, 180 + Math.cos(a) * (110 + i * 14), 130 + Math.sin(a * 1.6) * 80, 8, t + i); } }
+    else if (state.art === "pesadelo") { g.strokeStyle = "#0a040a"; g.lineWidth = 3.5; for (const d of [-1, 1]) g.stroke(new Path2D(`M${180 + d * 30} 70 l${d * 10} 26 l${d * -6} 14 l${d * 14} 20 M${180 + d * 88} 150 l${d * -20} 8 l${d * -6} 16`)); }
+    else if (state.art === "diabo") for (const d of [-1, 1]) { forma(g, `M${180 + d * 44} 88 Q${180 + d * 56} 30 ${180 + d * 112} 4 Q${180 + d * 96} 46 ${180 + d * 92} 96 Z`, "#d8223a", 7); g.lineWidth = 4; g.strokeStyle = "#7c0c1c"; g.stroke(new Path2D(`M${180 + d * 62} 66 q${d * 14} 6 ${d * 28} 0 M${180 + d * 74} 44 q${d * 9} 5 ${d * 18} 0`)); }
     else if (state.art === "gotico") { // laço de cetim e rosa
       const x = id % 2 ? 106 : 254, y = 96; for (const d of [-1, 1]) forma(g, `M${x} ${y} Q${x + d * 52} ${y - 44} ${x + d * 58} ${y - 4} Q${x + d * 52} ${y + 30} ${x} ${y} Z`, "#4c1438"); elipse(g, x, y, 20, 20, "#a81c48"); g.lineWidth = 4; g.strokeStyle = "#f08cac"; g.beginPath(); g.arc(x, y, 11, 0.3, 4.6); g.stroke(); g.beginPath(); g.arc(x + 2, y + 1, 4, 2, 6); g.stroke();
     } else if (state.art === "vodu") { forma(g, "M104 92 L142 82 L150 120 L112 130 Z", "#8c5c7c", 4); g.setLineDash([7, 6]); g.lineWidth = 3; g.strokeStyle = "#f0dcb4"; g.strokeRect(112, 92, 28, 28); g.setLineDash([]); }
@@ -3412,6 +3451,8 @@ const Skins = (() => {
     if (state.art === "diabo") for (const d of [-1, 1]) forma(g, `M${d * 3} 5 Q${d * 6} -7 ${d * 15} -11 Q${d * 11} -2 ${d * 12} 7 Z`, "#e0283c", 2);
     else if (state.art === "gotico") { for (const d of [-1, 1]) forma(g, `M0 2 Q${d * 12} -9 ${d * 14} 1 Q${d * 12} 9 0 2 Z`, "#a81c58", 1.8); elipse(g, 0, 2, 3.5, 3.5, "#f08cac", 1.6); }
     else if (state.art === "vodu") { g.lineWidth = 3; g.strokeStyle = INK; g.beginPath(); g.moveTo(2, 8); g.lineTo(11, -9); g.stroke(); g.lineWidth = 1.2; g.strokeStyle = "#eef"; g.stroke(); elipse(g, 11, -10, 4.5, 4.5, "#d8262c", 1.8); }
+    else if (state.art === "pesadelo") { elipse(g, 0, -9, 9, 6, "#f4f0ea", 2); elipse(g, 0, -9, 3.4, 5, "#c80818", 0); elipse(g, 0, -9, 1.2, 3, "#000", 0); g.strokeStyle = "#08040a"; g.lineWidth = 2.4; for (const d of [-1, 1]) g.stroke(new Path2D(`M${d * 8} 4 q${d * 12} -4 ${d * 14} -18 M${d * 10} 9 q${d * 14} 0 ${d * 20} -8`)); }
+    else if (state.art === "podre") { for (const [x, y] of [[-14, -4], [12, -10], [17, 8]]) mosca(g, x, y, 2.6, x); g.fillStyle = "#6c8c1c"; g.fillRect(3, 6, 2.4, 11); elipse(g, 4.2, 18, 2.4, 3.2, "#6c8c1c", 0); }
     else { g.rotate(0.22); elipse(g, 0, 5, 13, 3.5, "#17101a", 1.4); forma(g, "M-8 5 Q-9 -8 0 -8 Q9 -8 8 5 Z", "#17101a", 1.4); g.fillStyle = "#c4342c"; g.fillRect(-8, 0, 16, 3); }
     g.restore();
   }
@@ -3424,13 +3465,13 @@ const Skins = (() => {
     if (n) enfeite(k, soma / n, topo + h * 0.035, w / (w > 150 ? 130 : 100));
     return out;
   }
-  return { on, art, tingir, ficha, FORMA, atras, corpo, cabeca, sprite, enfeiteEm: (g, u) => enfeite(g, 0, 0, u) };
+  return { on, art, terror, tingir, ficha, FORMA, atras, corpo, cabeca, sprite, enfeiteEm: (g, u) => enfeite(g, 0, 0, u) };
 })();
 
 /* soldados são desenhados a cada quadro: vão para uma tela à parte e ganham a tinta do estilo */
 (() => {
   const base = Soldados.draw, buf = document.createElement("canvas"), b = buf.getContext("2d");
-  const FILTRO = { gotico: "sepia(.7) hue-rotate(225deg) saturate(1.5) brightness(1.08)", diabo: "sepia(1) hue-rotate(-42deg) saturate(3.4) brightness(.95)", vodu: "sepia(1) saturate(.85) brightness(.95)", retro: "grayscale(1) sepia(.28) contrast(1.35)" };
+  const FILTRO = { gotico: "sepia(.7) hue-rotate(225deg) saturate(1.5) brightness(1.08)", diabo: "sepia(1) hue-rotate(-42deg) saturate(3.4) brightness(.95)", vodu: "sepia(1) saturate(.85) brightness(.95)", retro: "grayscale(1) sepia(.28) contrast(1.35)", pesadelo: "grayscale(.9) contrast(1.7) brightness(.72)", podre: "sepia(1) hue-rotate(35deg) saturate(1.5) brightness(.82)" };
   Soldados.draw = (ctx, type, t, size, o = {}) => {
     if (!Skins.on()) return base(ctx, type, t, size, o);
     const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1, w = Math.ceil(size * 2.6 * k), h = Math.ceil(size * 2 * k);
@@ -4027,6 +4068,10 @@ function grade(dt, w, h) {
   for (let i = 0; i < 26; i++) { const x = (i * 97 + Math.sin(clock * 0.5 + i) * 26 + w * 3) % w, y = (i * 61 + clock * (6 + i % 5 * 3)) % h, a = 0.12 + 0.2 * Math.abs(Math.sin(clock * 1.4 + i * 2)); ctx.fillStyle = i % 4 ? `rgba(255,214,150,${a})` : `rgba(255,120,170,${a})`; ctx.beginPath(); ctx.arc(x, y, i % 6 ? 1.1 : 1.9, 0, 6.29); ctx.fill(); }
   ctx.restore();
   Scenery.vignette(ctx, w, h, "rgba(6,0,14,.5)");
+  if (Skins.terror()) { // terror: a luz pesa e falha de vez em quando
+    Scenery.vignette(ctx, w, h, state.art === "pesadelo" ? "rgba(0,0,0,.72)" : "rgba(10,18,0,.6)");
+    const f = clock % 7; if (f < 0.07 || (f > 0.16 && f < 0.2)) { ctx.fillStyle = "rgba(0,0,0,.38)"; ctx.fillRect(0, 0, w, h); }
+  }
   if (wipe <= 0) return;
   wipe -= dt;
   const k = clamp(wipe / 0.5, 0, 1), cover = w / 2 * k * k * (3 - 2 * k) + 2;
