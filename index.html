@@ -14464,6 +14464,17 @@ const Teste = (() => {
   const todos = () => { for (const c of D.CARDS) if (!state.owned[c.id]) state.owned[c.id] = { lvl: 1, stars: 1, frags: 0, bond: 0 }; };
   const nivel = (l, s) => { for (const o of Object.values(state.owned)) { o.lvl = l; o.stars = s; } };
   function tudoDaLoja() { for (const it of Loja.ITEMS) state.ward[it.id] = true; for (const p of Pets.LIST) state.pets[p.id] = true; for (const m of Moveis.LIST) state.furn[m.id] = true; for (const [id] of ART_STYLES) state.skins[id] = true; }
+  /* um toque só: abre tudo o que o jogo tem trancado */
+  function liberarTudo() {
+    recursos(); todos(); nivel(50, 6); tudoDaLoja();
+    for (const c of Cenarios.LIST) state.cenarios[c.id] = true;
+    const camp = state.camp || (state.camp = {}); if (!camp.feito) camp.feito = {};
+    for (let c = 0; c < 10; c++) for (let f = 0; f < 6; f++) camp.feito[c + "-" + f] = 3;
+    if (!camp.fim) camp.fim = Object.keys(HISTORIA.FINAIS)[0]; // abre o Modo Pesadelo (o final pode ser escolhido de novo)
+    Premios.sincronizar();
+    state.inferno.pag = [...Array(15).keys()];
+    state.novato = false; state.tudo = true; // tudo: abre fotos e molduras de perfil
+  }
   function voltar() {
     let antes = null; try { antes = JSON.parse(localStorage.getItem(BACKUP)); } catch (e) {}
     if (!antes) return UI.toast("Nada para desfazer");
@@ -14473,6 +14484,7 @@ const Teste = (() => {
   }
   function painel() {
     UI.modal(el("h2", "", "🧪 Modo de teste"), el("p", "hint", "Seu jogo é guardado antes do primeiro uso, para você poder voltar."),
+      UI.button("🔓 LIBERAR TUDO", () => aplicar("Tudo liberado!", liberarTudo), "big gold wide"),
       UI.button("💰 +100.000 💧, +30.000 🎟️, +moedas", () => aplicar("Recursos na conta!", recursos), "big gold wide"),
       UI.button("🎪 Liberar todos os palhaços", () => aplicar("Elenco completo!", todos), "big purple wide"),
       UI.button("🛒 Liberar roupas, pets, móveis e estilos", () => aplicar("Loja inteira liberada!", tudoDaLoja), "big purple wide"),
@@ -14635,6 +14647,7 @@ const Perfil = (() => {
     ["teia", "🕸️", "Teia", "4 minutos no RPG", () => (state.rpgBest || 0) >= 240], ["ecto", "👻", "Ectoplasma", "80% de terror na Invasão", () => (state.invBest || 0) >= 80], ["ferro", "⚙️", "Ferro do Marechal", "onda 30 na Marcha", () => marco() >= 3], ["lua", "🌙", "Luar", "100 de fama no Noturno", () => (state.noite?.fama || 0) >= 100],
     ["cartas", "♠️", "Feltro", "15 mãos de pôquer", () => c("poker") >= 15], ["abismo", "🌀", "Abismo", "60 lutas na Caravana", () => lutas() >= 60], ["chama", "🔥", "Chama Eterna", "7 dias com todos os desafios", () => (state.serie || 0) >= 7], ["alfa", "👑", "Alfa", "nível 25", () => nivel().n >= 25], ["espadas", "♠️", "Coroa de Espadas", "vença o Torneio da Semana", () => (state.torneio?.vitorias || 0) >= 1]
   ];
+  for (const x of [...FOTOS, ...BORDAS]) { const regra = x[4]; x[4] = () => !!state.tudo || regra(); } // modo de teste: tudo aberto
   const fotoAberta = id => id.startsWith("p:") ? !!state.owned[+id.slice(2)] : !!FOTOS.find(f => f[0] === id)?.[4]();
   function imagem(id, px) {
     if (id.startsWith("p:") && state.owned[+id.slice(2)]) return UI.portrait(+id.slice(2), px);
