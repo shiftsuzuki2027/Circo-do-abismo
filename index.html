@@ -8348,15 +8348,15 @@ scenes.shop = (() => {
   function build(keep) {
     const p = $("panel"), top = p.scrollTop, strip = p.querySelector(".strip"), left = strip ? strip.scrollLeft : 0;
     const tabs = el("div", "row tabs");
-    for (const [k, n] of [["moveis", "🛋️ Móveis"], ["fant", "🎩 Fantasias"], ["pets", "🐶 Pets"], ["cen", "🗺️ Cenários"]]) tabs.append(UI.button(n, () => { tab = k; pick_ = null; sayT = 0; build(); }, tab === k ? "on" : ""));
+    for (const [k, n] of [["moveis", "🛋️ Móveis"], ["fant", "🎩 Fantasias"], ["pets", "🐶 Pets"], ["cen", "🗺️ Cenários"], ["skins", "🎨 Visual"]]) tabs.append(UI.button(n, () => { tab = k; pick_ = null; sayT = 0; build(); }, tab === k ? "on" : ""));
     const nodes = [tabs];
-    ({ moveis: moveisPanel, fant: fantPanel, pets: petsPanel, cen: cenPanel })[tab](nodes);
+    ({ moveis: moveisPanel, fant: fantPanel, pets: petsPanel, cen: cenPanel, skins: n => n.push(el("p", "hint", `🎟️ ${state.saque} ingressos · toque num visual para comprar ou usar`), Skins2.grade(() => build(true))) })[tab](nodes);
     UI.panel(...nodes);
     p.scrollTop = keep ? top : 0;
     const s2 = p.querySelector(".strip"); if (s2) s2.scrollLeft = left;
   }
   return {
-    music: "tent", enter() { sayT = 0; pick_ = null; cen = Cenarios.ativo() || "navio"; Cenarios.reset(cen, 1.5); build(); },
+    music: "tent", aba(k) { tab = k; }, enter() { sayT = 0; pick_ = null; cen = Cenarios.ativo() || "navio"; Cenarios.reset(cen, 1.5); build(); },
     down() { at = 0; anim = anim === "idle" ? pick(["cheer", "cast", "attack", "sit", "walk"]) : "idle"; Sound.sfx(tab === "pets" ? Pets.BY[pet].sound : "pop"); if (tab === "pets") talk(pick(Pets.BY[pet].lines)); else if (tab === "fant") talk(voice(who, "v")); },
     update(dt) { at += dt; sayT -= dt; FX.update(dt);
       if (tab === "cen" && cen !== "casa") Cenarios.update(dt, cen, view.w, view.h, [{ ref: "demo", x: view.w / 2, y: view.h * 0.88 - 60, chao: view.h * 0.88 }], () => { anim = "hurt"; at = 0; }); if (anim !== "idle" && at > 2.4) { anim = "idle"; at = 0; } },
@@ -8372,6 +8372,7 @@ scenes.shop = (() => {
       g.fillStyle = "#3c1c30"; g.beginPath(); g.ellipse(x, y + 5, Math.min(w * 0.4, h * 0.45), 13, 0, 0, 6.3); g.fill(); g.fillStyle = "#b82844"; g.beginPath(); g.ellipse(x, y + 1, Math.min(w * 0.37, h * 0.42), 10, 0, 0, 6.3); g.fill();
       let top = h * 0.3;
       if (tab === "moveis") { const s = Math.min(h / 130, w / 130); Moveis.draw(g, mi, x, y, s); Moveis.draw(g, mi, x, y, s, true); }
+      else if (tab === "skins") { const s = Math.min(h * 0.72 / Art.height(who), w / 150); Art.shadow(g, x, y, 22 * s); Art.blit(g, who, anim, at + t * (anim === "idle" ? 1 : 0), x, y, s); top = y - Art.height(who) * s - 20; }
       else if (tab === "fant") { const s = Math.min(h * 0.72 / Art.height(who), w / 150); Art.shadow(g, x, y, 22 * s); Art.blit(g, who, anim, at + t * (anim === "idle" ? 1 : 0), x, y, s, false, { wear: preview() }); top = y - Art.height(who) * s - 20; }
       else { const s = Math.min(h / 120, w / 150); Art.shadow(g, x, y, 30 * s); Pets.draw(g, pet, x, y, s, false, anim === "idle" ? "idle" : anim === "walk" ? "walk" : "sit", t, anim === "cheer" ? Math.abs(Math.sin(at * 9)) * 14 * s : 0); top = y - 85 * s; }
       if (sayT > 0) bubble(g, say, x, Math.max(50, top), w);
@@ -14530,27 +14531,25 @@ const Skins2 = (() => {
     let c; try { c = UI.portrait(id, 1.7); c.classList.remove("portrait"); } finally { state.art = antes; }
     return c;
   }
-  function vitrine() {
-    const grade = el("div", "skins");
+  function grade(depois) { // os estilos à venda, dentro da Loja
+    const lista = el("div", "skins");
     for (const [id, nome] of ART_STYLES) {
       const meu = tem(id), em = state.art === id;
-      const b = UI.button("", () => {
+      const btn = UI.button("", () => {
         if (state.art === id) return;
         if (!tem(id)) {
-          if (state.saque < PRECO[id]) return UI.toast(`Faltam ${PRECO[id] - state.saque} 🎟️ — ganhe na Invasão, no Espetáculo ou no pôquer`);
+          if (state.saque < PRECO[id]) return UI.toast(`Faltam ${PRECO[id] - state.saque} 🎟️`);
           state.saque -= PRECO[id]; state.skins[id] = true; Sound.sfx("levelup");
         }
-        usar(id); UI.hud(); vitrine();
+        usar(id); UI.hud(); depois();
       }, "skin" + (em ? " em" : "") + (meu ? "" : " trancada"));
-      b.append(amostra(id), el("b", "", nome), el("span", "", em ? "✓ em uso" : meu ? "usar" : `🔒 ${PRECO[id]} 🎟️`));
-      grade.append(b);
+      btn.append(amostra(id), el("b", "", nome), el("span", "", em ? "✓ em uso" : meu ? "usar" : `🔒 ${PRECO[id]} 🎟️`));
+      lista.append(btn);
     }
-    const caixa = $("modal").firstElementChild, rolagem = $("modal").classList.contains("on") ? caixa.scrollTop : 0;
-    UI.modal(el("h2", "", "🎨 Estilos de arte"), el("p", "hint", `Você tem ${state.saque} 🎟️ Ingressos. Ganhe na Invasão, no Espetáculo Noturno e no pôquer.`), grade,
-      UI.row(UI.button("🃏 Ir ao pôquer", () => { UI.close(); go("poker"); }, "big purple"), UI.button("Fechar", () => UI.close(), "big")));
-    caixa.scrollTop = rolagem;
+    return lista;
   }
-  return { PRECO, tem, usar, vitrine };
+  const vitrine = () => { UI.close(); scenes.shop.aba("skins"); go("shop"); };
+  return { PRECO, tem, usar, grade, vitrine };
 })();
 
 /* ===== modo de teste (só para quem desenvolve): segure o contador de almas 2 segundos e digite o código ===== */
@@ -14636,7 +14635,7 @@ const Guia = (() => {
     ["noite", "🌙", "Espetáculo Noturno", ["🎪 Show: aperte Fazer show. O elenco já vem escolhido. Toque quando a luz passar na faixa dourada, ou toque rápido no malabarismo.", "🗺️ Viagens: escolha curta, média ou longa. O bando parte sozinho e volta com 🎟️ e 💧.", "Palhaços que dividem o palco ou a estrada criam laços, com cenas e presentes."]],
     ["poker", "♠️", "Pôquer e Vinte e Um", ["As fichas são as suas lágrimas. No pôquer, vale a melhor mão de 5 cartas entre as 7; provocar faz o palhaço pagar mais.", "Cada palhaço tem manias: um gesto quando blefa e outro com mão forte. Confirme 3 vezes nas cartas abertas e fica anotado no 📓 Caderno.", "Torneio da Semana: 500 💧, cegas que sobem, sem recompra, prêmio em 🎟️ para o pódio.", "Mãos de pôquer vencidas com lucro dão 🎟️.", "No Vinte e Um, chegue mais perto de 21 que a banca sem passar."]],
     ["shop", "🛒", "Loja, móveis e pets", ["Móveis ficam no picadeiro e os palhaços usam sozinhos, recuperando fome, humor ou energia.", "Roupas vestem cada palhaço. Só um pet fica ativo; pets raros dão bônus de lágrimas e vêm de capítulos, generais da Marcha ou do ovo misterioso.", "Na aba Cenários você muda o circo de lugar: navio pirata, casa na árvore, cemitério e parque. Cada um tem um bicho que apronta com os palhaços."]],
-    ["ui", "⚙️", "Botões do topo", ["O botão ⚙️ no topo tem som, velocidade, estilo de arte, como jogar e recomeçar.", "Seu retrato no canto abre o perfil: nível da conta, fotos e molduras ganhas nos modos; lá também dá para recomeçar do zero (guarde uma cópia antes). Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
+    ["ui", "⚙️", "Botões do topo", ["O botão ⚙️ no topo tem som, velocidade, como jogar e recomeçar. Os visuais (estilos de arte) ficam na Loja, na aba 🎨 Visual.", "Seu retrato no canto abre o perfil: nível da conta, fotos e molduras ganhas nos modos; lá também dá para recomeçar do zero (guarde uma cópia antes). Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
   ];
 
   function abrir(aberto) {
@@ -14871,7 +14870,7 @@ const Passos = (() => {
     Sound.init();
     const item = (txt, fazer) => UI.button(txt, () => { UI.close(); fazer(); }, "big wide");
     UI.modal(el("h2", "", "⚙️ Ajustes"), item(state.muted ? "🔇 Som: desligado" : "🔊 Som: ligado", () => mute.click()),
-      item(`⏱️ Velocidade do jogo: ${ritmo()}×`, () => vel.click()), item("🎨 Estilo da arte", () => $("style").click()),
+      item(`⏱️ Velocidade do jogo: ${ritmo()}×`, () => vel.click()),
       item("🧭 Guia passo a passo", () => Passos.voltar()), item("❓ Como jogar", () => $("ajuda").click()), item("↻ Apagar e recomeçar", () => $("reset").click()),
       UI.button("Fechar", () => UI.close(), "big gold wide"));
   });
