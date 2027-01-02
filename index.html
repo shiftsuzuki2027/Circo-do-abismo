@@ -5527,6 +5527,8 @@ function sanitize(raw) {
   if (!Array.isArray(s.ring)) s.ring = [];
   s.ring = s.ring.map(Number).filter(id => owned[id]).slice(0, 7);
   if (typeof s.pet !== "string" || !s.pets[s.pet]) s.pet = "";
+  if (!s.cenarios || typeof s.cenarios !== "object") s.cenarios = {};
+  if (typeof s.cenario !== "string" || !s.cenarios[s.cenario]) s.cenario = "";
   s.saque = int(s.saque, 200);
   if (raw && raw.moeda !== 2) { // moedas unidas: saque, bilhetes e ases viram Ingressos (uma vez só)
     s.saque += int(raw.noite?.bil, 0) * 10 + int(raw.ases, 0) * 5;
@@ -6880,6 +6882,18 @@ scenes.stage = (() => {
   const busy = () => show || game;
   const free = a => !a.trote && !a.salto && !a.goal && !a.use && a !== drag?.a && a.z <= 0 && !a.vz && (a.anim === "idle" || a.anim === "sit");
 
+  /* o bicho do cenário acertou alguém */
+  function surpresa(a, lugar, fala) {
+    if (!actors.includes(a) || a.trote || a.use) return;
+    a.goal = null;
+    if (lugar === "navio") { a.wet = 3.5; set(a, "hurt", 1.1); a.vz = 110; FX.burst(a.x, a.y - 40 * S(), "#bfe6ff", 26, 170); }
+    else if (lugar === "arvore") { set(a, "hurt", 1.4); a.vz = 270; FX.text(a.x, a.y - 80 * S(), "!!", "#ffe860", 22); }
+    else if (lugar === "cemiterio") { a.cream = 5; set(a, "hurt", 1.2); a.vz = 120; FX.burst(a.x, a.y - 45 * S(), "#fff6e4", 24, 160); }
+    else { set(a, "cheer", 1.8); a.vz = 380; a.spin = (a.x > view.w / 2 ? -1 : 1) * 6.283; FX.shake = 5; }
+    say(a, fala, 2.8); state.fun = Math.min(100, state.fun + 3);
+    const o = actors.find(o => o !== a && free(o)); if (o) { o.dir = a.x > o.x ? 1 : -1; set(o, "cheer", 1.3); }
+  }
+
   /* ---- móveis ---- */
   const live = new Map(); // estado vivo de cada móvel
   const furniture = () => state.placed.map(p => { let m = live.get(p.id); if (!m) live.set(p.id, m = { id: p.id, cd: 0, tick: 0 }); const [a, b] = floor(); m.p = p; m.it = Moveis.BY[p.id]; m.x = p.x * view.w; m.y = a + p.y * (b - a); return m; }).filter(m => m.it);
@@ -7352,9 +7366,10 @@ scenes.stage = (() => {
         if (show.t > show.notes[show.notes.length - 1].at + 0.8) endShow();
       }
       if (sleeping) state.energy = Math.min(100, state.energy + dt * 4);
+      if (Cenarios.ativo() && !sleeping && !busy()) Cenarios.update(dt, Cenarios.ativo(), view.w, view.h, actors.filter(a => !a.hidden && !a.trote && !a.salto && !a.use && a !== drag?.a && a.z <= 2).map(a => ({ ref: a, x: a.x, y: a.y - 46 * S(), chao: a.y })), surpresa);
       for (const k in meters) meters[k].style.width = state[k] + "%";
       for (const a of actors) {
-        a.at += dt; a.sayT -= dt; a.cream = Math.max(0, a.cream - dt); a.juggle = Math.max(0, (a.juggle || 0) - dt); a.squash *= Math.pow(0.002, dt);
+        a.at += dt; a.sayT -= dt; a.cream = Math.max(0, a.cream - dt); a.wet = Math.max(0, (a.wet || 0) - dt); a.juggle = Math.max(0, (a.juggle || 0) - dt); a.squash *= Math.pow(0.002, dt);
         if (a.trote || (drag?.a === a && drag.moved)) continue;
         if (a.use) { useTick(a, dt); if (a.use && a.use.on) { if (a.vz || a.z) { a.vz -= 720 * dt; a.z = Math.max(0, a.z + a.vz * dt); if (!a.z) a.vz = 0; } continue; } }
         if (a.salto) { saltoTick(a, dt); continue; }
@@ -7420,7 +7435,8 @@ scenes.stage = (() => {
     draw(g, w, h, t) {
       g.save();
       if (FX.shake) g.translate(rand(-1, 1) * FX.shake, rand(-1, 1) * FX.shake);
-      Scenery.tent(g, w, h, t, busy() ? 9 : 0, 0.37);
+      const lugar = Cenarios.ativo();
+      if (lugar) Cenarios.draw(g, w, h, t, lugar, busy() ? 9 : 0); else Scenery.tent(g, w, h, t, busy() ? 9 : 0, 0.37);
       const s = S();
       for (const c of corn) { g.fillStyle = "#fff0b0"; g.fillRect(c.x - 3, c.y - c.z - 4, 6, 5); g.fillStyle = "#e8b850"; g.fillRect(c.x - 1, c.y - c.z - 2, 3, 3); }
       for (const p of pranks) Trote.under(g, p);
@@ -7440,6 +7456,7 @@ scenes.stage = (() => {
         Art.blit(g, a.id, a.anim, a.at, ax, ay - a.z, s * depth * (actors.length > 4 ? 0.7 : 0.86), a.dir < 0, { rot: a.rot, sx: 1 + a.squash, sy: 1 - a.squash, who: a });
         const hy = ay - a.z - 44 * s * depth;
         if (a.cream > 0) { g.globalAlpha = Math.min(1, a.cream); g.fillStyle = "#fff6e4"; for (const [dx, dy, r] of [[-5, 0, 5], [3, -3, 6], [5, 4, 4], [-2, 6, 3]]) { g.beginPath(); g.arc(ax + dx * s, hy + dy * s + (5 - a.cream) * 2, r * s * 0.9, 0, 6.3); g.fill(); } g.globalAlpha = 1; }
+        if (a.wet > 0) for (let i = 0; i < 6; i++) { const q = (t * 1.6 + i * 0.17) % 1; g.globalAlpha = Math.min(1, a.wet) * (1 - q); g.fillStyle = "#9cd8ff"; g.beginPath(); g.ellipse(ax + (i - 2.5) * 6 * s, hy + q * 34 * s, 1.6 * s, 2.8 * s, 0, 0, 6.3); g.fill(); g.globalAlpha = 1; }
         if (a.juggle > 0) ["#ff60a0", "#ffd040", "#50c8ff"].forEach((c, i) => { const p = t * 6 + i * 2.094; g.fillStyle = c; g.beginPath(); g.arc(ax + Math.cos(p) * 18 * s, hy - 12 * s + Math.sin(p) * 10 * s, 3.5 * s, 0, 6.3); g.fill(); });
         if (a.anim === "sleep") for (let i = 0; i < 2; i++) { const k = (t * 0.5 + i * 0.5 + a.id * 0.13) % 1; g.globalAlpha = 1 - k; g.fillStyle = "#c8d0ff"; g.font = `900 ${10 + k * 8}px system-ui`; g.fillText("z", ax + 12 * s + k * 14, hy - 10 * s - k * 30); g.globalAlpha = 1; }
         if (a.anim === "hurt") for (let i = 0; i < 3; i++) { const p = t * 7 + i * 2.1; g.fillStyle = "#ffe860"; g.font = "13px system-ui"; g.fillText("★", ax + Math.cos(p) * 15 * s - 5, hy - 16 * s + Math.sin(p) * 5 * s); }
@@ -7453,6 +7470,7 @@ scenes.stage = (() => {
       if (pet) layers.push([pet.y, () => { Art.shadow(g, pet.x, pet.y, 17 * s); Pets.draw(g, pet.id, pet.x, pet.y, s * 0.55, pet.flip, pet.mode, t, pet.z); }]);
       layers.sort((x, y) => x[0] - y[0]).forEach(l => l[1]());
       for (const p of pranks) Trote.over(g, p);
+      if (lugar) Cenarios.over(g, lugar);
       if (game) game.draw(g, true);
       for (const p of pies) { g.save(); g.translate(p.x, p.y); g.rotate(p.t * 9); g.fillStyle = "#c88840"; g.beginPath(); g.ellipse(0, 4, 15, 7, 0, 0, 6.3); g.fill(); g.fillStyle = "#fff6e4"; g.beginPath(); g.arc(0, 0, 11, Math.PI, 0); g.fill(); g.fillStyle = "#e84868"; g.fillRect(-3, -14, 6, 6); g.restore(); }
       for (const b of balloons) { g.strokeStyle = "#b8a8c8"; g.lineWidth = 1; g.beginPath(); g.moveTo(b.x, b.y + b.r); g.quadraticCurveTo(b.x + Math.sin(t * 3 + b.p) * 6, b.y + b.r + 12, b.x, b.y + b.r + 26); g.stroke(); g.fillStyle = b.c; g.beginPath(); g.ellipse(b.x, b.y, b.r * 0.85, b.r, 0, 0, 6.3); g.fill(); g.fillStyle = "rgba(255,255,255,.65)"; g.fillRect(b.x - b.r * 0.45, b.y - b.r * 0.55, 4, 7); }
@@ -7484,6 +7502,206 @@ scenes.stage = (() => {
   };
 })();
 
+
+/* ===== CENÁRIOS compráveis: lugares com movimento e um bicho que apronta de vez em quando ===== */
+const Cenarios = (() => {
+  const TAU = Math.PI * 2, HZ = 0.37, INK = "#140812", cache = new Map();
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const poly = (g, pts, fill, lw = 0, st = INK) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = st; g.stroke(); } };
+  const oval = (g, x, y, rx, ry, fill, lw = 0, rot = 0) => { g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, TAU); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } };
+  const line = (g, pts, w, c) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineWidth = w; g.strokeStyle = c; g.lineCap = g.lineJoin = "round"; g.stroke(); };
+  const grad = (g, y0, y1, ...c) => { const q = g.createLinearGradient(0, y0, 0, y1); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), v)); return q; };
+  const lua = (g, x, y, raio, cor) => { Scenery.glow(g, x, y, raio * 3.2, cor, 0.55); oval(g, x, y, raio, raio, "#f6ecd0"); for (const [a, b, c] of [[-0.3, -0.2, 0.22], [0.35, 0.15, 0.16], [-0.05, 0.45, 0.12]]) oval(g, x + a * raio, y + b * raio, c * raio, c * raio, "rgba(150,130,120,.35)"); };
+  const estrelas = (g, w, h, n) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(255,245,220,${0.25 + r() * 0.6})`; const s = r() < 0.1 ? 2 : 1; g.fillRect(r() * w, r() * h, s, s); } };
+  const tabuas = (g, w, h, hz, a, b) => { g.fillStyle = grad(g, hz, h, a, b); g.fillRect(0, hz, w, h - hz); for (let y = hz + 5, k = 0; y < h; y += 11 + k * 1.8, k++) { g.fillStyle = "rgba(20,8,8,.55)"; g.fillRect(0, y, w, 1.6); for (let x = (k % 2) * 47 + r() * 30; x < w; x += 78 + r() * 40) { g.fillRect(x, y, 1.6, 11 + k * 1.8); oval(g, x - 4, y + 5, 1.2, 1.2, "rgba(20,8,8,.6)"); } }
+    for (let i = 0; i < w * 0.7; i++) { g.fillStyle = r() < 0.5 ? "rgba(255,220,170,.08)" : "rgba(30,10,10,.18)"; g.fillRect(r() * w, hz + r() * (h - hz), 6 + r() * 16, 1); } };
+  const sombraChao = (g, w, h, hz) => { g.fillStyle = grad(g, hz, h, "rgba(8,2,18,.55)", "rgba(8,2,18,0)", "rgba(8,2,18,.4)"); g.fillRect(0, hz, w, h - hz); };
+  const placa = (g, w, hz, texto) => { const y = Math.max(20, hz * 0.14); g.save(); g.font = '15px "IM Fell English SC", Georgia, serif'; const tw = g.measureText(texto).width + 26; g.translate(w / 2, y); g.rotate(-0.03); poly(g, [[-tw / 2, -13], [tw / 2, -13], [tw / 2, 13], [-tw / 2, 13]], "#4a2814", 2.5); g.fillStyle = "#f0d490"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(texto, 0, 1); g.restore(); };
+
+  /* o bicho: D = duração, bate = instante em que acerta */
+  const LUGAR = {
+    navio: {
+      name: "Navio Pirata Palhaço", icon: "🏴‍☠️", price: 1200, desc: "Convés no mar, com vela, canhões e um golfinho palhaço que adora esguichar água.",
+      fundo(g, w, h, hz) {
+        g.fillStyle = grad(g, 0, hz, "#131038", "#43265e", "#c4586c"); g.fillRect(0, 0, w, hz); estrelas(g, w, hz * 0.6, 60); lua(g, w * 0.82, hz * 0.3, 17, "rgba(255,220,160,.6)");
+        tabuas(g, w, h, hz, "#5a3420", "#8a5a34"); sombraChao(g, w, h, hz);
+        const cy = hz + (h - hz) * 0.55; for (const [rx, c, lw] of [[0.45, "rgba(232,184,60,.5)", 3], [0.41, "rgba(30,10,10,.35)", 6]]) { g.beginPath(); g.ellipse(w / 2, cy, w * rx, (h - hz) * rx * 0.9, 0, 0, TAU); g.lineWidth = lw; g.strokeStyle = c; g.stroke(); }
+      },
+      anim(g, w, h, t, hz) {
+        for (let i = 0; i < 3; i++) { const x = ((t * (5 + i * 3) + i * 160) % (w + 120)) - 60, y = hz * (0.22 + i * 0.13); g.fillStyle = "rgba(230,190,210,.16)"; for (const [a, b, c] of [[0, 0, 22], [22, 4, 16], [-22, 5, 14]]) oval(g, x + a, y + b, c, c * 0.45, g.fillStyle); }
+        const mar = hz - 34, balanco = Math.sin(t * 0.7) * 3;
+        g.fillStyle = grad(g, mar, hz, "#2a4c78", "#0e1c38"); g.fillRect(0, mar + balanco, w, hz - mar - balanco);
+        for (let l = 0; l < 3; l++) { g.beginPath(); g.moveTo(0, hz); for (let x = 0; x <= w + 12; x += 12) g.lineTo(x, mar + 7 + l * 9 + balanco * (1 - l * 0.3) + Math.sin(x / 26 + t * (1.5 + l * 0.5) + l * 2) * (2.5 + l)); g.lineTo(w, hz); g.fillStyle = ["#31598a", "#234270", "#172e54"][l]; g.fill(); }
+        for (let i = 0; i < 14; i++) { const x = (i * 71 + t * 18) % w; g.globalAlpha = 0.3 + 0.3 * Math.sin(t * 3 + i); g.fillStyle = "#cfe8ff"; g.fillRect(x, mar + 8 + (i % 3) * 8 + balanco, 7, 1.4); } g.globalAlpha = 1;
+        // mastro, vela que enche e bandeira
+        const mx = w * 0.2, v = Math.sin(t * 1.3) * 6;
+        line(g, [[mx, hz], [mx, 0]], 10, "#3c2014"); line(g, [[mx - 62, hz * 0.17], [mx + 62, hz * 0.17]], 6, "#3c2014");
+        g.beginPath(); g.moveTo(mx - 58, hz * 0.18); g.quadraticCurveTo(mx + v, hz * 0.24, mx + 58, hz * 0.18); g.quadraticCurveTo(mx + 46 + v * 2, hz * 0.48, mx + 52, hz * 0.7); g.quadraticCurveTo(mx + v, hz * 0.62 + v, mx - 52, hz * 0.7); g.quadraticCurveTo(mx - 46 + v * 2, hz * 0.48, mx - 58, hz * 0.18); g.fillStyle = "#e8d8bc"; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+        g.save(); g.clip(); for (let x = mx - 60 + v; x < mx + 60; x += 30) { g.fillStyle = "rgba(184,40,60,.75)"; g.fillRect(x, hz * 0.15, 13, hz * 0.6); } g.restore();
+        const ex = mx + v, ey = hz * 0.42; oval(g, ex, ey, 17, 16, "#f4ecd8", 2); for (const d of [-1, 1]) { oval(g, ex + d * 7, ey - 3, 4.5, 5, INK); line(g, [[ex - 20, ey + 12 * d + 6], [ex + 20, ey - 12 * d + 6]], 3, "#f4ecd8"); } oval(g, ex, ey + 3, 4.5, 4.5, "#d8262c", 1.5); line(g, [[ex - 8, ey + 10], [ex, ey + 13], [ex + 8, ey + 10]], 1.8, INK);
+        const bx = w * 0.72; line(g, [[bx, hz], [bx, hz * 0.2]], 5, "#3c2014"); g.beginPath(); g.moveTo(bx, hz * 0.22); for (let i = 0; i <= 8; i++) g.lineTo(bx + i * 6, hz * 0.22 + Math.sin(t * 5 - i * 0.8) * i * 0.6); for (let i = 8; i >= 0; i--) g.lineTo(bx + i * 6, hz * 0.22 + 24 + Math.sin(t * 5 - i * 0.8) * i * 0.6); g.fillStyle = "#1c1024"; g.fill(); oval(g, bx + 20, hz * 0.22 + 12 + Math.sin(t * 5 - 3) * 2, 6, 6, "#d8262c");
+      },
+      frente(g, w, h, t, hz) { // amurada e barris
+        for (let x = 10; x < w; x += 30) { poly(g, [[x, hz - 20], [x + 7, hz - 20], [x + 9, hz + 4], [x - 2, hz + 4]], "#6a3c22", 1.5); }
+        poly(g, [[0, hz - 24], [w, hz - 24], [w, hz - 16], [0, hz - 16]], "#8a5630", 1.5);
+        for (const [x, s] of [[w * 0.06, 1], [w * 0.94, 1.1]]) { g.save(); g.translate(x, hz + 20); g.scale(s, s); oval(g, 0, 0, 19, 24, "#7c4a26", 2); for (const y of [-12, 12]) line(g, [[-17, y], [0, y + 3], [17, y]], 3.5, "#3c3038"); oval(g, 0, -23, 14, 5, "#5a3418", 2); g.restore(); }
+      },
+      bicho: { D: 3.4, bate: 1.25, falas: ["EI! Eu acabei de passar a maquiagem!", "Água salgada no nariz!", "Esse golfinho me persegue!", "Banho? Hoje não era sábado!", "HAHA! De novo, peixão!"], som: "boing",
+        draw(g, ev, w, h, t, hz) {
+          const k = ev.t, sobe = Math.min(1, k / 0.8), desce = Math.max(0, (k - 2.5) / 0.9), y = hz - 20 - Math.sin(sobe * Math.PI / 2) * 44 + desce * desce * 80, x = ev.x, d = ev.alvo.x > x ? 1 : -1;
+          g.save(); g.beginPath(); g.rect(0, 0, w, hz - 16); g.clip(); g.translate(x, y); g.scale(d, 1); g.rotate((1 - sobe) * -0.9 + desce * 1.1);
+          poly(g, [[-16, 26], [-30, 44], [-12, 38], [-4, 48], [-4, 26]], "#5aa8d8", 2);
+          g.beginPath(); g.moveTo(-18, 30); g.bezierCurveTo(-26, -4, -8, -26, 10, -22); g.bezierCurveTo(22, -20, 24, -10, 42, -9); g.bezierCurveTo(44, -3, 40, 0, 24, 0); g.bezierCurveTo(16, 8, 10, 24, 2, 32); g.closePath(); g.fillStyle = "#68b8e8"; g.fill(); g.lineWidth = 2.2; g.strokeStyle = INK; g.stroke();
+          oval(g, 2, 10, 8, 17, "#e8f6ff", 0, 0.35); poly(g, [[-18, -6], [-34, -12], [-20, 10]], "#5aa8d8", 2); poly(g, [[2, 12], [-6, 30], [14, 20]], "#5aa8d8", 2);
+          oval(g, 11, -11, 4.5, 5, "#fff", 1.5); oval(g, 12.5, -10, 2.2, 2.6, INK); oval(g, 43, -7, 6, 6, "#e82838", 1.8);
+          line(g, [[24, -2], [34, -3]], 1.5, INK); poly(g, [[-6, -20], [2, -44], [12, -21]], "#f8c838", 2); line(g, [[-2, -29], [8, -29]], 3, "#e82870"); oval(g, 2, -45, 4, 4, "#e82870", 1.5);
+          g.restore();
+          for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI, q = Math.min(1, k * 1.6); if (q < 1) oval(g, x + Math.cos(a) * 34 * q, hz - 22 - Math.sin(a) * 26 * q, 2.5, 2.5, "#cfeaff"); }
+        },
+        over(g, ev) { if (ev.t < 0.95 || ev.t > 2.1) return; const d = ev.alvo.x > ev.x ? 1 : -1, x0 = ev.x + d * 44, y0 = ev.y0, x1 = ev.alvo.x, y1 = ev.alvo.y, cab = Math.min(1, (ev.t - 0.95) / 0.3), ini = Math.max(0, (ev.t - 1.8) / 0.3);
+          const P = q => [x0 + (x1 - x0) * q, y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 70];
+          const pts = []; for (let i = 0; i <= 16; i++) pts.push(P(ini + (cab - ini) * i / 16)); line(g, pts, 7, "rgba(90,170,240,.75)"); line(g, pts, 3, "#dff4ff");
+          for (let i = 0; i < 10; i++) { const q = ini + (cab - ini) * ((i / 10 + ev.t * 2.3) % 1), [px, py] = P(q); oval(g, px + Math.sin(i * 7 + ev.t * 20) * 5, py + Math.cos(i * 5 + ev.t * 17) * 5, 2, 2, "#e8f8ff"); }
+          if (cab >= 1) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = (ev.t * 4 + i * 0.13) % 1; oval(g, x1 + Math.cos(a) * 30 * q, y1 + Math.sin(a) * 20 * q + q * q * 22, 3 * (1 - q), 3 * (1 - q), "#bfe6ff"); } } } },
+    arvore: {
+      name: "Casa na Árvore dos Horrores", icon: "🌳", price: 1800, desc: "Uma árvore que pisca, uma casinha torta, morcegos e uma aranha que desce para dar sustos.",
+      fundo(g, w, h, hz) {
+        g.fillStyle = grad(g, 0, hz, "#0c0820", "#2c1648", "#5c2c60"); g.fillRect(0, 0, w, hz); estrelas(g, w, hz * 0.8, 70); lua(g, w * 0.16, hz * 0.3, 22, "rgba(190,150,255,.6)");
+        for (let i = 0; i < 16; i++) { const x = i * w / 15 + (r() - 0.5) * 20, a = 30 + r() * 46; poly(g, [[x - 18, hz], [x, hz - a], [x + 18, hz]], "#150c28"); }
+        tabuas(g, w, h, hz, "#3a241c", "#6a4830"); sombraChao(g, w, h, hz);
+        // o tronco e os galhos
+        const x = w * 0.74; g.fillStyle = "#24120c"; g.beginPath(); g.moveTo(x - 62, hz + 10); g.quadraticCurveTo(x - 26, hz - 30, x - 30, hz * 0.45); g.lineTo(x - 24, 0); g.lineTo(x + 34, 0); g.quadraticCurveTo(x + 26, hz * 0.6, x + 66, hz + 10); g.fill();
+        for (const pts of [[[x - 20, hz * 0.4], [x - 90, hz * 0.22], [x - 140, hz * 0.3], [x - 158, hz * 0.44]], [[x - 90, hz * 0.22], [x - 104, hz * 0.04]], [[x + 16, hz * 0.3], [x + 70, hz * 0.14], [x + 96, hz * 0.18]], [[x - 18, hz * 0.12], [x - 60, 0]]]) line(g, pts, 11, "#24120c");
+        for (let i = 0; i < 22; i++) line(g, [[x - 24 + r() * 44, r() * hz], [x - 24 + r() * 44, r() * hz]], 1, "rgba(140,90,60,.25)");
+        // a casinha
+        g.save(); g.translate(x - 10, hz * 0.34); g.rotate(-0.07);
+        poly(g, [[-52, -18], [46, -22], [50, 40], [-48, 44]], "#7a4c2a", 2.5); for (let y = -8; y < 40; y += 11) line(g, [[-50, y], [48, y - 3]], 1.2, "rgba(20,8,4,.6)");
+        poly(g, [[-66, -14], [-4, -62], [60, -20]], "#5c1c34", 2.5); for (let i = 0; i < 6; i++) line(g, [[-56 + i * 20, -18], [-6 + i * 2, -56]], 1.2, "rgba(0,0,0,.45)");
+        poly(g, [[-10, 12], [12, 11], [13, 42], [-9, 43]], "#180a0c", 2); g.restore();
+        for (let y = hz * 0.34 + 46; y < hz + 6; y += 11) line(g, [[x - 20, y], [x + 2, y]], 3, "#8a5c34"); line(g, [[x - 21, hz * 0.34 + 40], [x - 21, hz + 6]], 2, "#5c3a20"); line(g, [[x + 3, hz * 0.34 + 40], [x + 3, hz + 6]], 2, "#5c3a20");
+      },
+      anim(g, w, h, t, hz) {
+        const x = w * 0.74, pisca = (t % 5.3) < 0.16 ? 0.1 : 1;
+        for (const [dx, dy] of [[-38, 0], [22, -2]]) { const vx = x - 10 + dx, vy = hz * 0.34 + dy, f = 0.75 + Math.sin(t * 9 + dx) * 0.12 + Math.sin(t * 23) * 0.06; Scenery.glow(g, vx + 8, vy + 10, 30, "rgba(255,170,60,.55)", f); poly(g, [[vx, vy], [vx + 17, vy - 1], [vx + 17, vy + 18], [vx, vy + 19]], "#ffcc58", 2); line(g, [[vx + 8, vy], [vx + 8, vy + 18]], 1.5, INK); line(g, [[vx, vy + 9], [vx + 17, vy + 8]], 1.5, INK); }
+        for (const d of [-1, 1]) { const ox = x + d * 16, oy = hz * 0.8; Scenery.glow(g, ox, oy, 18, "rgba(170,255,90,.6)", pisca); oval(g, ox, oy, 8, 8 * pisca, "#d8ff70", 0, d * 0.35); oval(g, ox + Math.sin(t * 0.6) * 3, oy, 2, 4 * pisca, INK); }
+        poly(g, [[x - 20, hz * 0.9], [x - 10, hz * 0.94], [x - 4, hz * 0.89], [x + 4, hz * 0.95], [x + 11, hz * 0.9], [x + 20, hz * 0.91], [x + 10, hz * 1.0], [x - 10, hz * 1.0]], "#0c0406");
+        const a = Math.sin(t * 1.4) * 0.28, px = w * 0.74 - 158, py = hz * 0.44, L = hz * 0.34; const tx = px + Math.sin(a) * L, ty = py + Math.cos(a) * L; line(g, [[px, py], [tx, ty]], 2, "#b89860"); g.beginPath(); g.arc(tx, ty + 13, 13, 0, TAU); g.lineWidth = 8; g.strokeStyle = "#16121a"; g.stroke();
+        for (let i = 0; i < 5; i++) { const bx = ((t * (24 + i * 7) + i * 97) % (w + 60)) - 30, by = hz * (0.18 + (i % 3) * 0.14) + Math.sin(t * 2 + i) * 10, f = Math.sin(t * 12 + i * 2) * 5; poly(g, [[bx, by], [bx - 11, by - f], [bx - 7, by + 2], [bx - 3, by], [bx, by + 4], [bx + 3, by], [bx + 7, by + 2], [bx + 11, by - f]], "#0a0410"); }
+        for (let i = 0; i < 12; i++) { const fx = (i * 83 % w) + Math.sin(t * 0.7 + i) * 22, fy = hz * 0.6 + (i * 37 % 80) + Math.cos(t + i * 2) * 14; Scenery.glow(g, fx, fy, 7, "rgba(210,255,120,.8)", 0.5 + 0.5 * Math.sin(t * 3 + i * 1.7)); }
+      },
+      bicho: { D: 3.2, bate: 1.0, falas: ["AAAAH! OITO PERNAS!", "Não foi medo. Foi um pulo artístico.", "Quem convidou a aranha?!", "Meu coração de pano parou!", "Sai, sai, SAI!"], som: "scream",
+        over(g, ev) { const k = ev.t, q = k < 1 ? k : k > 2.3 ? Math.max(0, 1 - (k - 2.3) / 0.8) : 1, x = ev.alvo.x + Math.sin(k * 5) * 4, y = -30 + (ev.y0 - 22 + 30) * (1 - (1 - q) * (1 - q)) + Math.sin(k * 14) * (k > 1 && k < 2.3 ? 3 : 0);
+          line(g, [[ev.alvo.x, 0], [x, y]], 1.4, "rgba(230,230,255,.8)");
+          for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const w = Math.sin(k * 12 + i * 1.7 + d) * 3, j = [x + d * (17 + i), y - 14 + i * 7 + w]; line(g, [[x + d * 8, y - 4 + i * 3], j, [x + d * (26 + i), y - 4 + i * 11 + w]], 3, "#140a18"); }
+          oval(g, x, y - 8, 14, 13, "#2c1430", 2); oval(g, x, y + 7, 12, 10, "#3c1c40", 2); oval(g, x, y - 12, 4, 4, "#d8262c"); for (const d of [-1, 1]) { oval(g, x + d * 5, y + 5, 3.6, 4, "#fff"); oval(g, x + d * 5, y + 6, 1.7, 2, INK); poly(g, [[x + d * 2, y + 14], [x + d * 6, y + 15], [x + d * 3, y + 21]], "#fff"); } oval(g, x, y + 10, 2.6, 2.6, "#e82838", 1);
+          if (k > 0.95 && k < 2) { g.font = "900 20px system-ui"; g.textAlign = "center"; g.lineWidth = 4; g.strokeStyle = INK; g.strokeText("BU!", x + 36, y - 14); g.fillStyle = "#ffe860"; g.fillText("BU!", x + 36, y - 14); } } } },
+    cemiterio: {
+      name: "Cemitério Festivo", icon: "🪦", price: 2400, desc: "Lápides de chapéu de festa, fantasmas com balões e uma mão que sai da terra com uma torta.",
+      fundo(g, w, h, hz) {
+        g.fillStyle = grad(g, 0, hz, "#08141c", "#143438", "#3c6458"); g.fillRect(0, 0, w, hz); estrelas(g, w, hz * 0.7, 50); lua(g, w * 0.5, hz * 0.4, 30, "rgba(170,255,210,.5)");
+        g.fillStyle = "#0c201c"; g.beginPath(); g.moveTo(0, hz); for (let x = 0; x <= w; x += 10) g.lineTo(x, hz - 26 - Math.sin(x / 60) * 12 - Math.sin(x / 23) * 4); g.lineTo(w, hz); g.fill();
+        g.fillStyle = grad(g, hz, h, "#1c2c1c", "#3c4428"); g.fillRect(0, hz, w, h - hz); for (let i = 0; i < w * 1.6; i++) { const x = r() * w, y = hz + r() * (h - hz); line(g, [[x, y], [x + (r() - 0.5) * 4, y - 3 - r() * 4]], 1, r() < 0.5 ? "rgba(120,160,80,.35)" : "rgba(10,20,8,.5)"); }
+        const cy = hz + (h - hz) * 0.55; oval(g, w / 2, cy, w * 0.43, (h - hz) * 0.39, "rgba(92,62,40,.5)"); sombraChao(g, w, h, hz);
+        for (let i = 0; i < 7; i++) { const x = w * (0.06 + i * 0.147) + (r() - 0.5) * 10, y = hz + 4 + (i % 2) * 8, a = (r() - 0.5) * 0.25, alt = 34 + r() * 18; g.save(); g.translate(x, y); g.rotate(a);
+          g.beginPath(); g.moveTo(-15, 0); g.lineTo(-15, -alt + 15); g.arc(0, -alt + 15, 15, Math.PI, 0); g.lineTo(15, 0); g.closePath(); g.fillStyle = "#7c8c88"; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+          g.fillStyle = "#28343c"; g.font = "bold 10px serif"; g.textAlign = "center"; g.fillText(["RI", "HA HA", "FIM?", "BIS", "ZZZ", "HONK", "RIP"][i], 0, -alt * 0.4);
+          if (i % 2 === 0) { poly(g, [[-9, -alt + 2], [3, -alt - 22], [10, -alt + 3]], ["#e82870", "#f8c838", "#40b8f0", "#60d890"][i / 2 % 4], 2); oval(g, 3, -alt - 23, 3.5, 3.5, "#fff", 1); } else oval(g, 0, -alt + 13, 4.5, 4.5, "#d8262c", 1.5); g.restore(); }
+      },
+      anim(g, w, h, t, hz) {
+        for (let i = 0; i < 3; i++) { const x = w * (0.18 + i * 0.32) + Math.sin(t * 0.5 + i * 2) * 34, y = hz * (0.52 + (i % 2) * 0.12) + Math.sin(t * 1.3 + i) * 9; g.globalAlpha = 0.62 + Math.sin(t * 0.8 + i * 2) * 0.22;
+          g.beginPath(); g.arc(x, y, 13, Math.PI, 0); for (let k = 0; k <= 6; k++) g.lineTo(x + 13 - k * 26 / 6, y + 22 + (k % 2 ? 6 : 0) + Math.sin(t * 5 + k) * 2); g.closePath(); g.fillStyle = "#e4fff4"; g.fill(); for (const d of [-1, 1]) oval(g, x + d * 4.5, y - 1, 2.4, 3.6, INK); oval(g, x, y + 5, 3, 3, "#e82838");
+          const bx = x + 25 + Math.sin(t * 2 + i) * 4, by = y - 30; line(g, [[x + 11, y + 8], [bx, by + 13]], 1, "#d8e8e0"); oval(g, bx, by, 10, 12, ["#e82870", "#f8c838", "#40b8f0"][i], 1.5); g.globalAlpha = 1; }
+        for (let i = 0; i < 2; i++) Scenery.fog(g, w, hz + 22 + i * 14, t * (i ? -1.3 : 1), "rgba(150,230,200,.16)");
+      },
+      bicho: { D: 3, bate: 1.35, falas: ["Torta do além! Com gosto de terra!", "Ei! Quem enterrou um confeiteiro?", "Na cara. Do subsolo. Que classe.", "Morto, mas com mira boa!"], som: "splat",
+        over(g, ev) { const k = ev.t, sobe = k < 0.6 ? k / 0.6 : k > 2.2 ? Math.max(0, 1 - (k - 2.2) / 0.8) : 1, d = ev.x < ev.alvo.x ? 1 : -1, x = ev.alvo.x - d * 44, y = ev.alvo.chao + 6;
+          oval(g, x, y, 20, 7, "#241408", 2); for (let i = 0; i < 6; i++) oval(g, x - 18 + i * 7, y - (k < 0.8 ? Math.abs(Math.sin(k * 9 + i)) * 14 : 1), 3, 3, "#4c3018");
+          g.save(); g.beginPath(); g.rect(x - 70, y - 140, 140, 141); g.clip(); g.translate(x, y + (1 - sobe) * 60);
+          const bra = k < 1 ? -0.3 * d : k < 1.35 ? (-0.3 + (k - 1) / 0.35 * 1.25) * d : 0.95 * d; g.rotate(bra);
+          poly(g, [[-7, 4], [-6, -34], [6, -34], [7, 4]], "#6a3c78", 2); for (let i = 0; i < 3; i++) line(g, [[-6, -8 - i * 9], [6, -10 - i * 9]], 3, "#e8c838");
+          oval(g, 0, -40, 10, 9, "#f8f6f2", 2); for (let i = 0; i < 3; i++) oval(g, -7 + i * 7, -49, 3.4, 6, "#f8f6f2", 1.5);
+          if (k < 1.3) { oval(g, 0, -55, 17, 6, "#c88840", 2); g.beginPath(); g.arc(0, -57, 13, Math.PI, 0); g.fillStyle = "#fff6e4"; g.fill(); oval(g, 0, -69, 3, 3, "#e82838"); }
+          g.restore(); } } },
+    parque: {
+      name: "Parque Assombrado", icon: "🎡", price: 3200, desc: "Roda-gigante girando, montanha-russa fantasma e uma caixa-surpresa que arremessa palhaços.",
+      fundo(g, w, h, hz) {
+        g.fillStyle = grad(g, 0, hz, "#180820", "#4c1440", "#b84c48"); g.fillRect(0, 0, w, hz); estrelas(g, w, hz * 0.6, 55);
+        for (const [x, s] of [[w * 0.06, 1], [w * 0.36, 0.7], [w * 0.95, 1.1]]) { g.save(); g.translate(x, hz); g.scale(s, s); poly(g, [[-34, 0], [-34, -30], [0, -62], [34, -30], [34, 0]], "#240c28"); for (let i = -2; i <= 2; i += 2) poly(g, [[i * 7 - 6, -30], [0, -62], [i * 7 + 6, -30]], "#3c1438"); line(g, [[0, -62], [0, -76]], 2, "#240c28"); g.restore(); }
+        g.fillStyle = "#2c1830"; g.fillRect(0, hz, w, h - hz); const linhas = 12; for (let k = 0; k < linhas; k++) { const y0 = hz + (h - hz) * Math.pow(k / linhas, 1.4), y1 = hz + (h - hz) * Math.pow((k + 1) / linhas, 1.4), lw = 22 + k * 5; for (let i = -1, x = -(k % 2) * lw / 2; x < w; x += lw, i++) { g.fillStyle = r() < 0.5 ? "#5a3a52" : "#4c3048"; g.fillRect(x + 1.5, y0 + 1.5, lw - 3, y1 - y0 - 3); } }
+        sombraChao(g, w, h, hz);
+      },
+      anim(g, w, h, t, hz) {
+        const cx = w * 0.7, cy = hz * 0.56, R = Math.min(hz * 0.46, w * 0.24), a0 = t * 0.22;
+        line(g, [[cx - R * 0.55, hz], [cx, cy], [cx + R * 0.55, hz]], 6, "#1c0820");
+        g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.lineWidth = 4; g.strokeStyle = "#7c3c68"; g.stroke(); g.beginPath(); g.arc(cx, cy, R * 0.7, 0, TAU); g.lineWidth = 2; g.stroke();
+        for (let i = 0; i < 8; i++) { const a = a0 + i * TAU / 8, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; line(g, [[cx, cy], [x, y]], 2, "#7c3c68"); g.save(); g.translate(x, y); g.rotate(Math.sin(t * 2 + i) * 0.14); poly(g, [[-9, 4], [9, 4], [6, 17], [-6, 17]], ["#e82870", "#f8c838", "#40b8f0", "#60d890"][i % 4], 1.5); line(g, [[-9, 4], [0, -2], [9, 4]], 1.5, INK); if (i % 3 === 0) { oval(g, 0, 2, 4, 4, "#e4fff4"); } g.restore(); }
+        for (let i = 0; i < 16; i++) { const a = a0 + i * TAU / 16, on = (Math.floor(t * 4) + i) % 3 === 0; Scenery.glow(g, cx + Math.cos(a) * R, cy + Math.sin(a) * R, on ? 11 : 6, "rgba(255,214,90,.9)", on ? 1 : 0.5); }
+        oval(g, cx, cy, 7, 7, "#d8262c", 2);
+        const trilho = x => hz * 0.8 - Math.abs(Math.sin(x / w * Math.PI * 2.5)) * hz * 0.26;
+        const pts = []; for (let x = -10; x <= w + 10; x += 8) pts.push([x, trilho(x)]); for (let x = 12; x < w; x += 34) line(g, [[x, trilho(x)], [x, hz]], 2.5, "#140818"); line(g, pts, 4, "#a83450");
+        const ida = (t % 7) / 3.2; if (ida < 1) for (let c = 0; c < 3; c++) { const x = ida * (w + 140) - 30 - c * 26, y = trilho(x), ang = Math.atan2(trilho(x + 4) - trilho(x - 4), 8); g.save(); g.translate(x, y); g.rotate(ang); poly(g, [[-11, -13], [11, -13], [9, -2], [-9, -2]], "#e8a030", 2); oval(g, 0, -18, 5.5, 6, "#e4fff4", 1.5); for (const d of [-1, 1]) { oval(g, d * 2, -19, 1.2, 1.6, INK); line(g, [[d * 4, -16], [d * 10, -26]], 2, "#e4fff4"); oval(g, d * 6, -1, 3, 3, INK); } g.restore(); }
+        for (let s = 0; s < 2; s++) { const y0 = hz * (0.04 + s * 0.06); for (let x = 8 + s * 14, i = 0; x < w; x += 30, i++) { const y = y0 + Math.sin(x / w * Math.PI * 2) ** 2 * 12; Scenery.glow(g, x, y, 10, ["rgba(255,216,96,.9)", "rgba(255,96,128,.9)", "rgba(104,224,255,.9)"][(i + s) % 3], 0.4 + 0.6 * Math.max(0, Math.sin(t * 3 + i + s))); } }
+      },
+      bicho: { D: 3, bate: 0.95, falas: ["ESTOU VOANDOOO!", "Caixa mal-educada!", "Eu vi a roda-gigante de cima!", "DE NOVO! DE NOVO!", "Meu estômago ficou lá no alto!"], som: "boing",
+        over(g, ev) { const k = ev.t, d = ev.x < ev.alvo.x ? 1 : -1, x = ev.bx, y = ev.by, abre = k > 0.9 ? Math.min(1, (k - 0.9) / 0.12) : 0, some = k > 2.5 ? (k - 2.5) / 0.5 : 0, treme = k < 0.9 ? Math.sin(k * 34) * k * 2.5 : 0;
+          g.save(); g.translate(x + treme, y); g.globalAlpha *= 1 - some;
+          if (abre) { const alt = 20 + abre * 34 + Math.sin(k * 16) * 5 * Math.max(0, 2 - k), hx = d * 16 * abre; const z = [[0, -20]]; for (let i = 1; i <= 7; i++) z.push([hx * i / 7 + (i % 2 ? 7 : -7), -20 - alt * i / 8]); z.push([hx, -20 - alt]); line(g, z, 3.5, "#d8d0e0");
+            const cy = -34 - alt; for (const s of [-1, 1]) { oval(g, hx + s * 15, cy, 8, 10, "#60d890", 2); } oval(g, hx, cy, 14, 14, "#f8f0e4", 2); for (const s of [-1, 1]) { oval(g, hx + s * 5, cy - 3, 3, 4, INK); } oval(g, hx, cy + 3, 4.5, 4.5, "#e82838", 1.5); line(g, [[hx - 8, cy + 8], [hx, cy + 11], [hx + 8, cy + 8]], 2, "#a81830"); poly(g, [[hx - 10, cy - 11], [hx, cy - 32], [hx + 10, cy - 11]], "#8c50ff", 2); oval(g, hx, cy - 33, 4, 4, "#f8c838", 1.5); }
+          poly(g, [[-18, -22], [18, -22], [18, 4], [-18, 4]], "#d83050", 2.5); poly(g, [[-18, -9], [0, -22], [18, -9], [0, 4]], "#f8c838", 1.5);
+          g.translate(-18 * d, -22); g.rotate(-d * abre * 2.1); poly(g, [[0, -6], [36 * d, -6], [36 * d, 0], [0, 0]], "#a82040", 2); g.restore();
+          if (k > 0.9 && k < 1.8) for (let i = 0; i < 20; i++) { const a = -Math.PI * (i / 19), q = (k - 0.9) / 0.9; g.fillStyle = ["#ff5090", "#ffd050", "#50c8ff", "#60e890"][i % 4]; g.fillRect(x + Math.cos(a) * 70 * q * (1 + (i % 3) * 0.25), y - 30 + Math.sin(a) * 80 * q + q * q * 60, 4, 4); } } } },
+  };
+
+  const LIST = [{ id: "casa", name: "Casa dos Risos", icon: "🎪", price: 0, desc: "O picadeiro de sempre, onde tudo começou." }, ...Object.entries(LUGAR).map(([id, l]) => ({ id, name: l.name, icon: l.icon, price: l.price, desc: l.desc }))];
+  const ativo = () => LUGAR[state.cenario] ? state.cenario : "";
+
+  let ev = null, prox = 5, atual = "";
+  const reset = (id, espera = 5) => { atual = id; ev = null; prox = espera; };
+
+  function draw(g, w, h, t, id, show = 0) {
+    const L = LUGAR[id]; if (!L) return;
+    const hz = h * HZ, dpr = Math.min(2, view.dpr || 1), k = `${id}:${Math.round(w)}x${Math.round(h)}:${dpr}`;
+    let c = cache.get(k);
+    if (!c) { if (cache.size > 2) cache.clear(); c = document.createElement("canvas"); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const q = c.getContext("2d"); q.scale(dpr, dpr); seed = 7; L.fundo(q, w, h, hz); cache.set(k, c); }
+    g.save(); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, w, h);
+    L.anim(g, w, h, t, hz);
+    if (ev && atual === id) L.bicho.draw?.(g, ev, w, h, t, hz);
+    L.frente?.(g, w, h, t, hz);
+    placa(g, w, hz, L.name.toUpperCase());
+    if (show > 0) { g.globalCompositeOperation = "lighter"; [["rgba(255,80,160,.22)", 0.15], ["rgba(80,200,255,.2)", 0.5], ["rgba(255,210,80,.22)", 0.85]].forEach(([cor, bx], i) => Scenery.glow(g, w * bx + Math.sin(t * 3 + i * 2) * w * 0.15, h * 0.6, h * 0.35, cor, 1)); }
+    g.restore();
+  }
+  function over(g, id) { if (ev && atual === id) { g.save(); LUGAR[id].bicho.over(g, ev); g.restore(); } }
+
+  /* alvos: [{x, y (cabeça), chao, ref}] lidos a cada quadro; acerta(ref, id, fala) é quem aplica o efeito */
+  function update(dt, id, w, h, alvos, acerta) {
+    const L = LUGAR[id]; if (!L) return;
+    if (atual !== id) reset(id);
+    if (!ev) {
+      prox -= dt;
+      if (prox > 0 || !alvos.length) return;
+      const al = pick(alvos), lado = al.x > w / 2 ? -1 : 1, x = clamp(al.x + lado * rand(70, 130), 50, w - 50);
+      ev = { t: 0, ref: al.ref, alvo: { x: al.x, y: al.y, chao: al.chao }, x, y0: id === "navio" ? h * HZ - 70 : al.y, bx: clamp(al.x + lado * 38, 30, w - 30), by: al.chao + 4, bateu: false };
+      if (id === "navio") Sound.sfx("pop");
+      return;
+    }
+    const a = alvos.find(o => o.ref === ev.ref);
+    if (a && !ev.bateu) Object.assign(ev.alvo, { x: a.x, y: a.y, chao: a.chao });
+    ev.t += dt;
+    if (!ev.bateu && ev.t >= L.bicho.bate) { ev.bateu = true; if (a) { Sound.sfx(L.bicho.som); acerta(ev.ref, id, pick(L.bicho.falas)); } }
+    if (ev.t >= L.bicho.D) { ev = null; prox = rand(11, 22); }
+  }
+
+  const minis = new Map();
+  function preview(id, w = 96, h = 120) {
+    let c = minis.get(id);
+    if (!c) { c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2; const q = c.getContext("2d"); q.scale(w * 2 / 390, w * 2 / 390); const H = h * 390 / w;
+      if (LUGAR[id]) { const guarda = atual; atual = ""; draw(q, 390, H, 2.2, id); atual = guarda; } else Scenery.tent(q, 390, H, 2, 0, HZ); minis.set(id, c); }
+    const out = document.createElement("canvas"); out.width = c.width; out.height = c.height; out.getContext("2d").drawImage(c, 0, 0); out.style.width = "100%"; out.style.maxWidth = w + "px"; out.style.borderRadius = "8px";
+    return out;
+  }
+  return { LIST, ativo, draw, over, update, reset, preview };
+})();
 
 /* ===== INVOCAR e COLEÇÃO ===== */
 const Cards = { get: id => Promise.resolve(SPR_CARD[id - 1]) };
@@ -7880,21 +8098,47 @@ scenes.shop = (() => {
     }
   }
 
+  /* ---- cenários ---- */
+  let cen = "navio";
+  const cenDono = id => id === "casa" || !!state.cenarios[id];
+  function cenUsar(l) {
+    if (!cenDono(l.id)) { if (!spendB(l.price)) return; state.cenarios[l.id] = true; party("#ffd860"); Sound.sfx("fanfarra"); }
+    state.cenario = l.id === "casa" ? "" : l.id; save(); UI.hud(); build(true);
+  }
+  function cenPanel(nodes) {
+    const l = Cenarios.LIST.find(x => x.id === cen), usando = (Cenarios.ativo() || "casa") === cen;
+    const head = el("div", "info");
+    head.append(el("h3", "", `${l.icon} ${l.name}`), el("p", "hint", l.desc), UI.row(usando ? UI.button("Ver picadeiro", () => go("stage"), "big green") : UI.button(cenDono(l.id) ? "🎪 Mudar o circo para cá" : `Comprar · ${l.price} 🎟️`, () => cenUsar(l), "big " + (cenDono(l.id) ? "green" : "gold"))));
+    const grid = el("div", "grid");
+    for (const x of Cenarios.LIST) {
+      const c = el("button", "cell" + (x.id === cen ? " on" : ""));
+      c.append(Cenarios.preview(x.id), el("span", "", x.name), el("small", "", (Cenarios.ativo() || "casa") === x.id ? "USANDO" : cenDono(x.id) ? "SEU" : `${x.price} 🎟️`));
+      c.addEventListener("click", () => { cen = x.id; Cenarios.reset(x.id, 1); Sound.sfx("click"); build(true); }); grid.append(c);
+    }
+    nodes.push(head, el("p", "hint", `🎟️ ${state.saque} ingressos · toque num lugar para espiar`), grid);
+  }
+
   function build(keep) {
     const p = $("panel"), top = p.scrollTop, strip = p.querySelector(".strip"), left = strip ? strip.scrollLeft : 0;
     const tabs = el("div", "row tabs");
-    for (const [k, n] of [["moveis", "🛋️ Móveis"], ["fant", "🎩 Fantasias"], ["pets", "🐶 Pets"]]) tabs.append(UI.button(n, () => { tab = k; pick_ = null; sayT = 0; build(); }, tab === k ? "on" : ""));
+    for (const [k, n] of [["moveis", "🛋️ Móveis"], ["fant", "🎩 Fantasias"], ["pets", "🐶 Pets"], ["cen", "🗺️ Cenários"]]) tabs.append(UI.button(n, () => { tab = k; pick_ = null; sayT = 0; build(); }, tab === k ? "on" : ""));
     const nodes = [tabs];
-    ({ moveis: moveisPanel, fant: fantPanel, pets: petsPanel })[tab](nodes);
+    ({ moveis: moveisPanel, fant: fantPanel, pets: petsPanel, cen: cenPanel })[tab](nodes);
     UI.panel(...nodes);
     p.scrollTop = keep ? top : 0;
     const s2 = p.querySelector(".strip"); if (s2) s2.scrollLeft = left;
   }
   return {
-    music: "tent", enter() { sayT = 0; pick_ = null; build(); },
+    music: "tent", enter() { sayT = 0; pick_ = null; cen = Cenarios.ativo() || "navio"; Cenarios.reset(cen, 1.5); build(); },
     down() { at = 0; anim = anim === "idle" ? pick(["cheer", "cast", "attack", "sit", "walk"]) : "idle"; Sound.sfx(tab === "pets" ? Pets.BY[pet].sound : "pop"); if (tab === "pets") talk(pick(Pets.BY[pet].lines)); else if (tab === "fant") talk(voice(who, "v")); },
-    update(dt) { at += dt; sayT -= dt; FX.update(dt); if (anim !== "idle" && at > 2.4) { anim = "idle"; at = 0; } },
+    update(dt) { at += dt; sayT -= dt; FX.update(dt);
+      if (tab === "cen" && cen !== "casa") Cenarios.update(dt, cen, view.w, view.h, [{ ref: "demo", x: view.w / 2, y: view.h * 0.88 - 60, chao: view.h * 0.88 }], () => { anim = "hurt"; at = 0; }); if (anim !== "idle" && at > 2.4) { anim = "idle"; at = 0; } },
     draw(g, w, h, t) {
+      if (tab === "cen") { // espiada ao vivo, com um palhaço de cobaia
+        if (cen === "casa") Scenery.tent(g, w, h, t, 0, 0.37); else Cenarios.draw(g, w, h, t, cen);
+        const x = w / 2, y = h * 0.88, s = Math.min(h * 0.34 / Art.height(who), w / 190); Art.shadow(g, x, y, 22 * s); Art.blit(g, who, anim, at + t * (anim === "idle" ? 1 : 0), x, y, s);
+        if (cen !== "casa") Cenarios.over(g, cen); FX.draw(g); return;
+      }
       curtain(g, w, h, t);
       const x = w / 2, y = h * 0.88;
       Scenery.glow(g, x, y - h * 0.3, h * 0.45, "#a060ff", 0.3);
@@ -12783,7 +13027,7 @@ const Guia = (() => {
     ["march", "🥁", "Marcha", ["O circo desfila contra o exército em ondas sem fim. As habilidades têm tempo de recarga.", "Moedas de marcha 🪙 compram melhorias; chefes derrubam equipamento. Generais podem soltar pets raros.", "Da onda 15 em diante você pode recomeçar com medalhas, que deixam o bando mais forte para sempre.", "Escolha a formação (Desfile, Muralha ou Avanço) e quem vai na frente. A cada 10 ondas, derrubar o Marechal paga 🎟️, em dobro na primeira vez."]],
     ["noite", "🌙", "Espetáculo Noturno", ["Monte o programa: a ordem importa e repetir o mesmo tipo de número cansa a plateia. Toque APLAUSO quando a luz cruzar a faixa dourada.", "Mande palhaços em carroças para voltar com prêmios; quem viaja não se apresenta.", "Palhaços que dividem o palco criam laços, com cenas e presentes.", "Há quatro tipos de número: aplauso no tempo, sequência para decorar, suspense (segure e solte) e malabarismo. Algumas plateias têm manias, escritas no alto do palco."]],
     ["poker", "♠️", "Pôquer e Vinte e Um", ["As fichas são as suas lágrimas. No pôquer, vale a melhor mão de 5 cartas entre as 7; provocar faz o palhaço pagar mais.", "Cada palhaço tem manias: um gesto quando blefa e outro com mão forte. Confirme 3 vezes nas cartas abertas e fica anotado no 📓 Caderno.", "Torneio da Semana: 500 💧, cegas que sobem, sem recompra, prêmio em 🎟️ para o pódio.", "Mãos de pôquer vencidas com lucro dão 🎟️.", "No Vinte e Um, chegue mais perto de 21 que a banca sem passar."]],
-    ["shop", "🛒", "Loja, móveis e pets", ["Móveis ficam no picadeiro e os palhaços usam sozinhos, recuperando fome, humor ou energia.", "Roupas vestem cada palhaço. Só um pet fica ativo; pets raros dão bônus de lágrimas e vêm de capítulos, generais da Marcha ou do ovo misterioso."]],
+    ["shop", "🛒", "Loja, móveis e pets", ["Móveis ficam no picadeiro e os palhaços usam sozinhos, recuperando fome, humor ou energia.", "Roupas vestem cada palhaço. Só um pet fica ativo; pets raros dão bônus de lágrimas e vêm de capítulos, generais da Marcha ou do ovo misterioso.", "Na aba Cenários você muda o circo de lugar: navio pirata, casa na árvore, cemitério e parque. Cada um tem um bicho que apronta com os palhaços."]],
     ["ui", "⚙️", "Botões do topo", ["0.8× muda a velocidade do jogo. 🎨 troca o estilo de arte (os outros são comprados com 🎟️). 🔊 liga e desliga o som.", "Seu retrato no canto abre o perfil: nível da conta, fotos e molduras ganhas nos modos; lá também dá para recomeçar do zero (guarde uma cópia antes). Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
   ];
 
