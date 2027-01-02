@@ -91,6 +91,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .btn.crowd{position:relative;overflow:hidden;margin-bottom:6px}.btn.crowd b{position:absolute;left:0;bottom:0;height:5px;background:linear-gradient(90deg,#ff5c8a,#ffd860);width:0}
 .btn.crowd.full{animation:pulse .6s ease-in-out infinite alternate}@keyframes pulse{to{box-shadow:0 0 18px #ffd860;transform:scale(1.02)}}
 .hint.warn{color:#ff9aa8}
+.efeitos p{display:flex;gap:6px;align-items:baseline;margin:3px 0;font-size:12.5px;line-height:1.3;color:#eadfd2}.efeitos p.hint{color:#ffd978;font-weight:700}.efeitos i{font-style:normal;flex:0 0 18px;text-align:center}.efeitos b{color:#ffd978;white-space:nowrap}
+.cell .efeito-ic{font-size:14px;line-height:1.2}
 .who{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-height:50px}
 .who>div{flex:1;display:flex;flex-direction:column;min-width:0}.who>div b{font:400 15px "IM Fell English SC",Georgia,serif;color:#f0d090;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who>div span{font-size:12px;color:#ff8ca4}
 .who .btn{flex:0 0 auto}
@@ -8371,6 +8373,19 @@ scenes.battle = (() => {
   let crowd = 0, focus = null, crowdBtn = null, crowdBar = null, syn = null, chatT = 0;
   function bark(u, text) { for (const a of allies) a.sayT = 0; u.say = text; u.sayT = readTime(text); }
   const RANGED = new Set(["aoe", "heal", "buff", "stun", "drain"]);
+  /* o que cada habilidade faz, em palavras simples: [ícone, rótulo do botão, explicação] — segue o que cast() realmente faz */
+  const EFEITO = {
+    heal: ["💚", "Cura time", v => `cura o time todo (+${v}% da vida)`],
+    shield: ["🛡️", "Escudo", v => `protege o time todo com escudo (${v}% da vida)`],
+    buff: ["⬆️", "Força", () => "o time bate mais forte por 6 segundos"],
+    aoe: ["💥", "Em todos", () => "machuca todos os inimigos"],
+    stun: ["💫", "Paralisa", () => "machuca e paralisa todos os inimigos"],
+    multi: ["🎯", "5 tiros", () => "5 tiros em inimigos ao acaso"],
+    drain: ["🩸", "Suga vida", () => "ataca o inimigo da frente e se cura"],
+    dash: ["⚡", "Investida", () => "pula no inimigo da frente e bate forte"],
+    burst: ["🔨", "Golpe forte", () => "golpe muito forte no inimigo da frente"]
+  };
+  const efeito = sk => EFEITO[sk.aType] || EFEITO.burst;
   const S = () => Math.min(view.unit, view.w / 225, view.h / 180) * 0.86;
 
   function unitAlly(id, i) {
@@ -8523,7 +8538,9 @@ scenes.battle = (() => {
       const b = el("button", "cell"); b.type = "button"; b.style.flex = "1";
       const bar = el("i"); bar.style.cssText = "display:block;width:100%;height:6px;background:#120620;border-radius:4px;overflow:hidden";
       const fill = el("b"); fill.style.cssText = "display:block;height:100%;width:0"; bar.append(fill);
-      b.append(UI.portrait(id, 1.5), el("span", "", D.CLOWN_SKILLS[id].aName), bar);
+      const sk = D.CLOWN_SKILLS[id], [ic, rotulo, explica] = efeito(sk);
+      b.title = explica(Math.round(sk.aMult * 100)); b.setAttribute("aria-label", `${short(id)}: ${b.title}`);
+      b.append(UI.portrait(id, 1.5), el("span", "efeito-ic", ic), el("span", "", rotulo), bar);
       b.addEventListener("click", () => { Sound.init(); const a = allies.find(a => a.id === id); if (a) cast(a); });
       row.append(b); btns.push({ id, b, fill, u });
     }
@@ -8534,11 +8551,16 @@ scenes.battle = (() => {
     const m = mod();
     const auto = UI.button(`Habilidade auto: ${state.auto ? "ON" : "OFF"}`, () => { state.auto = !state.auto; save(); build(); }, state.auto ? "green" : "");
     const speed = UI.button(`Velocidade ${state.speed === 2 ? "2x" : "1x"}`, () => { state.speed = state.speed === 2 ? 1 : 2; build(); });
-    UI.panel(row, phase === "fight" ? crowdBtn : UI.row(go1), UI.row(auto, speed, UI.button("Mudar time", () => go("book"))),
+    const guia = el("div", "efeitos");
+    guia.append(el("p", "hint", "Barra amarela cheia = toque no palhaço para usar."));
+    for (const id of state.team) { const sk = D.CLOWN_SKILLS[id], [ic, , explica] = efeito(sk), p = el("p"); p.append(el("i", "", ic), el("b", "", short(id)), document.createTextNode(" " + explica(Math.round(sk.aMult * 100)))); guia.append(p); }
+    const plat = el("p"); plat.append(el("i", "", "🎪"), el("b", "", "PLATEIA"), document.createTextNode(" cheia: cura o time e todos usam a habilidade")); guia.append(plat);
+    UI.panel(row, phase === "fight" ? crowdBtn : UI.row(go1), guia, UI.row(auto, speed, UI.button("Mudar time", () => go("book"))),
       m && phase !== "fight" ? el("p", "hint warn", `${m.name}: ${m.desc}`) : "",
-      el("p", "hint", syn.list.length ? "✦ " + syn.list.join("  ✦ ") : "Sem sinergia: junte 2 do mesmo tipo, ou uma dupla que se conhece."),
+      el("p", "hint", syn.list.length ? "✦ Bônus do time: " + syn.list.join("  ✦ ") : "Dica: 2 palhaços do mesmo tipo dão bônus ao time."),
       trick && phase !== "fight" ? el("p", "hint ok", "Truque pronto: " + TRICKS.find(x => x[0] === trick)[2]) : "",
-      el("p", "hint", `${relics}  ·  Toque num inimigo para focar. Toque no chefe quando ele preparar o pisão. Recorde: onda ${state.bestWave}.`));
+      el("p", "hint", relics),
+      el("p", "hint", `Toque num inimigo para atacar ele primeiro. Chefe vai pisar? Toque nele! Recorde: onda ${state.bestWave}.`));
     paintBars();
   }
   function paintBars() {
@@ -14566,7 +14588,7 @@ const Guia = (() => {
     ["summon", "🎁", "Invocar", ["Uma invocação custa 150 💧; dez de uma vez custam 1.350 💧 e garantem pelo menos uma Rara.", "Lendária é garantida a cada 40 invocações e Alfa a cada 150.", "Repetidos viram fragmentos ✦, que sobem as estrelas do palhaço.", "🗝️ Camarim Secreto (aba Coleção): 5 palhaços lendários que não saem na invocação. Abrem nos níveis 5, 10, 15, 20 e 25 da conta e custam de 8.000 a 35.000 💧."]],
     ["book", "📖", "Coleção e evolução", ["Toque num palhaço para ver ataque, vida, habilidade e história.", "Suba o nível com 💧 e as estrelas com ✦. Os dois deixam o palhaço mais forte em todos os modos."]],
     ["camp", "🎪", "A Caravana do Abismo (campanha)", ["10 capítulos, cada um com fases, diálogos e um chefe. Toque num inimigo para focar o ataque nele.", "Apare golpes anunciados com a Reverência e guarde o Riso para atordoar. Usar palhaços diferentes em seguida faz sequência.", "O confete 🎊 compra melhorias no Camarim. Vencer um capítulo entrega roupa, móvel ou pet exclusivo.", "A conversa de cada capítulo traz um palhaço convidado para a luta do chefe: com ❤️ o chefe começa abalado; com 🪙 ele chega furioso, mas paga 50% mais 💧."]],
-    ["battle", "⚔️", "Batalha", ["Seu time de 3 enfrenta ondas cada vez mais fortes. Toque nos botões para usar as habilidades quando carregarem.", "Dois do mesmo tipo dão sinergia. Ondas pares e chefes oferecem relíquias, que valem até a primeira derrota.", "Entre as outras ondas você escolhe um truque de bastidor. O ! enchendo avisa o golpe do inimigo; quando o chefe preparar o pisão, toque nele para cancelar."]],
+    ["battle", "⚔️", "Batalha", ["Seu time de até 5 enfrenta ondas cada vez mais fortes. Quando a barra amarela de um palhaço encher, toque nele para usar a habilidade.", "Dois do mesmo tipo dão sinergia. Ondas pares e chefes oferecem relíquias, que valem até a primeira derrota.", "Entre as outras ondas você escolhe um truque de bastidor. O ! enchendo avisa o golpe do inimigo; quando o chefe preparar o pisão, toque nele para cancelar."]],
     ["rpg", "🗺️", "RPG: uma noite no abismo", ["Só o palhaço escolhido entra na noite. Arraste o dedo para andar; as armas atacam sozinhas. Pegue experiência, escolha armas e itens a cada nível e abra baús.", "Sobreviva 10 minutos até amanhecer. Poderes permanentes são comprados com 💧. Há piloto automático.", "Três lugares, cada um com seu chefe (abrem com 3 e 5 minutos de recorde). Duas armas evoluídas certas viram uma fusão no próximo baú."]],
     ["hell", "🔥", "Inferno de Lona", ["O circo por baixo do circo, visto pelos seus olhos. Só aparecem os palhaços que você já invocou, cada um no seu emprego.", "Arraste para andar e virar. Toque num palhaço para conversar (ou chamar para te acompanhar), em objetos para mexer, no mapa para ampliar e no elevador para trocar de andar.", "Há 15 páginas do Livro do Abismo e 9 segredos escondidos. Paredes com rachadura podem não ser paredes."]],
     ["atr", "👁️", "Atrações em 1ª Pessoa", ["Cinco passeios vistos pelos seus olhos: trem-fantasma, montanha desgovernada, vigia da noite, salão dos espelhos e passeio no circo.", "Para andar, arraste o dedo: para cima anda, para os lados vira. Um toque rápido joga torta, escolhe ou conversa.", "Cada atração guarda seu recorde e paga ingressos no fim."]],
