@@ -5800,11 +5800,13 @@ function flushBubbles(g) {
     if (!best) continue; // sem lugar livre: espera a vez
     const { x: bx, y: by } = best;
     taken.push(best);
-    g.fillStyle = "#1a0a24"; g.fillRect(bx - 2, by, bw + 4, bh); g.fillRect(bx, by - 2, bw, bh + 4);
-    g.fillStyle = b.bg; g.fillRect(bx, by, bw, bh);
-    const tx = clamp(b.x, bx + 8, bx + bw - 8);
-    if (by < b.y) { g.fillRect(tx - 4, by + bh, 8, 3); g.fillRect(tx - 2, by + bh + 3, 4, 3); }
-    g.fillStyle = "#231030"; lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + alt + i * alt));
+    // balão transparente: a cena continua visível atrás; o texto claro com contorno segue legível
+    const tx = clamp(b.x, bx + 10, bx + bw - 10);
+    g.fillStyle = "rgba(14,4,20,.42)"; g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 9) : g.rect(bx, by, bw, bh); g.fill();
+    g.globalAlpha = 0.55; g.strokeStyle = b.bg; g.lineWidth = 1.2; g.stroke();
+    if (by < b.y) { g.fillStyle = b.bg; g.beginPath(); g.moveTo(tx - 4, by + bh); g.lineTo(tx + 4, by + bh); g.lineTo(tx, by + bh + 6); g.fill(); }
+    g.globalAlpha = 1; g.lineWidth = 3; g.lineJoin = "round"; g.strokeStyle = "rgba(10,2,14,.9)"; g.fillStyle = "#fff6e4";
+    lines.forEach((l, i) => { g.strokeText(l, bx + bw / 2, by + alt + i * alt); g.fillText(l, bx + bw / 2, by + alt + i * alt); });
   }
   bubbles.length = 0;
 }
@@ -9406,7 +9408,7 @@ scenes.rpg = (() => {
       if (run.chat) {
         const c = run.chat; g.font = "14px system-ui, sans-serif"; let rows = 1, probe = ""; for (const word of c.text.split(" ")) { const next = probe ? probe + " " + word : word; if (g.measureText(next).width > w - 90 && probe) { rows++; probe = word; } else probe = next; }
         const bh = Math.max(86, 40 + rows * 17), y = h - bh - 8; reserve(8, y, w - 16, bh);
-        g.fillStyle = "rgba(14,6,14,.9)"; g.fillRect(8, y, w - 16, bh); g.strokeStyle = "#8c6c38"; g.lineWidth = 1; g.strokeRect(8.5, y + 0.5, w - 17, bh - 1);
+        g.fillStyle = "rgba(14,6,14,.48)"; g.fillRect(8, y, w - 16, bh); g.strokeStyle = "#8c6c38"; g.lineWidth = 1; g.strokeRect(8.5, y + 0.5, w - 17, bh - 1);
         g.save(); g.beginPath(); g.rect(10, y + 2, 52, bh - 4); g.clip(); Art.blit(g, c.who, "idle", t, 36, y + 82, 1.05); g.restore();
         g.textAlign = "left"; g.font = `13px "IM Fell English SC", Georgia, serif`; g.fillStyle = "#f0d090"; g.fillText(short(c.who), 68, y + 17);
         g.font = "14px system-ui, sans-serif"; g.fillStyle = "#fff4e4";
@@ -13098,7 +13100,7 @@ scenes.hell = (() => {
   function legendaFixa(g, txt, baixo) {
     g.font = "italic 13px Georgia, serif"; g.textAlign = "center";
     const linhas = []; let l = ""; for (const p of txt.split(" ")) { if (l && g.measureText(l + " " + p).width > W - 32) { linhas.push(l); l = p; } else l = l ? l + " " + p : p; } linhas.push(l);
-    const y = baixo - linhas.length * 17; g.fillStyle = "rgba(10,2,16,.84)"; g.fillRect(8, y - 2, W - 16, linhas.length * 17 + 8); g.fillStyle = "#ffe9b8"; linhas.forEach((s, i) => g.fillText(s, W / 2, y + 14 + i * 17));
+    const y = baixo - linhas.length * 17; g.fillStyle = "rgba(10,2,16,.5)"; g.fillRect(8, y - 2, W - 16, linhas.length * 17 + 8); g.fillStyle = "#ffe9b8"; linhas.forEach((s, i) => g.fillText(s, W / 2, y + 14 + i * 17));
   }
 
   /* ---------- atualização ---------- */
