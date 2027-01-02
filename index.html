@@ -3397,14 +3397,14 @@ const Abismo = (() => {
     }
 
     /* ---- pose ---- */
-    let dx = 0, dy = 0, curva = 0, cabRot = 0.08, boca = 1.2, peE = [-11, 0], peD = [11, 0], maoE = [-25, 44], maoD = [25, 44], garra = 0;
+    let dx = 0, dy = 0, curva = 0, cabRot = 0.08, boca = 1.2, peE = [-11, 0], peD = [11, 0], maoE = [-28, 42], maoD = [31, 40], garra = 0;
     const resp = onda * 0.8;
-    if (anim === "idle") { dy = -resp; cabRot = 0.08 + (q === 5 ? 0.22 : q === 6 ? 0.16 : 0); maoE = [-24 - resp, 44 + resp]; maoD = [25 + resp, 43]; garra = q > 4 ? 1 : 0; }
-    else if (anim === "walk") { dy = -Math.abs(Math.cos(f * TAU)) * 3; peE = [-9 + onda * 9, -Math.max(0, Math.cos(f * TAU)) * 9]; peD = [9 - onda * 9, -Math.max(0, -Math.cos(f * TAU)) * 9]; maoE = [-23 - onda * 9, 42 - Math.abs(onda) * 3]; maoD = [23 - onda * 9, 42]; curva = 2.5; cabRot = 0.12 + onda * 0.05; }
-    else if (anim === "attack") { dx = [-4, -8, 5, 14, 10, 3][q]; curva = [-2, -4, 5, 9, 7, 3][q]; maoD = [[24, 20], [12, -26], [38, -10], [44, 22], [36, 32], [27, 40]][q]; maoE = [[-26, 34], [-34, 20], [-18, 26], [-30, 30], [-28, 36], [-25, 42]][q]; boca = [2, 4, 8, 9, 5, 2][q]; peD = [15, 0]; peE = [-15, 0]; garra = 1; }
+    if (anim === "idle") { dy = -resp; cabRot = 0.08 + (q === 5 ? 0.22 : q === 6 ? 0.16 : 0); maoE = [-28 - resp, 42 + resp]; maoD = [31 + resp, 40]; garra = q > 4 ? 1 : 0; }
+    else if (anim === "walk") { dy = -Math.abs(Math.cos(f * TAU)) * 3; peE = [-9 + onda * 9, -Math.max(0, Math.cos(f * TAU)) * 9]; peD = [9 - onda * 9, -Math.max(0, -Math.cos(f * TAU)) * 9]; maoE = [-27 - onda * 8, 40 - Math.abs(onda) * 3]; maoD = [31 - onda * 6, 39]; curva = 2.5; cabRot = 0.12 + onda * 0.05; }
+    else if (anim === "attack") { dx = [-4, -8, 5, 14, 10, 3][q]; curva = [-2, -4, 5, 9, 7, 3][q]; maoD = [[30, 20], [20, -26], [36, -10], [38, 22], [35, 31], [32, 39]][q]; maoE = [[-26, 34], [-34, 20], [-18, 26], [-30, 30], [-28, 36], [-25, 42]][q]; boca = [2, 4, 8, 9, 5, 2][q]; peD = [15, 0]; peE = [-15, 0]; garra = 1; }
     else if (anim === "cast") { const u = Math.sin(f * Math.PI); dy = -u * 7; curva = -u * 4; maoE = [-26 - u * 10, 44 - u * 70]; maoD = [26 + u * 10, 44 - u * 70]; boca = 1 + u * 8; cabRot = -u * 0.18; peE = [-11, -u * 5]; peD = [11, -u * 3]; garra = 1; }
     else if (anim === "cheer") { const u = Math.abs(onda); dy = -u * 9; maoE = [-30, -12 - onda * 8]; maoD = [30, -12 + onda * 8]; boca = 3 + u * 6; cabRot = onda * 0.2; peE = [-13, -u * 3]; peD = [13, -u * 3]; garra = 1; }
-    else if (anim === "hurt") { dx = -6 - q; curva = -7; cabRot = -0.35; boca = 8; maoE = [-30, 12]; maoD = [16, 10]; garra = 1; }
+    else if (anim === "hurt") { dx = -6 - q; curva = -7; cabRot = -0.35; boca = 8; maoE = [-32, 14]; maoD = [32, 12]; garra = 1; }
     else { dy = 24 + resp; curva = 7; cabRot = anim === "sleep" ? 0.5 : 0.28; peE = [-20, 0]; peD = [20, 0]; maoE = [-18, 38]; maoD = [19, 38]; boca = anim === "sleep" ? 3 : 1; }
     const fechado = anim === "sleep" || pisca;
 
@@ -3464,7 +3464,9 @@ const Abismo = (() => {
 
     /* ---- braço com mão de dedos longos ---- */
     const braco = (ombro, alvo, d, cor, item) => {
-      const b = [peito[0] + alvo[0], om + alvo[1]], k = junta(ombro, b, 27, 27, d * (alvo[1] < 0 ? -1 : 1));
+      const b = [peito[0] + alvo[0], om + alvo[1]];
+      const k1 = junta(ombro, b, 24, 23, 1), k2 = junta(ombro, b, 24, 23, -1), nota = p => d * p[0] + p[1] * 0.35; // o cotovelo dobra sempre para fora
+      const k = nota(k1) > nota(k2) ? k1 : k2;
       const osso = traje === "ossada" || cabeca === "caveira" && d > 0;
       if (traje === "armadura") { membro(ombro, k, 5.4, 3.8, ACO); membro(k, b, 4.6, 2.8, sombra(ACO, 0.15)); oval(k[0], k[1], 4.4, 4.4, ACO); forma([[k[0], k[1] - 3], [k[0] + d * 9, k[1] - 1], [k[0], k[1] + 3]], ACO); }
       else if (osso) { membro(ombro, k, 2.6, 1.9, OSSO); ossos(k, b, 1.3); forma([[ombro[0] - 5, ombro[1] - 2], [ombro[0] + 5, ombro[1] - 2], [k[0] + 5, k[1] - 6], [k[0] + 2, k[1] + 3], [k[0], k[1] - 5], [k[0] - 3, k[1] + 5], [k[0] - 6, k[1] - 3]], cor); }
@@ -3504,7 +3506,6 @@ const Abismo = (() => {
 
     /* ---- monta o corpo de trás para a frente ---- */
     const braçoCor = traje === "vestido" ? sombra(pano, 0.1) : manga;
-    braco(ombroE, maoE, -1, braçoCor);
     if (!mont && traje !== "vestido") { perna(-1, peE, sombra(calca2, 0.15)); perna(1, peD, calca); }
     if (traje === "vestido") { // hábito fechado até o chão, com contas
       trapo([quadril[0], quadril[1] - 8], PE + 2, 9, 27, sombra(pano, 0.18), id + 11, onda * 3 - curva);
@@ -3560,6 +3561,7 @@ const Abismo = (() => {
       for (const d of [-1, 1]) { oval(pcx + d * 18, om + 1, 10, 7.5, ACO, {}, d * 0.35); forma([[pcx + d * 16, om - 5], [pcx + d * 30, om - 17], [pcx + d * 25, om]], sombra(ACO, 0.1)); forma([[pcx + d * 23, om - 2], [pcx + d * 36, om - 5], [pcx + d * 26, om + 5]], sombra(ACO, 0.2)); }
     } else forma([[pcx - 14, om - 1], [pcx + 14, om - 1], [pcx + 8, pcy + 12], [qx + 8, qy], [qx - 8, qy], [pcx - 8, pcy + 12]], pano);
     if (mont) { perna(-1, peE, sombra(calca2, 0.15)); perna(1, peD, calca); }
+    braco(ombroE, maoE, -1, braçoCor);
     // ombros: farrapos ou gola
     if (traje !== "armadura") for (const d of [-1, 1]) forma([[pcx + d * 5, om - 4], [pcx + d * 19 * gordo, om - 1], [pcx + d * 22 * gordo, om + 9], [pcx + d * 17, om + 5], [pcx + d * 15, om + 12], [pcx + d * 11, om + 4]], sombra(manga, 0.1));
     // corrente enrolada
