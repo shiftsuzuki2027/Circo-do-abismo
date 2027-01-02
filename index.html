@@ -167,7 +167,7 @@ header h1{font-weight:400;font-size:15px;color:#d8b878;text-shadow:0 2px 0 #4c0c
 @media not all and (orientation:landscape) and (max-height:600px){[data-scene=hell] #panel{max-height:46%}}
 .ifala{background:#f2e6cc;color:#1c0c14;border-radius:10px;padding:8px 10px;border:2px solid #8c6c38}.ifala p{margin:6px 0 0;font-size:14px;line-height:1.35}.icab{display:flex;gap:8px;align-items:center}.icab canvas{width:34px;height:40px;flex:none}.icab b{display:block;font-size:13px}.icab small{display:block;font-size:11px;opacity:.75}
 .iopts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}.iopts button{min-height:34px;padding:4px 6px;font-size:13px}
-#modal .btn.wide+.row{margin-top:10px}
+#modal .btn.wide+.row{margin-top:10px}#modal .btn.reembolso{font-size:13px;min-height:0;padding:6px 10px;margin-top:-4px;opacity:.85}
 .ipag{text-align:left;border-bottom:1px solid #5c4424;padding:6px 0}.ipag b{color:#ffd978}.ipag p{margin:3px 0 0;font-size:13px;line-height:1.35}
 [data-scene=stage] #fullbtn{display:block}
 [data-scene=stage] #panel{max-height:31%;padding:6px 10px}
@@ -8887,10 +8887,18 @@ scenes.rpg = (() => {
   function lojaMeta() {
     const m = state.rpgMeta || (state.rpgMeta = {});
     const nodes = [el("h2", "", "🔮 Poderes permanentes"), el("p", "", `Você tem ${Math.floor(state.souls)} 💧`)];
+    // o reembolso devolve exatamente o que foi pago por cada nível
+    const pago = (q, i) => Math.round(q[5] * Math.pow(1.7, i));
+    const redesenha = () => { const y = $("modal").firstElementChild.scrollTop; lojaMeta(); $("modal").firstElementChild.scrollTop = y; };
+    const devolve = (valor, f) => { f(); gain(valor); save(); Sound.sfx("coin"); UI.toast(`↩️ +${valor} 💧 devolvidas`); redesenha(); };
+    let total = 0;
     for (const q of META) {
-      const l = meta(q[0]), full = l >= q[4], b = UI.button("", () => { if (!spend(metaCost(q))) return UI.toast("Faltam lágrimas"); m[q[0]] = l + 1; save(); Sound.sfx("levelup"); UI.hud(); lojaMeta(); }, "wide carta");
+      const l = meta(q[0]), full = l >= q[4], b = UI.button("", () => { if (!spend(metaCost(q))) return; m[q[0]] = l + 1; save(); Sound.sfx("levelup"); UI.hud(); redesenha(); }, "wide carta");
       b.append(el("em", "", q[1]), el("b", "", `${q[2]} ${"▮".repeat(l)}${"▯".repeat(q[4] - l)}`), el("span", "", full ? `${q[3]} · completo` : `${q[3]} · ${metaCost(q)} 💧`)); b.disabled = full; nodes.push(b);
+      for (let i = 0; i < l; i++) total += pago(q, i);
+      if (l) { const v = pago(q, l - 1); nodes.push(UI.button(`↩️ Reembolsar 1 nível de ${q[2]} (+${v} 💧)`, () => devolve(v, () => m[q[0]] = l - 1), "wide reembolso")); }
     }
+    if (total) nodes.push(UI.button(`↩️ Reembolsar tudo (+${total} 💧)`, () => devolve(total, () => { for (const q of META) delete m[q[0]]; }), "big red wide"));
     nodes.push(UI.button("Fechar", () => UI.close(), "big wide"));
     UI.modal(...nodes);
   }
