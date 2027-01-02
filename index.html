@@ -6162,6 +6162,186 @@ const Scenery = (() => {
   return { tent, arena, glow, vignette, layer, R, fog, decor, trust, TRUST, reseed: s => (seed = s), rnd: () => rnd() };
 })();
 
+/* ===== CARÃO: a cabeça gigante da entrada, esculpida pixel a pixel (relevo + luz + sombra), feita uma vez só ===== */
+const Carao = (() => {
+  const P = 225, X0 = -1.38, Y0 = -1.55, LX = 2.76, LY = 2.93, EX = 0.41, EY = -0.22;
+  let pronto = null;
+  const hash = (x, y) => { let n = x * 374761393 + y * 668265263 | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3) * 0.15;
+  function crack(x, y) { // distância entre as duas células mais próximas = fio da rachadura
+    const i = Math.floor(x), j = Math.floor(y); let a = 9, b = 9;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ci = i + di, cj = j + dj, dx = ci + hash(ci, cj) - x, dy = cj + hash(ci + 57, cj + 131) - y, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+    return Math.sqrt(b) - Math.sqrt(a);
+  }
+  const sm = (a, b, x) => { const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); };
+  const gauss = (x, y, cx, cy, rx, ry) => { const a = (x - cx) / rx, b = (y - cy) / ry, q = a * a + b * b; return q > 9 ? 0 : Math.exp(-q); };
+  const MW = 0.76, topo = x => 0.52 - 0.22 * (x / MW) ** 2, fundo = x => 1.17 - 0.87 * (x / MW) ** 4;
+  const DENTES_C = [], DENTES_B = [];
+  for (let i = -6; i <= 6; i++) DENTES_C.push({ x: i * 0.108 + (hash(i, 3) - 0.5) * 0.02, w: 0.05 + hash(i, 5) * 0.012, l: (Math.abs(i) === 2 ? 0.31 : 0.17 + hash(i, 7) * 0.08) * (1 - Math.abs(i) * 0.045), tom: hash(i, 9) });
+  for (let i = -5; i <= 5; i++) DENTES_B.push({ x: i * 0.112 + 0.054 * 0.3, w: 0.046 + hash(i, 15) * 0.012, l: (Math.abs(i) === 3 ? 0.22 : 0.1 + hash(i, 17) * 0.07), tom: hash(i, 19) });
+
+  /* um ponto do rosto: altura, cor, brilho */
+  function ponto(x, y, fechado, o) {
+    const nx = x / 1.0, ny = (y + 0.02) / 1.34, afina = 1 - sm(0.2, 1.3, y) * 0.16, q = (nx / afina) ** 2 + ny * ny;
+    o.a = 1 - sm(0.985, 1.005, q); if (o.a <= 0) return;
+    let z = Math.sqrt(Math.max(0, 1 - q)) * 0.75 + 0.05, r = 226, g = 216, b = 196, brilho = 0.16, dur = 18, ao = 1;
+    const ax = Math.abs(x), lado = x < 0 ? -1 : 1;
+    // ossos do rosto
+    z += 0.17 * gauss(ax, y, 0.42, -0.45, 0.33, 0.1) + 0.15 * gauss(ax, y, 0.62, 0.08, 0.22, 0.16) - 0.09 * gauss(ax, y, 0.74, 0.5, 0.17, 0.22) - 0.27 * gauss(ax, y, EX, EY, 0.25, 0.17) + 0.13 * gauss(x, y, 0, -0.12, 0.09, 0.3) + 0.1 * gauss(x, y, 0, 1.28, 0.28, 0.13) + 0.05 * gauss(x, y, 0, -0.86, 0.6, 0.25);
+    // sulcos do sorriso e rugas
+    const sulco = 0.17 + sm(0.1, 0.34, y) * 0.62, ds = (ax - sulco) / 0.035; if (y > 0.08 && y < 0.36) z -= 0.07 * Math.exp(-ds * ds) * sm(0.08, 0.16, y);
+    const n1 = fbm(x * 5 + 3, y * 5), n2 = fbm(x * 17, y * 17 + 9);
+    if (y < -0.62) z += Math.sin(y * 46 + n1 * 5 + x * x * 7) * 0.007 * sm(-0.62, -0.75, y) * (1 - sm(0.45, 0.75, ax));
+    const pe = gauss(ax, y, 0.68, EY, 0.1, 0.13); if (pe > 0.05) z += Math.sin(Math.atan2(y - EY, ax - EX) * 22) * 0.012 * pe;
+    // maquiagem branca suja
+    const suj = sm(0.4, 0.75, n1); r -= suj * 46; g -= suj * 52; b -= suj * 48;
+    const borda = sm(0.5, 1, q); r -= borda * 52; g -= borda * 62; b -= borda * 50;
+    const ponta = n2 - 0.5; r += ponta * 20; g += ponta * 18; b += ponta * 16; z += ponta * 0.008 + (noise(x * 70, y * 70) - 0.5) * 0.004;
+    const casca = sm(0.62, 0.66, fbm(x * 3.3 + 20, y * 3.3 + 4) + q * 0.08); if (casca > 0) { r += (128 - r) * casca * 0.8; g += (104 - g) * casca * 0.8; b += (104 - b) * casca * 0.8; z -= casca * 0.009; brilho *= 1 - casca * 0.7; }
+    // losangos pretos nos olhos, sobrancelhas e lágrima
+    const torto = (n2 - 0.5) * 0.16, losango = Math.abs(ax - EX - (y - EY) * 0.06) / 0.25 + Math.abs(y - EY) / (y < EY ? 0.52 : 0.62) + torto;
+    let tinta = 1 - sm(0.93, 1.03, losango); tinta = Math.max(tinta, gauss(ax, y, EX, EY, 0.2, 0.13) * 1.15); tinta = Math.min(1, tinta);
+    if (tinta > 0) { r += (28 + n2 * 22 - r) * tinta; g += (12 + n2 * 10 - g) * tinta; b += (22 + n2 * 14 - b) * tinta; brilho += tinta * 0.12; }
+    const sob = -0.5 - 0.2 * Math.sin(sm(0.08, 0.78, ax) * 2.7) + (ax - 0.4) * -0.06, dsb = Math.abs(y - sob) / (0.045 * (1 - sm(0.45, 0.8, ax) * 0.75));
+    if (ax > 0.1 && ax < 0.78 && dsb < 1.3) { const k = 1 - sm(0.8, 1.2, dsb + torto * 2); r += (122 - r) * k; g += (14 - g) * k; b += (28 - b) * k; z += k * 0.014; }
+    const lag = Math.max(gauss(x, y, -EX - 0.02, 0.17, 0.035, 0.07), gauss(x, y, -EX - 0.035, 0.31, 0.028, 0.04)); if (lag > 0.35) { const k = sm(0.35, 0.6, lag); r += (24 - r) * k; g += (8 - g) * k; b += (16 - b) * k; }
+    // rachaduras na tinta
+    const cr = crack(x * 7.5 + n2 * 0.9, y * 7.5 + n1 * 0.9), onde = sm(0.38, 0.62, fbm(x * 2.2 + 8, y * 2.2) + borda * 0.22);
+    if (cr < 0.06 && onde > 0) { const k = (1 - cr / 0.06) * onde; r *= 1 - k * 0.68; g *= 1 - k * 0.72; b *= 1 - k * 0.68; z -= k * 0.012; }
+    // pálpebras e olhos
+    const ex = ax - EX, ey = (y - EY) - ex * -0.16, olho = (ex / 0.165) ** 2 + (ey / (ey < 0 ? 0.105 : 0.095)) ** 2;
+    if (olho < 2.6) {
+      z += 0.055 * Math.exp(-(((Math.sqrt(olho) - 1.14) / 0.17) ** 2));
+      if (olho < 1) {
+        if (fechado) { z += Math.sqrt(1 - olho) * 0.1 + 0.02; r = 62 + n2 * 26; g = 30 + n2 * 14; b = 40 + n2 * 16; const f = Math.abs(ey - 0.02 + ex * ex * 1.6); if (f < 0.012) { r = g = b = 6; z -= 0.02; } }
+        else {
+          z = z + Math.sqrt(1 - olho) * 0.12; const veia = crack(x * 24 + n1 * 3, y * 24) < 0.07 ? sm(0.15, 0.8, olho) : 0, s = sm(0.25, 1, olho);
+          r = 240 - s * 70; g = 214 - s * 130; b = 150 - s * 100; r -= veia * 30; g -= veia * 80; b -= veia * 50; brilho = 0.9; dur = 60; ao = 1 - sm(0.45, 1, olho) * 0.6 - sm(0, -0.09, ey) * 0.2;
+        }
+      } else if (olho < 1.35) { const k = 1 - sm(1.05, 1.35, olho); r += (130 - r) * k * 0.85; g += (30 - g) * k * 0.85; b += (38 - b) * k * 0.85; brilho += 0.25 * k; }
+    }
+    // boca: lábios pintados, gengiva, garganta e dentes
+    const t = topo(x), f = fundo(x), dentroX = ax < MW, d = dentroX ? Math.min(y - t, f - y) : -Math.hypot(ax - MW, y - 0.3);
+    const canto = Math.abs(y - (0.3 - (ax - MW) * 1.15)) / (0.07 * (1 - sm(MW, MW + 0.2, ax)) + 0.004);
+    if (d < 0) {
+      const larg = y > 0.75 ? 0.13 : 0.11;
+      let lab = 1 - sm(larg * 0.75, larg, -d + torto * 0.08); if (ax > MW - 0.05 && ax < MW + 0.2) lab = Math.max(lab, 1 - sm(0.6, 1.1, canto));
+      if (lab > 0) {
+        const perfil = Math.sin(Math.min(1, -d / larg) * Math.PI), ranh = noise(x * 55, y * 9) - 0.5;
+        r += (150 + ranh * 44 - r) * lab; g += (16 + ranh * 10 - g) * lab; b += (34 + ranh * 14 - b) * lab; z += lab * (perfil * 0.085 + ranh * 0.008); brilho += lab * 0.55; dur = 34;
+      }
+    } else {
+      const fu = sm(0, 0.16, d); z = 0.46 - fu * 0.7 - sm(0, 0.03, d) * 0.12;
+      const garg = gauss(x, y, 0, 0.88, 0.4, 0.22), estria = Math.sin(y * 44 + x * x * 30) * 0.5 + 0.5;
+      r = 40 - fu * 30 + garg * (44 + estria * 26); g = 4 + garg * 6; b = 14 - fu * 8 + garg * 14; brilho = 0.25; ao = 1 - fu * 0.55;
+      const lingua = gauss(x, y, 0.02, 1.06, 0.3, 0.13); if (lingua > 0.35) { const k = sm(0.35, 0.55, lingua); r += (128 + n2 * 40 - r) * k; g += (22 - g) * k; b += (44 - b) * k; z += k * (lingua * 0.22 - Math.exp(-((x / 0.02) ** 2)) * 0.035); brilho = 0.7; ao = 0.85; }
+      const gc = y - t, gb = f - y;
+      if (gc < 0.055 || gb < 0.05) { r = 104 + n2 * 50; g = 20; b = 36; z = 0.34 + (noise(x * 30, y * 30)) * 0.02; brilho = 0.6; ao = 0.8; }
+      for (const [lista, dy, up] of [[DENTES_C, gc - 0.025, 0], [DENTES_B, gb - 0.022, 1]]) {
+        if (dy < 0 || dy > 0.33) continue;
+        for (const D of lista) {
+          if (dy > D.l) continue; const k = dy / D.l, meia = D.w * (1 - k ** 1.7 * 0.94), dx = x - D.x - (up ? -1 : 1) * k * k * D.x * 0.05;
+          if (Math.abs(dx) < meia) {
+            const c = dx / meia, mancha = fbm(x * 40 + D.tom * 9, y * 22), raiz = 1 - sm(0, 0.5, k);
+            r = 232 - D.tom * 30 - raiz * 70 - mancha * 40; g = 218 - D.tom * 36 - raiz * 100 - mancha * 48; b = 176 - D.tom * 40 - raiz * 96 - mancha * 48;
+            if (crack(x * 30, y * 10 + D.tom * 7) < 0.05 && D.tom > 0.4) { r *= 0.6; g *= 0.55; b *= 0.5; }
+            z = 0.4 + Math.sqrt(1 - c * c) * meia * 1.5 - k * 0.03; brilho = 0.75; dur = 45; ao = 1 - Math.abs(c) ** 3 * 0.35;
+          } else if (Math.abs(dx) < meia + 0.012) ao *= 0.6;
+        }
+      }
+    }
+    // nariz de bola
+    const nd = (x * x + (y - 0.14) ** 2) / (0.215 * 0.215);
+    if (nd < 1) { const h = Math.sqrt(1 - nd), poro = noise(x * 60, y * 60) - 0.5; z = 0.78 + h * 0.25 + poro * 0.006; r = 172 + poro * 40; g = 14 + poro * 10; b = 30 + poro * 10; brilho = 1.1; dur = 38; ao = 1; const c2 = crack(x * 16 + 3, y * 16); if (c2 < 0.04 && y > 0.18) { r *= 0.55; b *= 0.6; } }
+    else if (nd < 1.5) ao *= 0.55 + sm(1, 1.5, nd) * 0.45;
+    o.z = z; o.r = r; o.g = g; o.b = b; o.s = brilho; o.d = dur; o.ao = ao;
+  }
+
+  function pintar(rx, ry, rw, rh, fechado) {
+    const w = Math.round(rw * P), h = Math.round(rh * P), N = w * h;
+    const Z = new Float32Array(N), C = new Float32Array(N * 3), S = new Float32Array(N), E = new Float32Array(N), A = new Float32Array(N), O = new Float32Array(N), o = {};
+    for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) {
+      o.z = 0; ponto(rx + i / P, ry + j / P, fechado, o); A[k] = o.a; if (o.a <= 0) continue;
+      Z[k] = o.z; C[k * 3] = o.r; C[k * 3 + 1] = o.g; C[k * 3 + 2] = o.b; S[k] = o.s; E[k] = o.d; O[k] = o.ao;
+    }
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"), img = c.createImageData(w, h), px = img.data;
+    const norm = v => { const m = Math.hypot(...v); return v.map(n => n / m); };
+    const K = norm([-0.5, 0.42, 0.76]), R = norm([0.85, -0.45, 0.28]), Hk = norm([K[0], K[1], K[2] + 1]), Hl = norm([0.35, -0.6, 1.72]);
+    const at = (i, j) => Z[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))];
+    for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) {
+      if (A[k] <= 0) continue;
+      let nx = -(at(i + 2, j) - at(i - 2, j)) * P / 4, ny = -(at(i, j + 2) - at(i, j - 2)) * P / 4, nz = 1.15; const m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m;
+      let sombra = 1; // sombra projetada pela luz quente, que vem de baixo à esquerda
+      for (let p = 4; p <= 56; p += 5) { const dif = at(i + Math.round(K[0] * p), j + Math.round(K[1] * p)) - (Z[k] + K[2] * p / P * 1.25); if (dif > 0) sombra = Math.min(sombra, 1 - Math.min(1, dif * 16) * 0.75); }
+      let viz = 0; for (const [a, b] of [[-9, 0], [9, 0], [0, -9], [0, 9], [-6, -6], [6, 6], [-6, 6], [6, -6]]) viz += Math.max(0, at(i + a, j + b) - Z[k]);
+      const ao = O[k] * Math.max(0.35, 1 - viz * 1.25);
+      const dk = Math.max(0, nx * K[0] + ny * K[1] + nz * K[2]) * sombra, dr = Math.max(0, nx * R[0] + ny * R[1] + nz * R[2]), ceu = Math.max(0, -ny) * 0.16;
+      const esp = (Math.pow(Math.max(0, nx * Hk[0] + ny * Hk[1] + nz * Hk[2]), E[k]) * sombra + Math.pow(Math.max(0, nx * Hl[0] + ny * Hl[1] + nz * Hl[2]), E[k] * 2) * 0.9) * S[k];
+      const aro = Math.pow(1 - nz, 2.2);
+      const lr = (0.2 + dk * 1.02 + dr * 0.16 + ceu * 0.4) * ao, lg = (0.15 + dk * 0.86 + dr * 0.3 + ceu * 0.5) * ao, lb = (0.23 + dk * 0.68 + dr * 0.62 + ceu) * ao;
+      px[k * 4] = C[k * 3] * lr + esp * 220 + aro * 70 * Math.max(0, nx) + aro * 50 * Math.max(0, ny);
+      px[k * 4 + 1] = C[k * 3 + 1] * lg + esp * 190 + aro * 60 * Math.max(0, nx);
+      px[k * 4 + 2] = C[k * 3 + 2] * lb + esp * 170 + aro * 150 * Math.max(0, nx);
+      px[k * 4 + 3] = A[k] * 255;
+    }
+    c.putImageData(img, 0, 0); return cv;
+  }
+
+  /* cabelo: milhares de fios enrolados, atrás e na frente das têmporas */
+  function cabelo(g, frente) {
+    let s = frente ? 91 : 17; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const tufos = frente ? [[0.93, -0.72, 0.2], [0.98, -0.42, 0.17], [0.76, -1.0, 0.17], [1.0, -0.12, 0.13]] : [[0.72, -1.08, 0.3], [0.98, -0.82, 0.34], [1.06, -0.46, 0.33], [1.08, -0.1, 0.3], [1.02, 0.24, 0.26], [0.96, 0.52, 0.2], [0.42, -1.25, 0.2]];
+    g.lineCap = "round";
+    // três camadas por tufo: fundo escuro, meio e brilho no alto, para ter volume
+    const camadas = [[[26, 2, 10], 0.022, 0.25, 0, 0], [[92, 8, 24], 0.008, 1, -0.1, -0.1], [[168, 24, 38], 0.0048, 0.85, -0.25, -0.28], [[240, 92, 78], 0.0025, 0.3, -0.36, -0.42]];
+    for (const d of [-1, 1]) for (const [cx, cy, raio] of tufos) {
+      g.fillStyle = "rgba(34,3,12,.92)"; g.beginPath(); g.arc(d * cx, cy, raio * 0.72, 0, 6.283); g.fill();
+      for (const [cor, esp, qt, ox, oy] of camadas) for (let n = 0; n < raio * qt * (frente ? 700 : 1100); n++) {
+        const a = r() * 6.283, esc = ox ? 0.68 : 1, q = Math.sqrt(r()) * raio * esc, x = d * cx + ox * raio + Math.cos(a) * q * 0.92, y = cy + oy * raio + Math.sin(a) * q, v = (r() - 0.5) * 26;
+        g.strokeStyle = `rgb(${cor[0] + v | 0},${Math.max(0, cor[1] + v * 0.3) | 0},${cor[2] + v * 0.4 + (d > 0 ? 26 : 0) | 0})`; g.lineWidth = esp * (0.6 + r() * 0.8);
+        const ini = r() * 6.283, cr = 0.016 + r() * 0.032; g.beginPath(); g.arc(x, y, cr, ini, ini + 2.2 + r() * 2.6); g.stroke();
+      }
+    }
+  }
+
+  function montar() {
+    const cara = pintar(X0, Y0, LX, LY, false);
+    const cv = document.createElement("canvas"); cv.width = cara.width; cv.height = cara.height; const g = cv.getContext("2d");
+    const mundo = () => g.setTransform(P, 0, 0, P, -X0 * P, -Y0 * P);
+    mundo(); cabelo(g, false); g.setTransform(1, 0, 0, 1, 0, 0); g.shadowColor = "rgba(8,0,6,.8)"; g.shadowBlur = 26; g.drawImage(cara, 0, 0); g.shadowBlur = 0; mundo(); cabelo(g, true);
+    const lid = [-1, 1].map(d => { const rx = d * EX - 0.22, ry = EY - 0.15; const c = pintar(rx, ry, 0.44, 0.3, true), q = c.getContext("2d"); q.globalCompositeOperation = "destination-in"; q.translate(c.width / 2, c.height / 2); q.scale(c.width / 2, c.height / 2); const f = q.createRadialGradient(0, 0, 0.6, 0, 0, 1); f.addColorStop(0, "#000"); f.addColorStop(1, "rgba(0,0,0,0)"); q.fillStyle = f; q.fillRect(-1, -1, 2, 2); return { c, x: rx, y: ry }; });
+    return { cv, lid };
+  }
+
+  /* desenha com o centro do rosto em (x, y); s = metade da largura da cabeça */
+  function draw(g, x, y, s) {
+    pronto = pronto || montar();
+    const q = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(pronto.cv, x + X0 * s, y + Y0 * s, LX * s, LY * s);
+    g.imageSmoothingEnabled = q;
+  }
+  /* o que se mexe: íris que acompanham, piscada e o fundo da garganta respirando */
+  function viva(g, x, y, s, t) {
+    const pisca = (t % 5.3) < 0.16, olha = Math.sin(t * 0.47) * 0.035 + Math.sin(t * 0.13) * 0.02, oy = Math.sin(t * 0.31) * 0.008;
+    const bola = (bx, by, rx, ry, cor) => { g.beginPath(); g.ellipse(bx, by, rx, ry, 0, 0, 6.2832); g.fillStyle = cor; g.fill(); };
+    const halo = (bx, by, rr, cor) => { const f = g.createRadialGradient(bx, by, 0, bx, by, rr); f.addColorStop(0, cor); f.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = f; g.fillRect(bx - rr, by - rr, rr * 2, rr * 2); };
+    g.save();
+    for (const d of [-1, 1]) {
+      const ex = x + d * EX * s, ey = y + EY * s;
+      if (pisca) { const L = pronto.lid[d < 0 ? 0 : 1]; g.drawImage(L.c, x + L.x * s, y + L.y * s, 0.44 * s, 0.3 * s); continue; }
+      g.save(); g.beginPath(); g.ellipse(ex, ey, 0.155 * s, 0.093 * s, d * -0.15, 0, 6.2832); g.clip();
+      const ix = ex + olha * s, iy = ey + oy * s, f = g.createRadialGradient(ix, iy, 0, ix, iy, 0.072 * s); f.addColorStop(0, "#fff2a0"); f.addColorStop(0.45, "#ffb020"); f.addColorStop(0.82, "#c03808"); f.addColorStop(1, "#300400");
+      bola(ix, iy, 0.07 * s, 0.07 * s, f); bola(ix, iy, 0.014 * s, 0.058 * s, "#0a0000"); bola(ix - 0.026 * s, iy - 0.028 * s, 0.016 * s, 0.012 * s, "rgba(255,255,255,.95)"); bola(ix + 0.022 * s, iy + 0.025 * s, 0.007 * s, 0.006 * s, "rgba(255,240,220,.6)");
+      g.restore();
+      g.globalCompositeOperation = "lighter"; halo(ex + olha * s, ey, 0.26 * s, "rgba(255,130,20,.26)"); g.globalCompositeOperation = "source-over";
+    }
+    g.globalCompositeOperation = "lighter"; halo(x, y + 0.86 * s, 0.46 * s, `rgba(190,30,40,${0.2 + 0.14 * Math.sin(t * 1.3) + 0.04 * Math.sin(t * 9)})`);
+    g.restore();
+  }
+  return { draw, viva };
+})();
+
 /* ===== CASA DOS RISOS: cenário pintado (estilo da pintura das cartas) ===== */
 const FunHouse = (() => {
   const TAU = Math.PI * 2, cache = new Map();
@@ -6212,27 +6392,8 @@ const FunHouse = (() => {
     }
 
     // a boca do palhaço é a entrada
-    g.save(); g.translate(cx, hz); g.scale(u, u);
-    oval(g, 0, -62, 106, 104, "rgba(6,1,8,.6)");
-    for (const d of [-1, 1]) for (let k = 0; k < 7; k++) oval(g, d * (82 + Math.sin(k * 2.1) * 12), -122 + k * 15, 22 - k, 18 - k * 0.6, k % 2 ? "#5e1426" : "#86202e"); // cabelo
-    g.beginPath(); g.moveTo(-88, 2); g.bezierCurveTo(-108, -96, -70, -158, 0, -160); g.bezierCurveTo(70, -158, 108, -96, 88, 2); g.closePath();
-    g.fillStyle = rad(g, -18, -118, 10, 150, "#eee2c6", "#b9a98e", "#5a4a48"); g.fill(); g.strokeStyle = "#160810"; g.lineWidth = 4; g.stroke();
-    g.save(); g.clip(); tinta(g, -110, -165, 220, 170, 420, ["rgba(60,30,30,.16)", "rgba(255,245,220,.18)"], 2); g.restore();
-    for (const d of [-1, 1]) { // olhos fundos com losango de pintura
-      path(g, [[d * 38, -154], [d * 50, -118], [d * 38, -82], [d * 26, -118]], "#46101e");
-      oval(g, d * 38, -116, 20, 15, "#12040a", d * 0.22);
-      g.strokeStyle = "#1a0810"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.moveTo(d * 12, -130); g.quadraticCurveTo(d * 36, -148, d * 66, -130); g.stroke();
-    }
-    oval(g, 0, -92, 19, 17, rad(g, -6, -99, 1, 24, "#ff8a78", "#c01c30", "#54081a")); oval(g, -6, -99, 5, 3.4, "rgba(255,240,230,.85)", -0.5);
-    // lábios, garganta e dentes
-    const boca = () => { g.beginPath(); g.moveTo(-70, -70); g.quadraticCurveTo(0, -84, 70, -70); g.bezierCurveTo(66, -20, 54, 4, 40, 4); g.lineTo(-40, 4); g.bezierCurveTo(-54, 4, -66, -20, -70, -70); g.closePath(); };
-    boca(); g.lineWidth = 17; g.strokeStyle = "#1c0610"; g.stroke(); g.lineWidth = 11; g.strokeStyle = "#a81c30"; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = "rgba(255,150,130,.55)"; g.stroke();
-    boca(); g.fillStyle = rad(g, 0, -20, 4, 74, "#000000", "#1a0410", "#4a0c1c"); g.fill();
-    g.save(); boca(); g.clip();
-    for (let i = -6; i <= 6; i++) { const x = i * 10.6, y = -77 + (i * i) * 0.17, L = 17 + (i % 2 ? 4 : 0) + r() * 4; path(g, [[x - 5.4, y - 3], [x + 5.4, y - 3], [x + (r() - 0.5) * 4, y + L]], lin(g, x - 5, y, x + 5, y, "#f2e6c4", "#9c8a62")); }
-    oval(g, 0, 4, 34, 15, rad(g, 0, -4, 2, 38, "#a4283c", "#3a0814"));
-    g.restore();
-    g.restore();
+    oval(g, cx, hz - 80 * u, 112 * u, 112 * u, "rgba(6,1,8,.55)");
+    Carao.draw(g, cx, hz - 1.16 * 72 * u, 72 * u);
 
     // placa torta
     g.save(); g.translate(cx, Math.max(18, hz - 178 * u)); g.rotate(-0.045);
@@ -6275,11 +6436,7 @@ const FunHouse = (() => {
     if (!c) { if (cache.size > 3) cache.clear(); c = document.createElement("canvas"); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const q = c.getContext("2d"); q.scale(dpr, dpr); paint(q, w, h, hz); cache.set(k, c); }
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, w, h); g.imageSmoothingEnabled = sm;
     const { x: cx, u } = cara(w, hz);
-    // olhos acesos que seguem de um lado para o outro e piscam devagar
-    const pisca = (t % 7.3) < 0.18 ? 0.1 : 1, olha = Math.sin(t * 0.37) * 6 + Math.sin(t * 0.11) * 3;
-    for (const d of [-1, 1]) { const ex = cx + (d * 38 + olha) * u, ey = hz - 116 * u; Scenery.glow(g, ex, ey, 24 * u, "rgba(255,190,60,.55)", pisca); oval(g, ex, ey, 5.5 * u, 5.5 * u * pisca, "#ffe08a"); oval(g, ex, ey, 1.5 * u, 4 * u * pisca, "#2a0a08"); }
-    // brilho que respira no fundo da garganta
-    const f = 0.5 + Math.sin(t * 0.9) * 0.5; Scenery.glow(g, cx, hz - 24 * u, 44 * u, "rgba(200,30,50,.35)", 0.35 + f * 0.5);
+    Carao.viva(g, cx, hz - 1.16 * 72 * u, 72 * u, t);
     // às vezes um vulto passa pelo espelho
     const v = t % 11; if (v < 2.4) { const d = Math.floor(t / 11) % 2 ? 1 : -1, mx = cx + d * Math.min(w * 0.4, 158 * u), my = hz - 66 * u; g.save(); g.globalAlpha = Math.sin(v / 2.4 * Math.PI) * 0.6; g.beginPath(); g.ellipse(mx, my, 18 * u, 40 * u, d * 0.07, 0, TAU); g.clip(); oval(g, mx + Math.sin(v * 3) * 3, my - 8 * u, 9 * u, 11 * u, "#cfe0e4"); oval(g, mx, my + 22 * u, 14 * u, 22 * u, "#5c7480"); for (const s of [-1, 1]) oval(g, mx + s * 3.5 * u, my - 9 * u, 2 * u, 2.6 * u, "#04080c"); g.restore(); }
     // lâmpadas nuas balançando, uma falhando
@@ -13796,21 +13953,15 @@ const Abertura = (() => {
     g.strokeStyle = "#1c0c24"; g.lineWidth = w * 0.012; const rx = w * 0.14, ry = h * 0.34, rr = w * 0.22; g.beginPath(); g.arc(rx, ry, rr, 0, 6.29); g.stroke(); for (let i = 0; i < 10; i++) { const a = i * 0.628 + t * 0.05; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx + Math.cos(a) * rr, ry + Math.sin(a) * rr); g.stroke(); g.fillStyle = "#1c0c24"; g.fillRect(rx + Math.cos(a) * rr - 5, ry + Math.sin(a) * rr, 10, 9); }
     const cx = w / 2, base = h * 0.82, lw = Math.min(w * 0.94, h * 0.62);
     // corpo e torres tortas
-    for (const d of [-1, 1]) { g.fillStyle = "#1e0a1e"; g.beginPath(); g.moveTo(cx + d * lw * 0.5, base); g.lineTo(cx + d * lw * 0.47, base - lw * 0.86); g.lineTo(cx + d * lw * 0.32, base - lw * 0.9); g.lineTo(cx + d * lw * 0.3, base); g.fill(); g.fillStyle = "#7c1430"; g.beginPath(); g.moveTo(cx + d * lw * 0.52, base - lw * 0.85); g.quadraticCurveTo(cx + d * lw * 0.42, base - lw * 0.95, cx + d * lw * 0.46, base - lw * 1.2); g.lineTo(cx + d * lw * 0.27, base - lw * 0.89); g.fill();
+    for (const d of [-1, 1]) { g.fillStyle = "#1e0a1e"; g.beginPath(); g.moveTo(cx + d * lw * 0.5, base); g.lineTo(cx + d * lw * 0.47, base - lw * 0.86); g.lineTo(cx + d * lw * 0.32, base - lw * 0.9); g.lineTo(cx + d * lw * 0.3, base); g.fill(); const teto = g.createLinearGradient(cx + d * lw * 0.27, 0, cx + d * lw * 0.52, 0); teto.addColorStop(0, "#a8203c"); teto.addColorStop(0.5, "#6a0e2a"); teto.addColorStop(1, "#24040e"); g.fillStyle = teto; g.beginPath(); g.moveTo(cx + d * lw * 0.52, base - lw * 0.85); g.quadraticCurveTo(cx + d * lw * 0.42, base - lw * 0.95, cx + d * lw * 0.46, base - lw * 1.2); g.lineTo(cx + d * lw * 0.27, base - lw * 0.89); g.fill();
       for (let i = 0; i < 3; i++) { const on = Math.sin(t * 2.3 + i * 2 + d) > -0.7; g.fillStyle = on ? "#ffb850" : "#2c1420"; g.beginPath(); g.ellipse(cx + d * lw * 0.4, base - lw * (0.2 + i * 0.22), lw * 0.032, lw * 0.055, d * 0.15, 0, 6.29); g.fill(); if (on) luz(g, cx + d * lw * 0.4, base - lw * (0.2 + i * 0.22), lw * 0.13, "rgba(255,170,60,.28)"); } }
-    g.fillStyle = "#33102a"; g.beginPath(); g.moveTo(cx - lw * 0.33, base); g.lineTo(cx - lw * 0.33, base - lw * 0.66); g.quadraticCurveTo(cx, base - lw * 1.12, cx + lw * 0.33, base - lw * 0.66); g.lineTo(cx + lw * 0.33, base); g.fill();
-    for (let i = -3; i <= 3; i += 2) { g.fillStyle = "rgba(150,30,60,.55)"; g.beginPath(); g.moveTo(cx, base - lw * 0.88); g.lineTo(cx + i * lw * 0.075, base); g.lineTo(cx + (i + 1) * lw * 0.075, base); g.fill(); }
-    // o rosto sobre a porta
-    const my = base - lw * 0.2;
-    olhos(g, cx, base - lw * 0.62, lw * 0.05, "rgba(255,60,60,.55)", t % 3.7 < 0.14);
-    luz(g, cx, base - lw * 0.5, lw * 0.16, "rgba(255,40,70,.5)"); g.fillStyle = "#c01c3c"; g.beginPath(); g.arc(cx, base - lw * 0.5, lw * 0.055, 0, 6.29); g.fill();
-    g.fillStyle = "#b81c3c"; g.beginPath(); g.moveTo(cx - lw * 0.27, my - lw * 0.17); g.quadraticCurveTo(cx, my - lw * 0.28, cx + lw * 0.27, my - lw * 0.17); g.quadraticCurveTo(cx + lw * 0.24, base + lw * 0.04, cx, base + lw * 0.02); g.quadraticCurveTo(cx - lw * 0.24, base + lw * 0.04, cx - lw * 0.27, my - lw * 0.17); g.fill();
-    g.fillStyle = "#06010a"; g.beginPath(); g.moveTo(cx - lw * 0.21, my - lw * 0.13); g.quadraticCurveTo(cx, my - lw * 0.22, cx + lw * 0.21, my - lw * 0.13); g.quadraticCurveTo(cx + lw * 0.18, base, cx, base - lw * 0.01); g.quadraticCurveTo(cx - lw * 0.18, base, cx - lw * 0.21, my - lw * 0.13); g.fill();
-    luz(g, cx, my, lw * 0.2, `rgba(255,90,60,${0.22 + 0.1 * Math.sin(t * 6)})`);
-    g.fillStyle = "#e8dcc0"; for (let i = -4; i <= 4; i++) { const x = cx + i * lw * 0.044, y = my - lw * 0.175 + i * i * lw * 0.003; g.beginPath(); g.moveTo(x - lw * 0.02, y); g.lineTo(x + lw * 0.02, y); g.lineTo(x, y + lw * 0.075); g.fill(); }
-    // placa e lâmpadas
-    g.save(); g.translate(cx, base - lw * 0.76); g.rotate(-0.03 + Math.sin(t * 1.4) * 0.012); g.fillStyle = "#180610"; g.fillRect(-lw * 0.24, -lw * 0.05, lw * 0.48, lw * 0.1); g.strokeStyle = "#c89c4a"; g.lineWidth = 2; g.strokeRect(-lw * 0.24, -lw * 0.05, lw * 0.48, lw * 0.1); g.fillStyle = "#f0d490"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${lw * 0.062}px "IM Fell English SC", Georgia, serif`; g.fillText("CASA DOS RISOS", 0, 1); g.textBaseline = "alphabetic"; g.restore();
-    for (let i = 0; i <= 16; i++) { const k = i / 16, x = cx - lw * 0.33 + lw * 0.66 * k, y = base - lw * 0.66 - Math.sin(k * 3.14159) * lw * 0.23; const on = (i + Math.floor(t * 5)) % 3 === 0 && rnd(i + Math.floor(t * 2)) > 0.08; if (on) luz(g, x, y, 11, "rgba(255,220,120,.8)"); g.fillStyle = on ? "#fff2b0" : "#5c3c1c"; g.beginPath(); g.arc(x, y, 2.6, 0, 6.29); g.fill(); }
+    // a cabeça gigante: a boca é a porta
+    const R = lw * 0.37, hy = base - R * 1.3;
+    for (let i = 0; i <= 22; i++) { const a = 3.14159 * (1 + i / 22), x = cx + Math.cos(a) * R * 1.36, y = hy + Math.sin(a) * R * 1.52; const on = (i + Math.floor(t * 5)) % 3 === 0 && rnd(i + Math.floor(t * 2)) > 0.08; if (on) luz(g, x, y, 11, "rgba(255,220,120,.8)"); g.fillStyle = on ? "#fff2b0" : "#5c3c1c"; g.beginPath(); g.arc(x, y, 2.6, 0, 6.29); g.fill(); }
+    luz(g, cx, hy, R * 2, "rgba(190,30,60,.3)");
+    Carao.draw(g, cx, hy, R); Carao.viva(g, cx, hy, R, t);
+    // placa
+    g.save(); g.translate(cx, hy - R * 1.6); g.rotate(-0.03 + Math.sin(t * 1.4) * 0.012); g.fillStyle = "#180610"; g.fillRect(-lw * 0.28, -lw * 0.05, lw * 0.56, lw * 0.1); g.strokeStyle = "#c89c4a"; g.lineWidth = 2; g.strokeRect(-lw * 0.28, -lw * 0.05, lw * 0.56, lw * 0.1); g.fillStyle = "#f0d490"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${lw * 0.062}px "IM Fell English SC", Georgia, serif`; g.fillText("CASA DOS RISOS", 0, 1); g.textBaseline = "alphabetic"; g.restore();
     // chão, cerca e névoa
     g.fillStyle = "#0c050c"; g.fillRect(-w, base, w * 3, h); g.fillStyle = "#2a1620"; g.beginPath(); g.moveTo(cx - lw * 0.1, base); g.lineTo(cx + lw * 0.1, base); g.lineTo(cx + lw * 0.42, h); g.lineTo(cx - lw * 0.42, h); g.fill();
     g.strokeStyle = "#1c0a16"; g.lineWidth = 4; for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const x = cx + d * (lw * 0.18 + i * lw * 0.075), y = base + 6 + i * (h - base) * 0.13; g.beginPath(); g.moveTo(x, y); g.lineTo(x + d * 2, y - 26 - i * 4); g.stroke(); }
@@ -13912,7 +14063,7 @@ const Abertura = (() => {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
       const DENTRO = 3.4;
       if (t < DENTRO) { // caminhando até a boca e passando por ela
-        const k = suave((t - 0.4) / (DENTRO - 0.4)), z = 1 + k * k * k * 7, lw = Math.min(w * 0.94, h * 0.62), ax = w / 2, ay = h * 0.82 - lw * 0.17, bob = Math.abs(Math.sin(t * 5.4)) * 6 * Math.min(1, k * 4);
+        const k = suave((t - 0.4) / (DENTRO - 0.4)), z = 1 + k * k * k * 7, lw = Math.min(w * 0.94, h * 0.62), ax = w / 2, ay = h * 0.82 - lw * 0.2, bob = Math.abs(Math.sin(t * 5.4)) * 6 * Math.min(1, k * 4);
         g.save(); g.translate(ax, ay + (h / 2 - ay) * k + bob); g.scale(z, z); g.translate(-ax, -ay); fachada(g, w, h, t); g.restore();
         const escuro = suave((t - DENTRO + 0.5) / 0.5); g.fillStyle = `rgba(3,0,6,${Math.max(escuro, 1 - t / 0.6)})`; g.fillRect(0, 0, w, h);
       } else {
