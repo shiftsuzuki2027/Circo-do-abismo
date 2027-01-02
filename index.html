@@ -2229,7 +2229,7 @@ const ChibiArt = (() => {
     doll(x, id, "idle", 1.2 - id * 0.73 + 3.7 * 10);
     return c;
   }
-  return { ready: Promise.resolve(), blit, shadow, portrait };
+  return { ready: Promise.resolve(), blit, shadow, portrait, SPEC };
 })();
 
 /* ===== PIXEL ART: rig modular dos 36 palhaços, desenhado pixel a pixel ===== */
@@ -2682,12 +2682,12 @@ const PixArt = (() => {
 })();
 
 /* ===== estilos de arte: o botão 🎨 alterna entre todas as versões que o circo já teve ===== */
-const ART_STYLES = [["pintura", "Pintura das cartas"], ["chibi", "Chibi cartoon"], ["pixelart", "Pixel art chibi"], ["pixel", "Pintura pixelada"], ["gotico", "Bonequinhas góticas"], ["diabo", "Diabinhos"], ["vodu", "Vodu de pano"], ["retro", "Desenho de 1930"], ["pesadelo", "Pesadelo"], ["podre", "Circo dos mortos"]];
+const ART_STYLES = [["pintura", "Pintura das cartas"], ["chibi", "Chibi cartoon"], ["pixelart", "Pixel art chibi"], ["pixel", "Pintura pixelada"], ["gotico", "Bonequinhas góticas"], ["diabo", "Diabinhos"], ["vodu", "Vodu de pano"], ["retro", "Desenho de 1930"], ["pesadelo", "Pesadelo"], ["podre", "Circo dos mortos"], ["mini", "Miniaturas 16-bit"], ["travesso", "Malvadinhos"], ["chefe", "Chefões sombrios"]];
 const Art = (() => {
   const cards = SPR_CARD.map(src => { const i = new Image(); i.src = src; return i; });
   const NOVO = () => Skins.on();
-  const BASE = () => NOVO() || state.art === "chibi" || state.art === "pixelart" || state.art === "cartas";
-  const height = id => state.art === "chibi" || NOVO() ? (id >= 33 && id <= 36 ? 86 : 70) : state.art === "pixelart" ? 74 : state.art === "cartas" ? 100 : PaintArt.height(id);
+  const BASE = () => Tres.on() || NOVO() || state.art === "chibi" || state.art === "pixelart" || state.art === "cartas";
+  const height = id => Tres.on() ? Tres.height(id) : state.art === "chibi" || NOVO() ? (id >= 33 && id <= 36 ? 86 : 70) : state.art === "pixelart" ? 74 : state.art === "cartas" ? 100 : PaintArt.height(id);
 
   function card(ctx, id, anim, t, H, wear) {
     const im = cards[id - 1]; if (!im || !im.naturalWidth) return;
@@ -2756,13 +2756,14 @@ const Art = (() => {
   function raw(ctx, id, anim, t, x, y, scale, flip, opt) {
     if (!BASE()) return PaintArt.blit(ctx, id, anim, t, x, y, scale, flip, opt);
     const H = height(id), wear = opt.wear || wearOf(id);
-    const head = { x: 0, y: -H * (state.art === "cartas" ? 0.72 : 0.7), u: H * (state.art === "cartas" ? 0.16 : 0.27), rot: 0, w: H * 0.6, h: H };
+    const head = Tres.on() ? Tres.cabeca(id, H) : { x: 0, y: -H * (state.art === "cartas" ? 0.72 : 0.7), u: H * (state.art === "cartas" ? 0.16 : 0.27), rot: 0, w: H * 0.6, h: H };
     ctx.save(); ctx.translate(x, y);
     ctx.scale(scale, scale);
     const inner = { rot: opt.rot, sx: opt.sx, sy: opt.sy, alpha: opt.alpha };
     if (opt.alpha !== undefined) ctx.globalAlpha *= opt.alpha;
     Loja.drawWear(ctx, wear, "back", head, t, H);
-    if (state.art === "cartas") { ctx.scale(flip ? -1 : 1, 1); if (anim === "sleep") { ctx.translate(H * 0.4, -10); ctx.rotate(-1.5); } if (opt.rot) { ctx.translate(0, -H / 2); ctx.rotate(opt.rot); ctx.translate(0, H / 2); } ctx.scale(opt.sx || 1, opt.sy || 1); card(ctx, id, anim, t, H, wear); }
+    if (Tres.on()) Tres.desenha(ctx, id, anim, t, H, flip, Object.assign({ who: opt.who }, inner), x, y);
+    else if (state.art === "cartas") { ctx.scale(flip ? -1 : 1, 1); if (anim === "sleep") { ctx.translate(H * 0.4, -10); ctx.rotate(-1.5); } if (opt.rot) { ctx.translate(0, -H / 2); ctx.rotate(opt.rot); ctx.translate(0, H / 2); } ctx.scale(opt.sx || 1, opt.sy || 1); card(ctx, id, anim, t, H, wear); }
     else {
       delete inner.alpha;
       const vetor = state.art === "chibi" || NOVO(), sheet = vetor ? ChibiArt : PixArt;
@@ -2775,9 +2776,10 @@ const Art = (() => {
   function portrait(id, w = 88, h = 100, wear) {
     if (!BASE()) return PaintArt.portrait(id, w, h, wear);
     const c = document.createElement("canvas"); c.width = w * 2; c.height = h * 2;
-    const g = c.getContext("2d"); g.imageSmoothingEnabled = state.art !== "pixelart"; g.imageSmoothingQuality = "high";
+    const g = c.getContext("2d"); g.imageSmoothingEnabled = state.art !== "pixelart" && !Tres.on(); g.imageSmoothingQuality = "high";
     if (state.art === "cartas") { const im = cards[id - 1], k = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight); if (im.naturalWidth) g.drawImage(im, (c.width - im.naturalWidth * k) / 2, 0, im.naturalWidth * k, im.naturalHeight * k); }
-    else { const s = c.height * 1.45 / height(id); blit(g, id, "idle", 0.5, c.width / 2, c.height * 1.5, s, false, { wear: wear || wearOf(id) }); }
+    else { const mont = id >= 33 && id <= 36, [zoom, pe] = state.art === "chefe" ? [mont ? 1.25 : 1.7, mont ? 1.78 : 1.82] : state.art === "mini" ? [mont ? 0.68 : 0.88, 0.96] : state.art === "travesso" ? [1.05, 1.22] : [1.35, 1.5];
+      const s = c.height * zoom / height(id); blit(g, id, "idle", 0.5, c.width / 2, c.height * pe, s, false, { wear: wear || wearOf(id) }); }
     c.style.width = w / 2 + "px"; c.style.height = h / 2 + "px";
     return c;
   }
@@ -2850,6 +2852,595 @@ const CircoFX = (() => {
   };
   return { confete };
 })();
+
+/* ===== três estilos próprios: miniaturas 16-bit, malvadinhos e chefões sombrios ===== */
+const Tres = (() => {
+  const NOMES = ["mini", "travesso", "chefe"], TAU = Math.PI * 2, INK = "#150a12";
+  const on = () => NOMES.includes(state.art);
+  const ALT = { mini: 64, travesso: 76, chefe: 112 };
+  const height = id => ALT[state.art] * (id >= 33 && id <= 36 ? 1.16 : 1);
+  const ficha = id => ChibiArt.SPEC[id - 1];
+  const tom = (c, f) => { c = c || "#8a7890"; if (c.length === 4) c = "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; const n = parseInt(c.slice(1, 7), 16), m = v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(v => m(v).toString(16).padStart(2, "0")).join(""); };
+  const tela = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const guardar = (mapa, k, v) => { if (mapa.size > 2600) mapa.clear(); mapa.set(k, v); return v; };
+
+  /* acabamento de pixel: bordas duras, (opcional) paleta curta com pontilhado, e contorno de 1 ponto */
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function pixeliza(c, { passo = 0, pontos = true, luz = true, borda = [18, 8, 16] } = {}) {
+    const w = c.width, h = c.height, g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, w, h), o = d.data;
+    const cheio = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) cheio[i] = o[i * 4 + 3] > 105 ? 1 : 0;
+    const em = (x, y) => x >= 0 && y >= 0 && x < w && y < h && cheio[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, p = i * 4;
+      if (cheio[i]) {
+        let f = 1;
+        if (luz) { if (!em(x + 1, y) || !em(x, y + 1)) f = 0.72; else if (!em(x - 1, y) || !em(x, y - 1)) f = 1.18; }
+        for (let k = 0; k < 3; k++) { let v = o[p + k] * f; if (passo) v = Math.round((v + (pontos ? BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47 : 0) * passo * 0.5) / passo) * passo; o[p + k] = v; }
+        o[p + 3] = 255;
+      } else if (em(x - 1, y) || em(x + 1, y) || em(x, y - 1) || em(x, y + 1)) { o[p] = borda[0]; o[p + 1] = borda[1]; o[p + 2] = borda[2]; o[p + 3] = 255; }
+      else o[p + 3] = 0;
+    }
+    g.putImageData(d, 0, 0); return c;
+  }
+
+  /* ---------- 1. MINIATURAS 16-BIT: cada palhaço em poucos pontos, de frente, de lado e de costas ---------- */
+  const MW = 44, MH = 52, MCX = 20, MPE = 48, cMini = new Map();
+  function mini(id, dir, pose, q, pisca) {
+    const key = `${id}:${dir}:${pose}:${q}:${pisca}`; let c = cMini.get(key); if (c) return c;
+    const s = ficha(id); c = tela(MW, MH); const g = c.getContext("2d", { willReadFrequently: true });
+    const r = (x, y, w, h, cor) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
+    const pele = s.skin, [hk, hc] = s.hair, [ck, cc, cc2] = s.hat, [tk, t1, t2] = s.top, [sl1, sl2] = s.sleeve, [p1, p2] = s.pants, sapato = s.shoe[1];
+    const lado = dir === "lado", costas = dir === "costas";
+    const anda = pose === "walk", pulo = pose === "cheer" ? [0, 3, 5, 3][q] : pose === "cast" ? [1, 3, 4, 3][q] : 0;
+    const senta = pose === "sit" || pose === "sleep";
+    const bob = anda ? (q % 2 ? -1 : 0) : pose === "idle" ? (q === 1 || q === 2 ? 1 : 0) : 0;
+    const avanco = pose === "attack" ? [-1, -2, 3, 2][q] : pose === "hurt" ? [-3, -2][q % 2] : 0;
+    const montado = !!s.mount;
+    const base = MPE - pulo - (montado ? 9 : 0);
+    const cx = MCX + avanco, chao = base, q4 = q % 4;
+    if (montado) { // cavalo
+      const [pc, crina, olho] = s.mount, y = MPE - pulo, trote = anda ? q4 : 0;
+      for (const [x, fase] of [[-10, 0], [-6, 2], [4, 1], [8, 3]]) { const l = anda && (trote + fase) % 4 < 2 ? 1 : 0; r(MCX + x, y - 6 - l, 3, 6, fase > 1 ? tom(pc, -0.25) : pc); r(MCX + x, y - 1 - l, 3, 2, "#2a2028"); }
+      r(MCX - 12, y - 13, 24, 8, pc); r(MCX - 14, y - 14, 3, 10, crina); r(MCX - 15, y - 9, 2, 7, crina);
+      r(MCX + 9, y - 21, 6, 11, pc); r(MCX + 11, y - 24, 10, 7, pc); r(MCX + 19, y - 22, 3, 5, tom(pc, -0.15)); r(MCX + 12, y - 27, 2, 3, pc);
+      r(MCX + 8, y - 23, 3, 13, crina); r(MCX + 15, y - 22, 2, 2, olho); r(MCX - 6, y - 14, 12, 5, sl1); r(MCX - 6, y - 10, 12, 1, "#e8b838");
+    }
+    // capa atrás
+    if (s.cape && !costas) { const cp = s.cape; r(cx - (lado ? 7 : 8), chao - 13, lado ? 5 : 16, senta ? 10 : 11, cp); if (anda && lado) r(cx - 10, chao - 9, 4, 6, cp); }
+    // pernas e sapatos
+    const pernaY = chao - 6;
+    if (!montado) {
+      if (senta) { r(cx - 8, chao - 4, 6, 3, p1); r(cx + 2, chao - 4, 6, 3, p2); r(cx - 11, chao - 4, 3, 4, sapato); r(cx + 8, chao - 4, 3, 4, sapato); }
+      else if (lado) { const passo = anda ? [4, 0, -4, 0][q4] : 0, alto = anda ? [0, 1, 0, 1][q4] : 0;
+        const perna = (dx, cor, lev) => { r(cx - 1 + Math.round(dx / 2), pernaY, 3, 3, cor); r(cx - 1 + dx, pernaY + 2 - lev, 3, 3, cor); r(cx - 1 + dx, chao - 2 - lev, 5, 2, sapato); };
+        perna(-passo, tom(p2, -0.3), passo < 0 ? 0 : alto); perna(passo, p1, passo < 0 ? alto : 0); }
+      else { const lv = anda ? [2, 0, 0, 0][q4] : 0, rv = anda ? [0, 0, 2, 0][q4] : 0, ab = pose === "cheer" && q > 0 ? 1 : 0;
+        r(cx - 4 - ab, pernaY, 3, 4 - lv, p1); r(cx + 1 + ab, pernaY, 3, 4 - rv, p2); r(cx - 6 - ab, chao - 2 - lv, 5, 2, sapato); r(cx + 1 + ab, chao - 2 - rv, 5, 2, sapato); }
+    }
+    const by = chao - 13 + bob + (senta ? 3 : 0); // topo do tronco
+    const bw = lado ? 8 : 10, bx = cx - (lado ? 4 : 5), bh = 8;
+    r(bx, by, bw, bh, t1);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const xx = bx + x, yy = by + y;
+      if (tk === "stripes" || tk === "leotard") { if (y % 4 >= 2) r(xx, yy, 1, 1, t2); }
+      else if (tk === "dots") { if (x % 3 === 1 && y % 3 === 1) r(xx, yy, 1, 1, t2); }
+      else if (tk === "diamonds" || tk === "patch") { if ((((x >> 1) + (y >> 1)) & 1) === 0) r(xx, yy, 1, 1, t2); }
+      else if (tk === "coat") { if (!costas && Math.abs(x - bw / 2 + 0.5) < 2 - y * 0.3) r(xx, yy, 1, 1, t2); }
+      else if (y === 5) r(xx, yy, 1, 1, t2);
+    }
+    if (!costas && !lado) for (const y of [2, 5]) r(cx - 1, by + y, 2, 1, s.nose || "#e8b838");
+    if (s.skirt && !montado) { r(bx - 2, by + 6, bw + 4, 2, p2); r(bx - 3, by + 8, bw + 6, 1, p1); }
+    // braços: dobram e balançam
+    const mao = pele === "#f7f3ee" ? "#ffffff" : pele;
+    const braco = (ox, oy, dx, dy, cor) => { const n = Math.max(Math.abs(dx), Math.abs(dy), 1); for (let i = 0; i <= n; i++) r(Math.round(ox + dx * i / n), Math.round(oy + dy * i / n), 2, 2, i < n * 0.5 ? cor : tom(cor, -0.12)); r(ox + dx, oy + dy + (dy >= 0 ? 1 : -1), 2, 2, mao); };
+    const sob = pose === "cheer" || pose === "cast";
+    let maoX, maoY;
+    if (lado) {
+      const bal = anda ? [-3, 0, 3, 0][q4] : 0, ext = pose === "attack" && q >= 2;
+      const dx = ext ? 6 : sob ? 2 : bal, dy = ext ? 0 : sob ? -5 : 4;
+      braco(cx - 1, by + 2, dx, dy, sl1); maoX = cx - 1 + dx; maoY = by + 2 + dy;
+    } else {
+      const bal = anda ? [1, 0, -1, 0][q4] : 0;
+      const ld = sob ? [-3, -6] : pose === "hurt" ? [-4, -1] : [-1, 4 + bal];
+      const rd = sob ? [3, -6] : pose === "attack" ? [[3, -3], [4, -6], [5, 0], [4, 3]][q] : pose === "hurt" ? [4, -1] : [1, 4 - bal];
+      braco(bx - 1, by + 1, ld[0], ld[1], sl1); braco(bx + bw - 1, by + 1, rd[0], rd[1], sl2); maoX = bx + bw - 1 + rd[0]; maoY = by + 1 + rd[1];
+    }
+    // o que ele segura
+    if (s.prop && !costas) {
+      const p = s.prop, x = maoX + 1, y = maoY + 1;
+      if (p === "balloon") { r(x + 1, y - 11, 1, 11, "#e8e0f0"); r(x - 2, y - 18, 7, 7, "#d83048"); r(x - 1, y - 19, 5, 9, "#d83048"); r(x - 1, y - 17, 2, 2, "#ffb0c0"); }
+      else if (p === "scythe") { r(x + 1, y - 17, 1, 23, "#8c6038"); r(x - 7, y - 18, 9, 2, "#dce8f4"); r(x - 9, y - 16, 3, 2, "#dce8f4"); }
+      else if (p === "sword" || p === "knives" || p === "needle" || p === "needles") { r(x + 1, y - 9, 2, 8, "#dce8f4"); r(x, y - 2, 4, 1, "#e8b838"); if (p !== "sword") r(x + 1, y - 9, 1, 3, "#c81828"); }
+      else if (p === "torch" || p === "fireball" || p === "lantern") { const f = p === "lantern" ? "#c8ff60" : "#ff7018"; if (p !== "fireball") r(x + 1, y - 4, 1, 7, "#8c6038"); r(x - 1, y - 8 - (q % 2), 5, 5 + (q % 2), f); r(x, y - 7, 2, 3, "#fff080"); }
+      else if (p === "popcorn") { r(x - 1, y - 2, 5, 6, "#f8f0e4"); r(x, y - 2, 1, 6, "#d8262c"); r(x + 2, y - 2, 1, 6, "#d8262c"); r(x - 1, y - 4, 5, 2, "#ffe890"); }
+      else if (p === "cards") { r(x - 1, y - 6, 4, 6, "#f8f0dc"); r(x + 2, y - 5, 4, 6, "#e8dcc0"); r(x, y - 4, 2, 2, "#c81828"); }
+      else if (p === "coins") { r(x, y - 2, 3, 3, "#f0c030"); r(x + 2, y - 5, 3, 3, "#ffd850"); }
+      else if (p === "pillow") { r(x - 2, y - 2, 8, 5, "#f0e8fc"); }
+      else if (p === "rose") { r(x + 1, y - 6, 1, 7, "#2c8c48"); r(x - 1, y - 9, 4, 4, "#e01c48"); }
+      else if (p !== "rope") { r(x + 1, y - 7, 1, 9, "#a87848"); r(x - 1, y - 10, 5, 4, { bell: "#f0c030", mirror: "#a8e8d0", mask: "#f4f0ea", bone: "#ece4d0", key: "#d8a850", brush: "#3878e0", baton: "#d0ffb8", cane: "#c080ff", net: "#d8c8ff", hourglass: "#a0f0d0", scales: "#f0c030", leg: "#b85830", ticket: "#f0d878", puppet: "#f4f0ea", flute: "#c89858", brushshoe: "#3c3444" }[p] || "#e8e0f0"); }
+    }
+    // gola franzida
+    const [gk, g1, g2] = s.col, gcor = gk === "none" ? t2 || t1 : g1;
+    const gw = lado ? 10 : 14, gx = cx - (lado ? 4 : 7);
+    r(gx + 1, by - 2, gw - 2, 2, gcor); r(gx, by - 1, gw, 2, gcor);
+    for (let x = 0; x < gw; x += 3) r(gx + x, by + 1, 2, 1, tom(gcor, -0.25));
+    if (gk === "bow") r(cx - 1, by - 1, 2, 2, tom(gcor, 0.4));
+    // cabeça
+    const hx = cx + (pose === "attack" && q >= 2 ? 1 : 0) + (pose === "sleep" ? 2 : 0), hy = by - 14 + (pose === "sleep" ? 2 : 0); // topo da cabeça
+    const cabelo = hk !== "none", h2 = tom(hc, -0.22), h3 = tom(hc, 0.25);
+    // cabelo por trás
+    if (cabelo) {
+      if (hk === "long") { r(hx - 8, hy + 3, lado ? 7 : 16, 13, h2); }
+      else if (hk === "bob") r(hx - 8, hy + 2, lado ? 8 : 16, 10, h2);
+      else if (hk === "twin") { if (lado) { r(hx - 10, hy + 4, 5, 9, h2); } else for (const d of [-1, 1]) { r(hx + (d < 0 ? -11 : 7), hy + 4, 4, 10, hc); r(hx + (d < 0 ? -10 : 7), hy + 13, 3, 2, h2); r(hx + (d < 0 ? -8 : 6), hy + 4, 2, 2, "#d8262c"); } }
+      else if (hk === "flame") { r(hx - 8, hy - 2, lado ? 10 : 16, 12, "#e83818"); for (const [x, h] of [[-8, 4], [-4, 7], [0, 5], [4, 8]]) if (!lado || x < 2) { r(hx + x, hy - 2 - h + (q % 2), 3, h, "#ff7818"); r(hx + x + 1, hy - h + (q % 2), 1, h - 2, "#ffd030"); } }
+    }
+    const hw = lado ? 11 : 12, hl = hx - (lado ? 5 : 6);
+    r(hl + 2, hy, hw - 4, 13, pele); r(hl + 1, hy + 1, hw - 2, 11, pele); r(hl, hy + 2, hw, 9, pele);
+    if (costas) { const cab = cabelo ? hc : tom(pele, -0.08); r(hl + 2, hy, hw - 4, 12, cab); r(hl, hy + 2, hw, 8, cab); r(hl + 1, hy + 1, hw - 2, 10, cab); if (cabelo) { r(hl + 3, hy + 2, 2, 7, h2); r(hl + 7, hy + 3, 2, 7, h2); } }
+    else {
+      const fechado = pisca || pose === "sleep" || s.eye[0] === "closed", dor = pose === "hurt", [ok, oc] = s.eye;
+      const brilha = ok === "glow" || ok === "evil" || ok === "hollow";
+      const olho = (x) => {
+        if (dor) { r(x, hy + 5, 1, 1, INK); r(x + 1, hy + 6, 1, 1, INK); r(x, hy + 7, 1, 1, INK); return; }
+        if (fechado) { r(x, hy + 7, 2, 1, INK); return; }
+        if (ok === "buttons") { r(x - 1, hy + 5, 3, 3, INK); r(x, hy + 6, 1, 1, "#e8d8b0"); return; }
+        r(x, hy + 5, 2, 3, INK); if (brilha) r(x, hy + 6, 1, 1, oc); else if (ok === "wide" || ok === "lash") r(x, hy + 5, 1, 1, "#fff");
+        if (ok === "lash") r(x - 1, hy + 4, 3, 1, INK);
+      };
+      if (lado) { olho(hx + 2); if (s.nose !== "beak") r(hx + 5, hy + 8, 2, 2, s.nose === "skull" || !s.nose ? tom(pele, -0.3) : s.nose === "point" ? tom(pele, -0.1) : s.nose); }
+      else { olho(hx - 4); olho(hx + 2); if (s.nose === "skull") r(hx - 1, hy + 8, 2, 1, INK); else if (s.nose === "point") r(hx - 1, hy + 8, 2, 2, tom(pele, -0.15)); else if (s.nose && s.nose !== "beak") r(hx - 1, hy + 8, 2, 2, s.nose); }
+      if (s.nose === "beak") { r(hx + (lado ? 4 : -2), hy + 7, lado ? 6 : 4, 3, "#d8c890"); r(hx + (lado ? 8 : -1), hy + 10, 2, 2, "#b8a870"); }
+      const boca = "#b81c30", mx = lado ? hx + 1 : hx - 2, mw = lado ? 4 : 4, mk = s.mouth;
+      if (mk === "teeth") { r(mx - 1, hy + 10, mw + 2, 2, "#f4ecd0"); for (let i = 0; i < mw + 2; i += 2) r(mx - 1 + i, hy + 10, 1, 2, "#8c7c60"); }
+      else if (mk === "frown") { r(mx, hy + 10, mw, 1, "#3c1c28"); r(mx - 1, hy + 11, 1, 1, "#3c1c28"); r(mx + mw, hy + 11, 1, 1, "#3c1c28"); }
+      else if (mk === "laugh" || mk === "huge" || mk === "open" || mk === "sing" || mk === "yawn" || sob || pose === "attack") { r(mx - (mk === "huge" ? 1 : 0), hy + 10, mw + (mk === "huge" ? 2 : 0), 2, "#4c0818"); r(mx + 1, hy + 11, mw - 2, 1, "#e85868"); }
+      else if (mk === "stitch") { r(mx - 1, hy + 11, mw + 2, 1, INK); for (let i = 0; i <= mw; i += 2) r(mx + i, hy + 10, 1, 3, INK); }
+      else if (mk !== "none") { r(mx, hy + 11, mw, 1, boca); r(mx - 1, hy + 10, 1, 1, boca); r(mx + mw, hy + 10, 1, 1, boca); if (mk === "tongue") r(mx + 1, hy + 12, 2, 1, "#f07080"); }
+      // maquiagem
+      const [m, mc] = s.mk, xs = lado ? [hx + 2] : [hx - 4, hx + 3];
+      for (const x of xs) {
+        if (m === "diamond") { r(x, hy + 3, 1, 2, mc); r(x, hy + 8, 1, 2, mc); }
+        else if (m === "tears" || m === "drip" || m === "bluetears") r(x, hy + 8, 1, m === "tears" ? 2 : 4, mc);
+        else if (m === "cheeks") r(x - (x < hx ? 1 : 0), hy + 8, 2, 1, mc);
+        else if (m === "stripes") r(x + (x < hx ? -2 : 1), hy + 9, 2, 1, mc);
+        else if (m === "cross") { r(x - 1, hy + 4, 1, 1, mc); r(x + 1, hy + 4, 1, 1, mc); r(x, hy + 3, 1, 1, mc); r(x, hy + 8, 1, 2, mc); }
+      }
+      if (m === "star") { r(hx + (lado ? 3 : 4), hy + 2, 1, 3, mc); r(hx + (lado ? 2 : 3), hy + 3, 3, 1, mc); }
+      else if (m === "split") r(hx, hy + 1, lado ? 5 : 6, 4, mc + "88");
+      else if (m === "heart") { r(hx + 2, hy + 8, 3, 2, mc); r(hx + 3, hy + 10, 1, 1, mc); }
+      else if (m === "crack") { r(hx + 2, hy, 1, 2, mc); r(hx + 1, hy + 2, 1, 2, mc); }
+      else if (m === "stitchline") { r(hx, hy, 1, 4, mc); r(hx - 1, hy + 1, 3, 1, mc); }
+    }
+    // cabelo pela frente: nuvens, mechas e franjas
+    const nuvem = (x, y, raio) => { r(x - raio + 1, y - raio, raio * 2 - 1, raio * 2 + 1, hc); r(x - raio, y - raio + 1, raio * 2 + 1, raio * 2 - 1, hc); r(x - raio + 1, y - raio + 1, raio - 1 || 1, 1, h3); r(x + 1, y + raio - 1, raio - 1 || 1, 1, h2); };
+    if (cabelo) {
+      if (hk === "puffs") { if (lado) { nuvem(hx - 5, hy + 4, 4); nuvem(hx - 7, hy + 8, 2); } else for (const d of [-1, 1]) { const o = d < 0 ? -7 : 6; nuvem(hx + o, hy + 3, 3); nuvem(hx + o + d, hy + 7, 3); } }
+      else if (hk === "wisps") { if (lado) { r(hl - 1, hy + 1, 5, 4, hc); r(hl - 2, hy + 5, 4, 2, h2); r(hl - 1, hy + 8, 3, 2, hc); } else for (const d of [-1, 1]) { const o = d < 0 ? hx - 8 : hx + 5; r(o, hy + 4, 3, 2, hc); r(o + d, hy + 7, 3, 2, hc); r(o, hy + 2, 2, 2, h2); } }
+      else if (hk === "spikes") { r(hl, hy - 1, hw, 3, hc); for (let i = 0; i < hw; i += 3) { r(hl + i, hy - 4 - (i % 2), 2, 4 + (i % 2), hc); } r(hl - 2, hy + 2, 2, 3, hc); if (!lado) r(hl + hw, hy + 2, 2, 3, hc); }
+      else if (hk === "tuft") { r(hx - 1, hy - 5, 3, 5, hc); r(hx + 2, hy - 6, 2, 3, hc); r(hx - 4, hy - 3, 2, 3, h2); }
+      else if (hk === "straw") { for (const d of lado ? [-1] : [-1, 1]) for (let i = 0; i < 4; i++) r(d < 0 ? hl - 3 - (i % 2) : hl + hw, hy + 2 + i * 2, 3 + (i % 2), 1, i % 2 ? hc : h2); r(hl + 1, hy - 1, hw - 2, 2, hc); }
+      else if (hk === "long" || hk === "bob" || hk === "bun" || hk === "twin" || hk === "flame") { const fr = hk === "flame" ? "#ff7818" : hc; r(hl + 1, hy - 1, hw - 2, 3, fr); r(hl, hy + 1, 3, 4, fr); if (!lado) r(hl + hw - 3, hy + 1, 3, 2, fr); r(hl + 3, hy, 3, 1, tom(fr, 0.3)); if (hk === "bun") nuvem(hx, hy - 3, 3); if (hk === "bob" || hk === "long") { r(hl - 1, hy + 3, 2, 8, fr); if (!lado) r(hl + hw - 1, hy + 3, 2, 8, fr); } }
+    }
+    // chapéu
+    const c2 = cc2 || tom(cc, 0.3);
+    if (ck === "jester") { for (const [d, cor] of [[-1, cc], [1, c2]]) { if (lado && d > 0) { r(hx, hy - 4, 5, 4, cor); r(hx + 4, hy - 5, 3, 3, cor); r(hx + 6, hy - 3, 2, 2, "#f0c030"); continue; } const o = v => d < 0 ? hx - v - 1 : hx + v; r(Math.min(o(0), o(5)), hy - 3, 6, 4, cor); r(Math.min(o(3), o(8)), hy - 5, 6, 3, cor); r(Math.min(o(7), o(9)), hy - 3, 3, 3, cor); r(o(8), hy + 1 + (anda ? q % 2 : 0), 2, 2, "#f0c030"); } r(hx - 1, hy - 6, 3, 4, tom(cc, 0.15)); r(hx, hy - 8, 2, 2, "#f0c030"); r(hl, hy - 1, hw, 2, cc); }
+    else if (ck === "top") { r(hx - 7, hy - 1, 14, 2, cc); r(hx - 4, hy - 9, 9, 8, cc); r(hx - 4, hy - 4, 9, 2, c2); r(hx - 3, hy - 8, 1, 4, tom(cc, 0.35)); }
+    else if (ck === "mini") { r(hx + 1, hy - 2, 8, 1, cc); r(hx + 3, hy - 7, 5, 5, cc); r(hx + 3, hy - 4, 5, 1, c2); }
+    else if (ck === "cone") { for (let i = 0; i < 7; i++) r(hx - 4 + Math.ceil(i / 2), hy - 1 - i, 10 - i - Math.floor(i / 2), 1, i === 1 ? c2 : cc); r(hx + 1, hy - 10, 3, 3, "#f0c030"); }
+    else if (ck === "beret") { r(hx - 7, hy - 2, 14, 3, cc); r(hx - 5, hy - 4, 11, 2, cc); r(hx, hy - 6, 2, 2, cc); }
+    else if (ck === "horns") { for (const d of lado ? [-1] : [-1, 1]) { const o = d < 0 ? hx - 6 : hx + 4; r(o, hy - 2, 3, 3, cc); r(o + d, hy - 5, 2, 3, cc); r(o + d * 2 + (d > 0 ? 1 : 0), hy - 7, 1, 3, tom(cc, 0.3)); } }
+    else if (ck === "nightcap") { r(hl, hy - 2, hw, 3, cc); r(hx - 2, hy - 5, 8, 3, cc); r(hx + 4, hy - 4, 5, 3, cc); r(hx + 7, hy - 1, 3, 5, cc); r(hx + 7, hy + 4, 3, 3, "#fff"); r(hl, hy, hw, 1, c2); }
+    else if (ck === "helm") { r(hl, hy - 3, hw, 5, cc); r(hl + 2, hy - 4, hw - 4, 1, cc); r(hl, hy + 2, 2, 5, cc); if (!lado) r(hl + hw - 2, hy + 2, 2, 5, cc); r(hx - 1, hy - 8, 6, 4, c2); r(hx + 3, hy - 6, 4, 2, c2); }
+    else if (ck === "plague") { r(hx - 5, hy - 7, 11, 7, cc); r(hx - 9, hy, 19, 2, cc); r(hx - 5, hy - 2, 11, 1, c2); }
+    if (s.small) { const o = tela(MW, MH), og = o.getContext("2d", { willReadFrequently: true }); og.imageSmoothingEnabled = false; og.drawImage(c, MCX - MCX * 0.86, MPE - MPE * 0.86, MW * 0.86, MH * 0.86); pixeliza(o); return guardar(cMini, key, o); }
+    pixeliza(c);
+    return guardar(cMini, key, c);
+  }
+
+  /* ---------- 2. CHEFÕES SOMBRIOS: bobos altos e cadavéricos, em pixel art detalhada ---------- */
+  const BW = 132, BH = 178, BCX = 64, BPE = 170, cBoss = new Map(), QB = { idle: 8, walk: 8, attack: 6, cast: 6, cheer: 6, hurt: 3, sleep: 4, sit: 4 };
+  function chefe(id, anim, q, pisca) {
+    const key = `${id}:${anim}:${q}:${pisca}`; let c = cBoss.get(key); if (c) return c;
+    const s = ficha(id); c = tela(BW, BH); const g = c.getContext("2d", { willReadFrequently: true });
+    const n = QB[anim] || 4, f = q / n, onda = Math.sin(f * TAU);
+    const [hk, hc] = s.hair, [ck, cc, cc2] = s.hat, tk = s.top[0], t1 = s.top[1], t2 = s.top[2] || tom(t1, 0.3), sombrio = v => tom(v, -0.28);
+    const capuz = cc2 || t2, OURO = "#d8a840", OSSO = "#e4d6b4";
+    const mulher = ["long", "bob", "twin", "bun"].includes(hk), demonio = id === 37, mont = !!s.mount;
+    // pose
+    let dx = 0, dy = 0, cab = 0, incl = 0, aL = [-23, 30], aR = [23, 30], pL = [-11, 0], pR = [11, 0], cab_y = 0;
+    if (anim === "idle") { cab_y = onda * 1.6; aL = [-23 - onda, 30 + onda * 2]; aR = [23 + onda, 30 - onda]; cab = onda * 0.05; }
+    else if (anim === "walk") { dy = -Math.abs(Math.cos(f * TAU)) * 3; pL = [-9 + onda * 10, -Math.max(0, onda) * 13]; pR = [9 - onda * 10, -Math.max(0, -onda) * 13]; aL = [-21 + onda * 7, 29]; aR = [21 + onda * 7, 29]; incl = 0.04; cab = onda * 0.04; }
+    else if (anim === "attack") { const k = [0, 0.35, 0.6, 1, 0.9, 0.4][q]; dx = [-3, -7, 4, 12, 9, 3][q]; aR = [[24, 18], [20, -14], [30, -22], [38, 10], [34, 20], [26, 28]][q]; aL = [-24 - k * 6, 24 - k * 10]; incl = [0, -0.08, 0.06, 0.18, 0.12, 0.03][q]; pL = [-14, 0]; pR = [14, 0]; }
+    else if (anim === "cast") { const u = Math.sin(f * Math.PI); dy = -u * 10; aL = [-23 - u * 8, 30 - u * 55]; aR = [23 + u * 8, 30 - u * 55]; cab = Math.sin(f * 20) * 0.04; pL = [-9, -u * 5]; pR = [9, -u * 2]; }
+    else if (anim === "cheer") { const u = Math.abs(onda); dy = -u * 12; aL = [-30, -18 - onda * 5]; aR = [30, -18 + onda * 5]; pL = [-13, -u * 4]; pR = [13, -u * 4]; cab = onda * 0.1; }
+    else if (anim === "hurt") { dx = [-7, -5, -2][q]; incl = [-0.2, -0.12, -0.05][q]; cab = -0.25; aL = [-34, 6]; aR = [34, 6]; }
+    else if (anim === "sleep" || anim === "sit") { dy = 16; pL = [-22, -14]; pR = [22, -14]; aL = [-19, 27]; aR = [19, 27]; if (anim === "sleep") { cab = 0.3; cab_y = 5 + onda; } else cab_y = onda; }
+    const P = d => new Path2D(d);
+    const grad = (x0, y0, x1, y1, cor) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, tom(cor, 0.34)); gr.addColorStop(0.45, cor); gr.addColorStop(1, tom(cor, -0.55)); return gr; };
+    const enche = (p, cor, esc = true) => { g.fillStyle = cor; g.fill(p); if (esc) { g.lineWidth = 1.4; g.strokeStyle = "#1a0a14"; g.stroke(p); } };
+    const forma = (pts, cor, luz = true) => { const p = new Path2D(); pts.forEach((v, i) => i ? p.lineTo(v[0], v[1]) : p.moveTo(v[0], v[1])); p.closePath(); const xs = pts.map(v => v[0]), ys = pts.map(v => v[1]); enche(p, luz ? grad(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), cor) : cor); return p; };
+    const bola = (x, y, rx, ry, cor, borda = true) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, 0, 0, TAU); const gr = g.createRadialGradient(x - rx * 0.35, y - ry * 0.4, 0, x, y, Math.max(rx, ry) * 1.15); gr.addColorStop(0, tom(cor, 0.45)); gr.addColorStop(0.5, cor); gr.addColorStop(1, tom(cor, -0.55)); g.fillStyle = gr; g.fill(p); if (borda) { g.lineWidth = 1.2; g.strokeStyle = "#1a0a14"; g.stroke(p); } return p; };
+    const linha = (pts, w, cor) => { g.lineCap = g.lineJoin = "round"; for (const [lw, cr] of [[w + 2.4, "#1a0a14"], [w, cor], [Math.max(0.8, w * 0.35), tom(cor, 0.35)]]) { g.lineWidth = lw; g.strokeStyle = cr; g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.stroke(); } };
+    const losangos = (p, cor, x0, y0, x1, y1, m = 9) => { g.save(); g.clip(p); g.fillStyle = cor; for (let y = y0, r = 0; y < y1 + m; y += m / 2, r++) for (let x = x0 + (r % 2) * m / 2; x < x1 + m; x += m) { g.beginPath(); g.moveTo(x, y - m / 2); g.lineTo(x + m / 2.6, y); g.lineTo(x, y + m / 2); g.lineTo(x - m / 2.6, y); g.fill(); } const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, "rgba(255,255,255,.12)"); gr.addColorStop(1, "rgba(10,0,14,.55)"); g.fillStyle = gr; g.fill(p); g.restore(); };
+    const guizo = (x, y, r = 2.6) => { bola(x, y, r, r, OURO); g.fillStyle = "#3a2408"; g.fillRect(x - r * 0.7, y + r * 0.2, r * 1.4, 1); };
+    const cx = BCX + dx, base = BPE - (mont ? 22 : 0), quad = base - 46 + dy, ombro = quad - 32, topo = ombro - 4; // alturas
+    const K = s.fat ? 1.35 : 1;
+    // cada um tem uma silhueta de chefe
+    const traje = mont ? "gibao" : s.skirt || (mulher && !demonio) ? "vestido" : tk === "armor" || ck === "helm" ? "armadura" : s.fat ? "pança" : tk === "coat" ? "casaca" : tk === "diamonds" || id === 4 ? "ossada" : "gibao";
+    // cavalo de ossos
+    if (mont) {
+      const [pc, crina, olho] = s.mount, y = BPE, tro = anim === "walk" || anim === "attack" ? onda : 0;
+      for (const [x, k, atr] of [[-30, 1, 1], [26, -1, 1], [-22, -1, 0], [34, 1, 0]]) { const px = BCX + x, lev = Math.max(0, tro * k) * 7; linha([[px, y - 34], [px + tro * k * 5 - 2, y - 18 - lev * 0.5], [px + tro * k * 8, y - 3 - lev]], 4.5, atr ? sombrio(pc) : pc); forma([[px + tro * k * 8 - 4, y - 4 - lev], [px + tro * k * 8 + 4, y - 4 - lev], [px + tro * k * 8 + 6, y - lev], [px + tro * k * 8 - 5, y - lev]], "#2c222c"); }
+      forma([[BCX - 40, y - 46], [BCX - 18, y - 52], [BCX + 28, y - 50], [BCX + 40, y - 38], [BCX + 30, y - 24], [BCX - 26, y - 24], [BCX - 42, y - 34]], pc);
+      g.strokeStyle = tom(pc, -0.6); g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(BCX - 26 + i * 7, y - 40); g.quadraticCurveTo(BCX - 18 + i * 7, y - 32, BCX - 24 + i * 7, y - 27); g.stroke(); }
+      for (let i = 0; i < 5; i++) linha([[BCX - 40, y - 42 + i * 2], [BCX - 50 - i, y - 30 + i * 5 + onda * 3]], 2.2, crina);
+      forma([[BCX + 24, y - 48], [BCX + 36, y - 72], [BCX + 48, y - 68], [BCX + 42, y - 40]], pc);
+      forma([[BCX + 36, y - 74], [BCX + 48, y - 78], [BCX + 63, y - 60], [BCX + 58, y - 53], [BCX + 44, y - 62]], pc);
+      forma([[BCX + 39, y - 74], [BCX + 40, y - 86], [BCX + 46, y - 76]], pc);
+      for (let i = 0; i < 6; i++) linha([[BCX + 36 - i * 2, y - 74 + i * 5], [BCX + 24 - i * 2, y - 70 + i * 6 + onda * 2]], 2.4, crina);
+      bola(BCX + 47, y - 69, 3.6, 3.2, "#140810", false); g.fillStyle = olho; g.fillRect(BCX + 46, y - 70, 3, 3);
+      g.fillStyle = "#140810"; g.fillRect(BCX + 59, y - 60, 2, 2);
+      forma([[BCX - 16, y - 52], [BCX + 16, y - 52], [BCX + 20, y - 32], [BCX - 20, y - 32]], sombrio(s.sleeve[0])); linha([[BCX - 19, y - 33], [BCX + 19, y - 33]], 1.6, OURO);
+    }
+    g.save(); g.translate(cx, quad); g.rotate(incl); g.translate(-cx, -quad);
+    // capa rasgada e corrente
+    const capa = s.cape || (ck === "plague" || ck === "top" && !mont ? sombrio(t1) : null);
+    if (capa) { const pe = Math.min(base - 2, ombro + 72), v = onda * 2.5; forma([[cx - 14, ombro], [cx + 14, ombro], [cx + 30 + v, ombro + 34], [cx + 34 + v, pe], [cx + 27, pe - 9], [cx + 20 + v, pe + 1], [cx + 12, pe - 12], [cx, pe - 2], [cx - 12, pe - 12], [cx - 20 + v, pe + 1], [cx - 27, pe - 9], [cx - 34 + v, pe], [cx - 30 + v, ombro + 34]], sombrio(capa)); g.strokeStyle = "rgba(0,0,0,.4)"; g.lineWidth = 2.5; for (const x of [-22, -10, 10, 22]) { g.beginPath(); g.moveTo(cx + x * 0.5, ombro + 8); g.quadraticCurveTo(cx + x * 1.1, ombro + 40, cx + x + v, pe - 8); g.stroke(); } }
+    // cabelo atrás
+    const hcx = cx + dx * 0.15, hcy = ombro - 19 + cab_y;
+    if (mulher || hk === "flame" || hk === "straw") { for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const cor = i % 2 ? hc : tom(hc, -0.25); if (hk === "flame") linha([[hcx + d * 8, hcy], [hcx + d * (15 + i * 2.5), hcy - 6 - i * 3 + onda * (i % 3)], [hcx + d * (12 + i * 3), hcy - 18 - i * 2 - onda * 2]], 4 - i * 0.4, i % 2 ? "#ff7818" : "#e82810"); else linha([[hcx + d * 8, hcy - 6 + i], [hcx + d * (15 + i * 1.4), hcy + 8 + i], [hcx + d * (12 + i * 2.4) + onda * 2, hcy + (hk === "bob" ? 16 : hk === "bun" ? 12 : 28) + i * 2]], 3.2, cor); } }
+    // pernas: calção bufante, canela de osso, botas pontudas
+    if (!mont && traje !== "vestido") for (const [p, d, cm] of [[pL, -1, s.pants[1]], [pR, 1, s.pants[0]]]) {
+      const pex = cx + p[0], pey = base + p[1] - 2, jx = cx + d * 8 + (p[0] - d * 9) * 0.45 + d * (anim === "sit" || anim === "sleep" ? 10 : 1), jy = (quad + pey) / 2 + 2;
+      linha([[cx + d * 7, quad + 4], [jx, jy]], 6.5, sombrio(cm));
+      linha([[jx, jy], [pex, pey - 6]], 3.4, OSSO); bola(jx, jy, 3.8, 3.8, OSSO);
+      linha([[pex - d, pey - 11], [pex, pey - 4]], 5.4, sombrio(s.sock[d < 0 ? 0 : 1])); linha([[pex - 3.5, pey - 12], [pex + 3.5, pey - 12]], 1.6, OURO);
+      forma([[pex - 4, pey - 7], [pex + 4, pey - 7], [pex + d * 11, pey - 2], [pex + d * 17, pey - 9], [pex + d * 16, pey - 1], [pex + d * 9, pey + 2], [pex - 5, pey + 2]], s.shoe[1]); guizo(pex + d * 17, pey - 10, 2.1);
+    }
+    if (!mont && traje !== "vestido" && traje !== "ossada") for (const [p, d, cm] of [[pL, -1, s.pants[1]], [pR, 1, s.pants[0]]]) { const b = bola(cx + d * 8.5 * K + p[0] * 0.12, quad + 7, 10 * K, 11, sombrio(cm)); losangos(b, sombrio(d < 0 ? s.pants[0] : s.pants[1]), cx + d * 8 - 13, quad - 5, cx + d * 8 + 13, quad + 19, 8); }
+    if (traje === "vestido") { // vestido longo e rasgado, com faixa bordada e correntes
+      const chao = Math.min(base + 1, quad + 47), v = onda * (anim === "walk" ? 4 : 1.5);
+      const saia = forma([[cx - 9, quad - 4], [cx + 9, quad - 4], [cx + 18, quad + 18], [cx + 27 + v, chao - 3], [cx + 20 + v, chao - 9], [cx + 14 + v, chao], [cx + 7, chao - 7], [cx + v, chao + 1], [cx - 7, chao - 7], [cx - 14 + v, chao], [cx - 20 + v, chao - 9], [cx - 27 + v, chao - 3], [cx - 18, quad + 18]], sombrio(s.pants[1]));
+      g.save(); g.clip(saia); g.strokeStyle = "rgba(0,0,0,.45)"; g.lineWidth = 2.6; for (const x of [-16, -8, 8, 16]) { g.beginPath(); g.moveTo(cx + x * 0.35, quad); g.quadraticCurveTo(cx + x * 0.9, quad + 24, cx + x * 1.4 + v, chao); g.stroke(); } g.restore();
+      const faixa = forma([[cx - 4, quad - 3], [cx + 4, quad - 3], [cx + 6 + v * 0.6, chao - 7], [cx + v * 0.6, chao - 2], [cx - 6 + v * 0.6, chao - 7]], sombrio(s.pants[0])); losangos(faixa, tom(OURO, -0.2), cx - 8, quad, cx + 8, chao, 8);
+      for (const d of [-1, 1]) { linha([[cx + d * 4, quad - 3], [cx + d * 6 + v * 0.6, chao - 7]], 1, OURO); for (let i = 0; i < 6; i++) bola(cx + d * (9 + Math.sin(i / 5 * Math.PI) * 6) + v * 0.2, quad + i * 3.4, 1.1, 1.1, OURO, false); guizo(cx + d * 9, quad + 20, 2); }
+    }
+    // braço de trás
+    const braco = (a, d, cm) => {
+      const sx = cx + d * 13 * K, sy = ombro + 4, mx = cx + a[0] + d * 2, my = ombro + a[1] + 4, cot = [(sx + mx) / 2 + d * 7, (sy + my) / 2 + (a[1] < 0 ? 7 : 0)];
+      linha([[sx, sy], cot], 6.5, sombrio(cm)); linha([cot, [mx, my]], 3, OSSO); bola(cot[0], cot[1], 3, 3, OSSO);
+      if (traje === "armadura") { bola(sx + d * 3, sy, 10.5, 8.5, "#7c849c"); forma([[sx + d * 3 - 3, sy - 6], [sx + d * 13, sy - 14], [sx + d * 3 + 4, sy - 6]], "#c8d0e0"); linha([[sx - 4, sy + 7], [sx + d * 10, sy + 5]], 1.4, OURO); } else bola(sx + d * 2, sy + 1, 8, 7, sombrio(cm)); linha([[sx - 3, sy + 7], [sx + d * 6, sy + 5]], 1.4, OURO);
+      linha([[mx - 3, my - 1], [mx + 3, my - 1]], 3, sombrio(s.sleeve[1]));
+      const ang = Math.atan2(my - cot[1], mx - cot[0]);
+      for (let i = -2; i <= 1; i++) { const a2 = ang + i * 0.34 + 0.17; linha([[mx, my], [mx + Math.cos(a2) * 5.5, my + Math.sin(a2) * 5.5], [mx + Math.cos(a2 + d * 0.5) * 9.5, my + Math.sin(a2 + d * 0.5) * 9.5]], 1.4, OSSO); }
+      bola(mx, my, 3, 3, OSSO);
+      return [mx, my];
+    };
+    braco(aL, -1, s.sleeve[0]);
+    // tronco
+    if (traje === "ossada") { // caixa torácica à mostra, espinha e farrapos
+      for (let i = 0; i < 5; i++) linha([[cx, quad - 14 + i * 3.6], [cx + (i % 2 ? 1 : -1), quad - 11 + i * 3.6]], 4, sombrio(OSSO));
+      forma([[cx - 9, ombro + 1], [cx + 9, ombro + 1], [cx + 5, ombro + 20], [cx - 5, ombro + 20]], "#200a14", false);
+      for (let i = 0; i < 5; i++) { const y = ombro + 3 + i * 4.6, w = 14 - i * 1.5; for (const d of [-1, 1]) linha([[cx, y], [cx + d * w * 0.7, y - 1.5], [cx + d * w, y + 3], [cx + d * w * 0.55, y + 5.5]], 2.2, OSSO); }
+      linha([[cx, ombro], [cx, quad - 2]], 3.4, OSSO); bola(cx, ombro + 12 + onda, 3, 3.4, s.eye[1].length > 4 ? s.eye[1] : "#ff4030");
+      forma([[cx - 11, quad - 5], [cx + 11, quad - 5], [cx + 13, quad + 12], [cx + 7, quad + 6], [cx + 3, quad + 17 + onda], [cx - 2, quad + 7], [cx - 8, quad + 14], [cx - 13, quad + 8]], sombrio(s.pants[1]));
+      forma([[cx - 11, quad - 6], [cx + 11, quad - 6], [cx + 10, quad - 1], [cx - 10, quad - 1]], "#4c2418"); bola(cx, quad - 3.5, 3.4, 3.4, OURO);
+    } else if (traje === "armadura") {
+      const aco = "#7c849c";
+      forma([[cx - 15, ombro], [cx + 15, ombro], [cx + 13, ombro + 17], [cx + 8, quad - 6], [cx - 8, quad - 6], [cx - 13, ombro + 17]], aco);
+      linha([[cx, ombro + 2], [cx, quad - 7]], 1.2, "#c8d0e0"); linha([[cx - 12, ombro + 13], [cx, ombro + 19], [cx + 12, ombro + 13]], 1.6, OURO);
+      forma([[cx - 5, ombro + 6], [cx, ombro + 3], [cx + 5, ombro + 6], [cx, ombro + 13]], "#a81828");
+      for (let i = 0; i < 3; i++) forma([[cx - 10 - i * 1.5, quad - 6 + i * 4], [cx + 10 + i * 1.5, quad - 6 + i * 4], [cx + 11 + i * 1.5, quad - 1 + i * 4], [cx - 11 - i * 1.5, quad - 1 + i * 4]], i % 2 ? sombrio(aco) : aco);
+      forma([[cx - 4, quad - 4], [cx + 4, quad - 4], [cx + 6, quad + 18 + onda], [cx, quad + 14], [cx - 6, quad + 18 + onda]], sombrio(t1));
+    } else if (traje === "pança") {
+      const barriga = bola(cx, quad - 10 - onda * 0.6, 21, 19, sombrio(t1)); losangos(barriga, sombrio(t2), cx - 22, quad - 30, cx + 22, quad + 10, 11);
+      forma([[cx - 14, ombro], [cx + 14, ombro], [cx + 12, ombro + 9], [cx - 12, ombro + 9]], sombrio(t1));
+      linha([[cx - 20, quad - 6], [cx, quad - 1], [cx + 20, quad - 6]], 3.6, "#3c1c14"); bola(cx, quad - 1, 4, 4, OURO);
+      for (const y of [-22, -15, -8]) bola(cx, quad + y, 1.8, 1.8, OURO);
+    } else {
+    // tronco: corpete de arlequim aberto sobre as costelas
+    const tronco = forma([[cx - 14 * K, ombro], [cx + 14 * K, ombro], [cx + 10 * K, ombro + 18], [cx + 7 * K, quad - 5], [cx + 10 * K, quad + 2], [cx - 10 * K, quad + 2], [cx - 7 * K, quad - 5], [cx - 10 * K, ombro + 18]], sombrio(t1));
+    losangos(tronco, sombrio(t2), cx - 18, ombro, cx + 18, quad + 4, 10);
+    const aberto = forma([[cx - 7, ombro + 5], [cx + 7, ombro + 5], [cx + 3, quad - 7], [cx - 3, quad - 7]], "#1c0810", false);
+    g.save(); g.clip(aberto); for (let i = 0; i < 5; i++) { const y = ombro + 9 + i * 4.4; for (const d of [-1, 1]) linha([[cx, y], [cx + d * 5, y - 0.5], [cx + d * 7.5, y + 2.5]], 1.5, OSSO); } linha([[cx, ombro + 4], [cx, quad]], 2, OSSO); g.restore();
+    if (demonio || s.prop === "fireball") { g.fillStyle = "#ff4018"; g.fillRect(cx - 2, ombro + 14 + onda, 4, 4); }
+    linha([[cx - 7, ombro + 5], [cx - 3, quad - 7]], 1.3, OURO); linha([[cx + 7, ombro + 5], [cx + 3, quad - 7]], 1.3, OURO);
+    linha([[cx - 9 * K, quad - 3], [cx, quad + 1], [cx + 9 * K, quad - 3]], 3.2, "#3c1c14"); bola(cx, quad, 3.4, 3.4, OURO); g.fillStyle = "#3a0810"; g.fillRect(cx - 1, quad - 1, 2, 2);
+    for (const d of [-1, 1]) { linha([[cx + d * 7, quad], [cx + d * 11, quad + 12 + onda * d]], 1, OURO); guizo(cx + d * 11, quad + 14 + onda * d, 2); }
+      if (traje === "casaca") { // abas compridas e lapelas
+        for (const d of [-1, 1]) { const aba = forma([[cx + d * 7, quad - 8], [cx + d * 13, ombro + 16], [cx + d * 20 + onda * 2, quad + 30], [cx + d * 14 + onda * 2, quad + 25], [cx + d * 9 + onda, quad + 34]], sombrio(t1)); losangos(aba, tom(t1, -0.45), cx + d * 14 - 12, quad - 10, cx + d * 14 + 12, quad + 36, 12); linha([[cx + d * 7, quad - 6], [cx + d * 9 + onda, quad + 32]], 1.2, OURO); forma([[cx + d * 13, ombro + 2], [cx + d * 3, ombro + 14], [cx + d * 11, ombro + 12]], tom(t2, -0.1)); }
+        for (const y of [10, 16, 22]) bola(cx - 6, ombro + y, 1.4, 1.4, OURO);
+      }
+    }
+    // gola de pontas
+    const gola = s.col[0] === "none" ? "#d8ccb0" : tom(s.col[1], -0.08);
+    for (const camada of [1, 0]) { const pts = [], m = 11; for (let i = 0; i <= m; i++) { const a = Math.PI * (i / m), R2 = (i % 2 ? 14 : 22) * K - camada * 2 + (i % 2 ? 0 : camada * 3); pts.push([cx + Math.cos(a) * R2, ombro - 2 + Math.sin(a) * R2 * 0.55 - camada * 3]); } pts.push([cx - 12, ombro - 6], [cx + 12, ombro - 6]); forma(pts, camada ? tom(gola, -0.3) : gola); }
+    for (const d of [-1, 0, 1]) guizo(cx + d * 16, ombro + 9 + (d ? -3 : 3), 1.9);
+    // arma ou relíquia na mão direita, depois o braço
+    const mx = cx + aR[0] + 2, my = ombro + aR[1] + 4, p = s.prop;
+    const haste = (alt, baixo, cor = "#5c3824") => linha([[mx - 1, my + baixo], [mx + 1, my - alt]], 2.6, cor);
+    const chama = (x, y, cor) => { const gr = g.createRadialGradient(x, y, 0, x, y, 13); gr.addColorStop(0, cor); gr.addColorStop(1, "rgba(0,0,0,0)"); g.save(); g.globalAlpha = 0.6; g.fillStyle = gr; g.fillRect(x - 13, y - 13, 26, 26); g.restore(); forma([[x - 5, y + 3], [x - 3, y - 4], [x - 1, y - 2], [x + onda * 2, y - 12], [x + 3, y - 3], [x + 5, y - 6], [x + 5, y + 3], [x, y + 6]], cor); };
+    if (p === "scythe") { haste(56, Math.min(36, base - my), "#4c3428"); forma([[mx + 1, my - 58], [mx - 14, my - 66], [mx - 34, my - 56], [mx - 38, my - 46], [mx - 24, my - 55], [mx - 10, my - 56], [mx + 2, my - 50]], "#b8c8dc"); }
+    else if (p === "sword" || p === "knives" || p === "needle" || p === "needles") { const L = p === "sword" ? 44 : 27; forma([[mx - 3, my - 5], [mx - 3, my - L], [mx, my - L - 8], [mx + 3, my - L], [mx + 3, my - 5]], "#c4d0e0"); linha([[mx, my - L + 2], [mx, my - 8]], 0.8, "#f4f8ff"); linha([[mx - 8, my - 4], [mx + 8, my - 4]], 2.4, OURO); haste(0, 8, "#5c1c18"); bola(mx - 1, my + 9, 2.4, 2.4, "#c81828"); g.fillStyle = "#a80c18"; g.fillRect(mx - 2, my - L - 3, 3, 9); }
+    else if (p === "balloon") { g.strokeStyle = "#d8d0e0"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx + 10, my - 22, mx + 3 + onda * 3, my - 40); g.stroke(); bola(mx + 3 + onda * 3, my - 52, 10, 12, "#a81830"); }
+    else if (p === "torch" || p === "lantern") { haste(24, 14); if (p === "lantern") { forma([[mx - 5, my - 38], [mx + 7, my - 38], [mx + 9, my - 24], [mx - 7, my - 24]], "#4c5430"); chama(mx + 1, my - 30, "#a8ff40"); } else chama(mx + 1, my - 30, "#ff7018"); }
+    else if (p === "fireball") chama(mx, my - 10, "#ff5818");
+    else if (p && p !== "rope") {
+      haste(32, Math.min(30, base - my)); const x = mx + 1, y = my - 36;
+      if (p === "mirror") { bola(x, y, 8, 10, OURO); bola(x, y, 5, 7, "#88d8c0"); }
+      else if (p === "mask") { bola(x, y, 8, 10, "#ece8e0"); g.fillStyle = INK; g.fillRect(x - 5, y - 3, 3, 3); g.fillRect(x + 2, y - 3, 3, 3); g.fillRect(x - 3, y + 4, 6, 2); }
+      else if (p === "cards") for (const r of [-0.5, 0, 0.5]) { g.save(); g.translate(x, y + 6); g.rotate(r); forma([[-4, -16], [4, -16], [4, -3], [-4, -3]], "#ece0c4"); g.fillStyle = r ? INK : "#c81828"; g.fillRect(-1.5, -11, 3, 3); g.restore(); }
+      else if (p === "hourglass") { forma([[x - 6, y - 8], [x + 6, y - 8], [x + 1, y], [x + 6, y + 8], [x - 6, y + 8], [x - 1, y]], "#90e0c0"); linha([[x - 7, y - 9], [x + 7, y - 9]], 2, OURO); linha([[x - 7, y + 9], [x + 7, y + 9]], 2, OURO); }
+      else if (p === "rose") { for (const [a, b] of [[-3, 0], [3, 1], [0, -4], [0, 2]]) bola(x + a, y + b, 4, 4, "#c01838"); linha([[x - 2, y + 10], [x - 8, y + 6]], 2, "#2c6c38"); }
+      else if (p === "bell") { forma([[x - 7, y + 7], [x - 5, y - 4], [x, y - 8], [x + 5, y - 4], [x + 7, y + 7]], OURO); bola(x, y + 9, 2.4, 2.4, "#6c4c10"); }
+      else if (p === "coins" || p === "scales") { linha([[x - 12, y], [x + 12, y]], 2, OURO); for (const d of [-1, 1]) { linha([[x + d * 12, y], [x + d * 12, y + 9]], 0.8, OURO); bola(x + d * 12, y + 11, 5, 3, OURO); } bola(x, y - 4, 3, 3, "#c81828"); }
+      else if (p === "popcorn") { for (const [a, b] of [[-4, -4], [3, -5], [0, -8], [5, -2]]) bola(x + a, y + b, 4, 4, "#f0e0a8"); forma([[x - 8, y - 2], [x + 8, y - 2], [x + 5, y + 13], [x - 5, y + 13]], "#c82830"); }
+      else if (p === "pillow") forma([[x - 12, y - 7], [x, y - 3], [x + 12, y - 7], [x + 9, y + 2], [x + 12, y + 10], [x, y + 6], [x - 12, y + 10], [x - 9, y + 2]], "#d8c8f0");
+      else { bola(x, y, 5.5, 5.5, p === "bone" ? OSSO : p === "key" ? OURO : p === "baton" ? "#b8ffa0" : p === "net" ? "#b8a0e8" : p === "brush" ? "#3870d8" : p === "flute" ? "#c89858" : p === "leg" ? "#a85030" : "#b878f0"); if (p === "bone" || p === "cane" || p === "puppet") { g.fillStyle = INK; g.fillRect(x - 3, y - 1, 2, 2); g.fillRect(x + 1, y - 1, 2, 2); g.fillRect(x - 2, y + 3, 4, 1); } for (const d of [-1, 1]) { linha([[x, y + 4], [x + d * 7, y + 11 + onda * d]], 1, OURO); guizo(x + d * 7, y + 12 + onda * d, 1.6); } }
+    }
+    braco(aR, 1, s.sleeve[1]);
+    // cabeça
+    g.save(); g.translate(hcx, hcy + 13); g.rotate(cab); g.scale(1.22, 1.22); g.translate(-hcx, -hcy - 12); // cabeça grande o bastante para ler no celular
+    const x = hcx, y = hcy, olhos = s.eye[1] === "#fff" || s.eye[1] === "#3c2c30" || s.eye[1] === "#2c1c18" ? "#ff4030" : s.eye[1], fechado = pisca || anim === "sleep";
+    // chapéu por trás
+    if (ck === "jester" || ck === "cone" || ck === "nightcap") {
+      const pontas = ck === "jester" ? [[-1, cc], [1, capuz], [0, tom(cc, 0.12)]] : [[1, cc]];
+      for (const [d, cor] of pontas) {
+        const fim = d ? [x + d * 30, y + 2 + onda * d * 2] : [x + 11 + onda * 2, y - 30];
+        const meio = d ? [x + d * 22, y - 22] : [x + 2, y - 34];
+        const pth = new Path2D(); pth.moveTo(x - (d ? -d * 1 : 7), y - 8); pth.quadraticCurveTo(meio[0], meio[1], fim[0], fim[1]); pth.quadraticCurveTo(meio[0] - d * 8, meio[1] + 12, x + d * 9 + (d ? 0 : 7), y - (d ? 3 : 9)); pth.closePath(); enche(pth, grad(x - 20, y - 30, x + 25, y, sombrio(cor))); guizo(fim[0], fim[1] + 3, 3);
+      }
+    }
+    if (demonio || ck === "horns") for (const d of [-1, 1]) { forma([[x + d * 6, y - 9], [x + d * 18, y - 16], [x + d * 22, y - 30], [x + d * 16, y - 40], [x + d * 28, y - 29], [x + d * 25, y - 13], [x + d * 11, y - 2]], demonio ? "#8c1420" : tom(cc, -0.1)); for (let i = 0; i < 3; i++) linha([[x + d * (16 + i * 2), y - 16 - i * 6], [x + d * (23 + i), y - 18 - i * 6]], 0.9, "#1a0a14"); }
+    if (ck === "plague" || s.nose === "beak") { // doutor da peste
+      bola(x, y, 13, 14, "#d8ccb0"); forma([[x - 6, y + 1], [x + 7, y + 1], [x + 8, y + 12], [x + 2, y + 26], [x - 3, y + 24], [x - 1, y + 14]], "#c4b488");
+      for (const d of [-1, 1]) { bola(x + d * 6, y - 3, 4.6, 4.6, OURO); bola(x + d * 6, y - 3, 3, 3, "#1a0810", false); g.fillStyle = olhos; g.fillRect(x + d * 6 - 1, y - 4, 2, 2); }
+      linha([[x - 2, y + 8], [x + 3, y + 8]], 0.8, "#4c3c28"); linha([[x - 1, y + 13], [x + 3, y + 13]], 0.8, "#4c3c28");
+    } else if (mulher && !demonio) { // máscara de porcelana rachada
+      const pth = P(`M${x - 11} ${y - 4} Q${x - 11} ${y - 14} ${x} ${y - 14} Q${x + 11} ${y - 14} ${x + 11} ${y - 4} Q${x + 10} ${y + 7} ${x} ${y + 14} Q${x - 10} ${y + 7} ${x - 11} ${y - 4} Z`); enche(pth, grad(x - 11, y - 14, x + 16, y + 20, "#ece4e0"));
+      for (const d of [-1, 1]) { g.fillStyle = "#1c0814"; if (fechado) g.fillRect(x + d * 5 - 3, y - 2, 7, 1.6); else { g.beginPath(); g.ellipse(x + d * 5, y - 2, 3.6, 2.8, d * 0.35, 0, TAU); g.fill(); g.fillStyle = olhos; g.fillRect(x + d * 5 - 1, y - 3, 2, 2); } linha([[x + d * 2, y - 7], [x + d * 9, y - 9]], 0.8, "#2c1420"); g.fillStyle = "#4c1038"; g.fillRect(x + d * 5 - 0.5, y + 1, 1.4, d > 0 ? 8 : 4); }
+      forma([[x - 4, y + 7], [x - 1, y + 6], [x, y + 7], [x + 1, y + 6], [x + 4, y + 7], [x, y + 10]], "#8c0c28", false);
+      g.strokeStyle = "#5c4450"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x + 4, y - 14); g.lineTo(x + 2, y - 8); g.lineTo(x + 6, y - 6); g.lineTo(x + 5, y - 3); g.stroke();
+      for (let i = -3; i <= 3; i++) linha([[x + i * 2, y - 14 + Math.abs(i) * 0.5], [x + i * 4.2, y - 10 + Math.abs(i) * 2]], 3, i % 2 ? hc : tom(hc, -0.2));
+    } else { // caveira sorridente
+      const osso = demonio ? "#b8342c" : s.mk[0] === "stitchline" ? "#c8b088" : OSSO;
+      const cr = P(`M${x - 13} ${y - 2} Q${x - 14} ${y - 16} ${x} ${y - 16} Q${x + 14} ${y - 16} ${x + 13} ${y - 2} Q${x + 13} ${y + 4} ${x + 8} ${y + 6} L${x + 7} ${y + 12} Q${x} ${y + 16} ${x - 7} ${y + 12} L${x - 8} ${y + 6} Q${x - 13} ${y + 4} ${x - 13} ${y - 2} Z`); enche(cr, grad(x - 13, y - 16, x + 17, y + 22, osso));
+      for (const d of [-1, 1]) { forma([[x + d * 2, y - 4], [x + d * 5, y - 7], [x + d * 10, y - 7], [x + d * 10, y - 1], [x + d * 6, y + 2], [x + d * 2, y]], "#1a060e", false); if (!fechado) { g.fillStyle = olhos; g.fillRect(x + d * 6 - 1.5, y - 4, 3, 3); g.fillStyle = "#fff"; g.fillRect(x + d * 6 - 1, y - 4, 1, 1); } linha([[x + d * 2, y - 7], [x + d * 11, y - 10]], 1.4, tom(osso, -0.35)); }
+      forma([[x, y + 1], [x - 2.4, y + 5], [x, y + 4], [x + 2.4, y + 5]], "#1a060e", false);
+      const abre = anim === "cheer" || anim === "attack" || anim === "cast" ? 3 : 0;
+      forma([[x - 8, y + 6], [x, y + 8], [x + 8, y + 6], [x + 6, y + 11 + abre], [x, y + 13 + abre], [x - 6, y + 11 + abre]], "#2c0810", false);
+      g.fillStyle = "#f4ecd4"; for (let i = -3; i <= 2; i++) { g.fillRect(x + i * 2.4 + 0.3, y + 7.2 + (i === 0 || i === -1 ? 0.8 : 0), 1.7, 2.4); g.fillRect(x + i * 2.4 + 0.3, y + 9.8 + abre, 1.7, 1.8); }
+      g.strokeStyle = tom(osso, -0.5); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x - 5, y - 16); g.lineTo(x - 3, y - 12); g.lineTo(x - 6, y - 10); g.stroke();
+      if (s.nose && s.nose !== "skull") { bola(x, y + 3, 3, 3, s.nose === "point" ? "#b81c28" : s.nose); }
+      if (s.mk[0] !== "none") { const m = s.mk[1]; g.fillStyle = m; for (const d of [-1, 1]) { g.fillRect(x + d * 6 - 0.8, y - 13, 1.8, 4); g.fillRect(x + d * 6 - 0.8, y + 3, 1.8, 3.4); } }
+      if (hk !== "none" && hk !== "flame") for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { if (hk === "puffs") bola(x + d * (14 + (i % 2) * 3), y - 6 + i * 4, 4.4, 4.4, hc); else linha([[x + d * 12, y - 8 + i * 3], [x + d * (18 + (i % 2) * 3), y - 4 + i * 5 + onda]], 2.2, i % 2 ? hc : tom(hc, -0.25)); }
+    }
+    // chapéu pela frente
+    const c2 = cc2 || OURO;
+    if (ck === "jester" || ck === "cone") { forma([[x - 13, y - 8], [x - 8, y - 16], [x, y - 18], [x + 8, y - 16], [x + 13, y - 8], [x + 7, y - 11], [x, y - 9], [x - 7, y - 11]], sombrio(cc)); linha([[x - 12, y - 9], [x - 6, y - 12], [x, y - 10], [x + 6, y - 12], [x + 12, y - 9]], 1.2, OURO); bola(x, y - 14, 2.4, 2.4, olhos); }
+    else if (ck === "top") { forma([[x - 10, y - 13], [x - 12, y - 33], [x + 2, y - 36], [x + 13, y - 32], [x + 10, y - 13]], sombrio(cc)); forma([[x - 10, y - 19], [x + 11, y - 19], [x + 10, y - 13], [x - 10, y - 13]], sombrio(c2)); forma([[x - 21, y - 13], [x - 8, y - 16], [x + 8, y - 16], [x + 21, y - 13], [x + 8, y - 9], [x - 8, y - 9]], sombrio(cc)); bola(x, y - 16, 2.6, 2.6, "#e8e0d0"); }
+    else if (ck === "mini") { forma([[x + 3, y - 14], [x + 5, y - 30], [x + 15, y - 27], [x + 13, y - 12]], sombrio(cc)); linha([[x + 1, y - 14], [x + 17, y - 11]], 3, sombrio(cc)); linha([[x + 5, y - 18], [x + 14, y - 16]], 1.6, OURO); }
+    else if (ck === "helm") { forma([[x - 15, y + 6], [x - 14, y - 13], [x - 6, y - 19], [x + 6, y - 19], [x + 14, y - 13], [x + 15, y + 6], [x + 10, y + 4], [x + 9, y - 9], [x - 9, y - 9], [x - 10, y + 4]], "#8c94a8"); forma([[x - 2, y - 19], [x + 3, y - 34], [x + 22, y - 30], [x + 12, y - 26], [x + 24, y - 20], [x + 4, y - 18]], sombrio(c2)); linha([[x, y - 18], [x, y + 2]], 2.4, "#a8b0c4"); }
+    else if (ck === "plague") { forma([[x - 11, y - 10], [x - 10, y - 27], [x + 10, y - 27], [x + 11, y - 10]], sombrio(cc)); forma([[x - 24, y - 9], [x - 8, y - 14], [x + 8, y - 14], [x + 24, y - 9], [x + 6, y - 7], [x - 6, y - 7]], sombrio(cc)); linha([[x - 10, y - 16], [x + 10, y - 16]], 2, sombrio(c2)); }
+    else if (ck === "beret") { forma([[x - 16, y - 10], [x - 13, y - 20], [x + 4, y - 24], [x + 19, y - 17], [x + 12, y - 10]], sombrio(cc)); linha([[x + 2, y - 23], [x + 4, y - 28]], 2.2, sombrio(cc)); }
+    else if (ck === "none" && hk === "spikes") for (let i = -3; i <= 3; i++) forma([[x + i * 3 - 2.5, y - 12], [x + i * 5.5, y - 28 + Math.abs(i) * 2], [x + i * 3 + 2.5, y - 13]], i % 2 ? hc : tom(hc, -0.2));
+    else if (ck === "none" && hk === "tuft") { linha([[x, y - 15], [x - 5, y - 26], [x + 4, y - 30]], 3.4, hc); }
+    g.restore(); g.restore();
+    pixeliza(c, { passo: 26, borda: [16, 6, 16] });
+    return guardar(cBoss, key, c);
+  }
+
+  /* ---------- 3. MALVADINHOS: desenho vetorial cabeçudo, contorno grosso e sorriso torto ---------- */
+  function travesso(g, id, anim, t) { // unidades: pés em (0,0), altura ~100
+    const s = ficha(id), [hk, hc] = s.hair, [ck, cc, cc2] = s.hat, [tk, t1, t2] = s.top;
+    const pele = s.skin === "#f7f3ee" ? "#e4e9ef" : s.skin, mont = !!s.mount, ph = t + id * 0.7;
+    const el = (x, y, rx, ry, rot = 0) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, rot, 0, TAU); return p; };
+    const P = d => new Path2D(d);
+    // forma com sombra chapada de um lado e contorno bem grosso
+    const f = (p, cor, { lw = 3.4, sx = 4, sy = 2 } = {}) => { g.fillStyle = tom(cor, -0.24); g.fill(p); g.save(); g.clip(p); g.translate(sx, -sy); g.fillStyle = cor; g.fill(p); g.restore(); if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.lineJoin = g.lineCap = "round"; g.stroke(p); } };
+    const traco = (p, w, cor = INK) => { g.lineWidth = w; g.strokeStyle = cor; g.lineCap = g.lineJoin = "round"; g.stroke(p); };
+    const chapa = (p, cor) => { g.fillStyle = cor; g.fill(p); };
+    let dy = 0, incl = 0, cab = Math.sin(ph * 1.7) * 0.05, aL = 0.25, aR = -0.25, pL = 0, pR = 0, lL = 0, lR = 0, sy = 1 + Math.sin(ph * 3) * 0.015, dx = 0, boca = 0, pulo = false;
+    if (anim === "walk") { const w = Math.sin(t * 10); dy = -Math.abs(Math.cos(t * 10)) * 5; pL = w * 7; pR = -w * 7; lL = -Math.max(0, w) * 6; lR = -Math.max(0, -w) * 6; aL = 0.25 + w * 0.6; aR = -0.25 + w * 0.6; cab = w * 0.08; incl = 0.07; }
+    else if (anim === "attack") { const k = (t % 0.6) / 0.6; if (k < 0.3) { dx = -8 * (k / 0.3); aR = -2.4 * (k / 0.3); incl = -0.12; sy = 0.92; } else { const u = (k - 0.3) / 0.7, a = Math.sin(u * Math.PI); dx = 24 * a; dy = -20 * a; incl = 0.3 * a; aR = -2.4 + Math.min(1, u * 2.4) * 2.9; aL = 1.4; pL = -9 * a; pR = 9 * a; lL = -6 * a; boca = 1; pulo = a > 0.35; } }
+    else if (anim === "cast") { const a = Math.sin(Math.min(1, t / 0.65) * Math.PI); dy = -18 * a; aL = 0.25 + 2.2 * a; aR = -0.25 - 2.2 * a; cab = Math.sin(t * 24) * 0.1 * a; boca = 1; }
+    else if (anim === "cheer") { const j = Math.abs(Math.sin(t * 7)); dy = -j * 22; aL = 2.4 + Math.sin(t * 15) * 0.3; aR = -2.4 - Math.sin(t * 15) * 0.3; sy = 0.92 + j * 0.12; cab = Math.sin(t * 7) * 0.18; boca = 1; pL = -j * 5; pR = j * 5; }
+    else if (anim === "hurt") { const d = Math.max(0, 1 - t / 0.5); dx = -9 * d + Math.sin(t * 55) * 3 * d; incl = -0.25 * d; cab = -0.3 * d; aL = 2 * d; aR = -2 * d; }
+    else if (anim === "sit" || anim === "sleep") { dy = 8; pL = -10; pR = 10; lL = -7; lR = -7; if (anim === "sleep") { cab = 0.32; dy = 9 + Math.sin(ph * 1.4); } }
+    const fechado = anim === "sleep" || (ph % 3.9) < 0.12;
+    g.save();
+    if (mont) { // pônei mau
+      const [pc, crina, olho] = s.mount, tr = anim === "walk" || anim === "attack" ? Math.sin(t * 12) : 0;
+      for (const [x, k, atr] of [[-22, 1, 1], [14, -1, 1], [-13, -1, 0], [23, 1, 0]]) { const p = P(`M${x - 5} -22 L${x + 5} -22 L${x + 5 + tr * k * 6} -2 L${x - 5 + tr * k * 6} -2 Z`); f(p, atr ? tom(pc, -0.2) : pc); f(el(x + tr * k * 6, -2, 7, 3.4), "#3a3038"); }
+      for (const [x, y, r] of [[-31, -30, 8], [-36, -20, 6], [-38, -12, 4]]) f(el(x + tr, y, r, r), crina);
+      f(el(-2, -27, 30, 15), pc); f(P("M-14 -40 L14 -40 L17 -22 Q0 -16 -17 -22 Z"), s.sleeve[0]);
+      f(P("M18 -34 Q22 -58 34 -62 L48 -50 Q38 -40 32 -24 Z"), pc); f(el(44, -55, 15, 11, 0.35), pc); f(P("M33 -63 L34 -77 L43 -65 Z"), pc);
+      for (const [x, y] of [[33, -64], [26, -56], [22, -47], [19, -39]]) f(el(x, y, 6, 6), crina);
+      f(el(46, -58, 4.6, 4.6), "#ffe040", { lw: 2.4 }); chapa(el(47, -57.5, 1.6, 2), INK); traco(P("M40 -66 L53 -61"), 3); traco(P("M46 -47 Q53 -45 57 -50"), 2.4);
+      g.translate(-6, -25); g.scale(0.66, 0.66); dy *= 0.3;
+    }
+    if (s.small) g.scale(0.86, 0.86);
+    if (pulo && !mont) { g.save(); const gr = g.createLinearGradient(-46, 0, 0, -50); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(255,255,255,.5)"); g.fillStyle = gr; g.fill(P(`M-56 4 Q-40 -44 ${dx - 12} ${dy - 40} L${dx + 8} ${dy - 18} Q-26 -22 -40 4 Z`)); g.restore(); }
+    g.translate(dx, dy); g.rotate(incl); g.scale(2 - sy, sy);
+    if (s.cape) { const v = Math.sin(ph * 2.2) * 3; f(P(`M-12 -34 Q-28 -18 ${-30 + v} -2 L${-18 + v} -8 L${-10 + v} 0 L0 -8 L${10 + v} 0 L${18 + v} -8 L${30 + v} -2 Q28 -18 12 -34 Z`), tom(s.cape, -0.1)); }
+    // pernas curtas e sapatões
+    if (!mont) for (const [x, d, p, l, cor] of [[-7, -1, pL, lL, s.pants[0]], [7, 1, pR, lR, s.pants[1]]]) { f(P(`M${x - 5} -18 L${x + 5} -18 L${x + p + 4} ${-6 + l} L${x + p - 4} ${-6 + l} Z`), cor, { lw: 3 }); f(el(x + p + d * 3, -4.5 + l, 8.5, 5), s.shoe[1]); chapa(el(x + p + d * 5, -6.5 + l, 2.6, 1.4, d * 0.3), "rgba(255,255,255,.55)"); }
+    // braço: manga curta e luva
+    const braco = (d, a, cor, comItem) => {
+      g.save(); g.translate(d * 11, -33); g.rotate(a);
+      f(P(`M-4.5 -2 Q0 -6 4.5 -2 L${d * 8 + 3.6} 13 L${d * 8 - 3.6} 14 Z`), cor, { lw: 3 });
+      if (comItem) item(d * 9, 17, a);
+      f(el(d * 9, 17, 5.6, 5.6), "#f8f6f2", { lw: 3 }); traco(P(`M${d * 9 - 2} 20 l1 -4 M${d * 9 + 2} 20 l-1 -4`), 1.2);
+      g.restore();
+    };
+    const item = (x, y, a) => {
+      g.save(); g.translate(x, y); g.rotate(-a * 0.35); const k = s.prop;
+      if (k === "balloon") { traco(P("M0 0 Q30 -14 28 -40"), 1.4, "#d8d0e0"); f(el(30, -53, 11, 13), "#d82840"); chapa(el(26, -58, 2.6, 4.4, 0.5), "rgba(255,255,255,.7)"); }
+      else if (k === "scythe") { traco(P("M-4 14 L6 -52"), 5); traco(P("M-4 14 L6 -52"), 2.4, "#8c6038"); f(P("M6 -52 Q-10 -66 -32 -52 Q-12 -55 8 -42 Z"), "#dce8f4"); }
+      else if (k === "torch" || k === "fireball" || k === "lantern") { if (k !== "fireball") { traco(P("M0 6 L3 -16"), 7); traco(P("M0 6 L3 -16"), 3.6, "#8c6038"); } const c1 = k === "lantern" ? "#a8f040" : "#ff7018", w = Math.sin(t * 13) * 2; f(P(`M-7 -18 Q-9 -28 -3 -30 Q-2 -26 0 -26 Q-2 -36 ${6 + w} -43 Q5 -33 10 -30 Q14 -20 4 -14 Q-4 -13 -7 -18 Z`), c1, { lw: 2.6 }); chapa(el(2, -21, 3.4, 5), "#fff080"); }
+      else if (k === "sword") { f(P("M-4 -4 L-5 -40 L1 -50 L7 -40 L5 -4 Z"), "#dce8f4"); f(P("M-10 -6 h20 v5 h-20 Z"), "#f0b838", { lw: 2.6 }); }
+      else if (k === "rose") { traco(P("M0 0 L5 -24"), 3, "#2c7c40"); for (const [a2, b] of [[3, -26], [9, -28], [6, -32]]) f(el(a2, b, 5.5, 5.5), "#e01c48", { lw: 2.4 }); }
+      else if (k === "popcorn") { for (const [a2, b] of [[-4, -17], [2, -20], [8, -17]]) f(el(a2, b, 5, 5), "#fff0b0", { lw: 2.2 }); f(P("M-9 -15 L13 -15 L9 4 L-5 4 Z"), "#f8f0e4", { lw: 3 }); chapa(P("M-3 -15 h4 v18 h-3 Z M5 -15 h4 l-1 18 h-3 Z"), "#d8262c"); }
+      else if (k === "pillow") f(P("M-12 -14 Q2 -8 18 -16 Q12 -4 18 8 Q2 0 -12 8 Q-6 -4 -12 -14 Z"), "#ece4fc", { lw: 3 });
+      else if (k === "cards") for (const r of [-0.4, 0.1, 0.6]) { g.save(); g.rotate(r); f(P("M-6 -26 h12 v18 h-12 Z"), "#f8f0dc", { lw: 2.4 }); chapa(P("M0 -21 l3 4 l-3 4 l-3 -4 Z"), "#c81828"); g.restore(); }
+      else { // a faquinha de sempre, com um pingo
+        f(P("M-3.5 -5 L-4 -30 Q4 -34 9 -24 L5 -5 Z"), "#dce8f4", { lw: 2.8, sx: 3 }); chapa(P("M-3.6 -29 Q3 -33 8.4 -24 L6 -20 Q3 -23 1 -19 Q0 -25 -3.6 -22 Z"), "#c01828"); chapa(el(4, -15, 1.4, 2.2), "#c01828"); f(P("M-5 -6 h12 v5 h-12 Z"), "#4c2c24", { lw: 2.4 });
+      }
+      g.restore();
+    };
+    braco(-1, aL, s.sleeve[0], false);
+    // tronco
+    const corpo = P(s.fat ? "M-16 -38 Q0 -44 16 -38 Q25 -12 0 -11 Q-25 -12 -16 -38 Z" : "M-11 -38 Q0 -42 11 -38 L15 -15 Q0 -9 -15 -15 Z");
+    f(corpo, t1, { lw: 0 }); g.save(); g.clip(corpo);
+    g.fillStyle = t2 || tom(t1, 0.35);
+    if (tk === "stripes" || tk === "leotard") for (let y = -36; y < -8; y += 9) g.fillRect(-30, y, 60, 4.4);
+    else if (tk === "diamonds") for (let y = -40, r = 0; y < -6; y += 6, r++) for (let x = -24 + (r % 2) * 6; x < 26; x += 12) g.fill(P(`M${x} ${y - 6} l5 6 l-5 6 l-5 -6 Z`));
+    else if (tk === "coat") g.fill(P("M-6 -42 L6 -42 L0 -20 Z"));
+    else if (tk === "patch") g.fill(P("M-12 -30 h9 v9 h-9 Z M3 -22 h8 v8 h-8 Z"));
+    else for (const [x, y] of [[-8, -31], [7, -28], [-3, -20], [10, -17], [-11, -17], [1, -34]]) g.fill(el(x, y, 2.3, 2.3));
+    g.restore(); traco(corpo, 3.4);
+    if (s.skirt) f(P("M-14 -22 Q0 -26 14 -22 L21 -11 L12 -14 L6 -8 L0 -13 L-6 -8 L-12 -14 L-21 -11 Z"), s.pants[1], { lw: 3 });
+    for (const y of [-28, -20]) f(el(0, y, 2.6, 2.6), "#f8f0e0", { lw: 2 });
+    // gola
+    const [gk, g1] = s.col; if (gk !== "none") f(P("M-16 -41 Q-14 -33 -8 -35 Q-5 -28 0 -33 Q5 -28 8 -35 Q14 -33 16 -41 Q0 -36 -16 -41 Z"), g1, { lw: 2.8 });
+    // cabeça enorme
+    g.save(); g.translate(0, -38); g.rotate(cab); g.translate(0, -30); // origem no centro da cabeça
+    const h2 = tom(hc, -0.2), cacho = (lista, cor) => { for (const [x, y, r] of lista) traco(el(x, y, r, r), 6.4); for (const [x, y, r] of lista) chapa(el(x, y, r, r), tom(cor, -0.2)); for (const [x, y, r] of lista) chapa(el(x + r * 0.16, y - r * 0.18, r * 0.82, r * 0.82), cor); for (const [x, y, r] of lista) traco(P(`M${x - r * 0.4} ${y + r * 0.1} q${r * 0.4} ${-r * 0.7} ${r * 0.8} 0 q${-r * 0.1} ${r * 0.4} ${-r * 0.4} ${r * 0.2}`), 1.6, tom(cor, -0.45)); };
+    if (hk === "long") f(P("M-28 -12 Q-42 14 -30 34 L-18 24 L-10 30 L10 30 L18 24 L30 34 Q42 14 28 -12 Z"), h2);
+    if (hk === "bob") f(P("M-30 -10 Q-42 26 -22 26 L22 26 Q42 26 30 -10 Z"), h2);
+    if (hk === "twin") for (const d of [-1, 1]) { f(P(`M${d * 24} -14 Q${d * 52} -10 ${d * 42} 16 Q${d * 38} 28 ${d * 46} 30 Q${d * 26} 32 ${d * 28} 12 Z`), hc); f(el(d * 30, -13, 4.5, 4.5), "#d8262c", { lw: 2.4 }); }
+    if (hk === "flame") { const w = Math.sin(t * 9) * 3; f(P(`M-30 10 Q-46 -12 -34 -26 Q-32 -16 -28 -18 Q-34 -40 -14 -46 Q-16 -34 -6 -34 Q-4 -52 ${10 + w} -56 Q4 -42 14 -38 Q22 -46 ${22 + w} -50 Q36 -32 28 -20 Q38 -22 36 -34 Q48 -8 30 10 Z`), "#ff6a14"); chapa(P("M-20 -8 Q-24 -30 -8 -34 Q-6 -24 2 -26 Q4 -38 14 -40 Q12 -28 22 -24 Q30 -16 22 -4 Z"), "#ffc830"); }
+    if (hk === "puffs" && ck === "none" || hk === "spikes") { if (hk === "spikes") f(P("M-28 2 L-40 -14 L-26 -16 L-32 -36 L-16 -28 L-14 -46 L-2 -32 L8 -48 L14 -30 L30 -40 L26 -20 L42 -16 L28 2 Z"), hc); else cacho([[-24, -14, 12], [-14, -27, 13], [1, -32, 14], [16, -27, 13], [26, -14, 12], [-30, 2, 10], [31, 2, 10]], hc); }
+    if (hk === "bun") cacho([[0, -32, 11], [-9, -27, 7], [9, -27, 7]], hc);
+    const cara = P("M0 -29 C20 -29 31 -17 31 0 C31 18 19 29 0 29 C-19 29 -31 18 -31 0 C-31 -17 -20 -29 0 -29 Z");
+    f(cara, pele, { sx: 7, sy: 3, lw: 4 });
+    chapa(el(-15, -18, 6, 3.4, -0.7), "rgba(255,255,255,.6)");
+    // olhos esbugalhados
+    const ok = s.eye[0], iris = ok === "glow" ? s.eye[1] : "#ffe030", dor = anim === "hurt";
+    const olho = (x, y, r) => {
+      if (dor) { traco(P(`M${x - 5} ${y - 5} L${x + 5} ${y + 5} M${x + 5} ${y - 5} L${x - 5} ${y + 5}`), 3); return; }
+      if (fechado || ok === "closed") { traco(P(`M${x - 7} ${y} Q${x} ${y + 6} ${x + 7} ${y}`), 3); return; }
+      if (ok === "buttons") { f(el(x, y, r - 1, r - 1), s.eye[1], { lw: 2.8 }); traco(P(`M${x - 3} ${y - 3} l6 6 M${x + 3} ${y - 3} l-6 6`), 1.8, "#f0e0b8"); return; }
+      f(el(x, y, r, r), ok === "hollow" ? "#2c1418" : iris, { lw: 3, sx: 3 });
+      chapa(el(x + (x < 0 ? 1.6 : -1.6), y + 1, 2.7, 2.7), ok === "hollow" ? iris : INK); chapa(el(x - 2.4, y - 2.8, 1.6, 1.6), "#fff");
+    };
+    olho(-10, -3, 9); olho(10.5, -3.5, ok === "crazy" ? 10.5 : 9);
+    const sobr = hk === "none" ? "#4c3c50" : tom(hc, -0.15);
+    for (const d of [-1, 1]) { const p = P(`M${d * 23} -20 Q${d * 14} -17 ${d * 2} -10 Q${d * 12} -9 ${d * 22} -13 Z`); g.lineWidth = 3.4; g.strokeStyle = INK; g.lineJoin = "round"; g.stroke(p); chapa(p, sobr); }
+    // maquiagem
+    const [mk, mc] = s.mk;
+    if (mk === "tears" || mk === "bluetears" || mk === "drip") for (const d of [-1, 1]) chapa(P(`M${d * 14} 6 q4 6 0 10 q-4 -4 0 -10`), mc);
+    else if (mk === "star") chapa(P("M19 5 l2 4 l5 0.6 l-3.6 3.2 l1 4.8 l-4.4 -2.4 l-4.4 2.4 l1 -4.8 l-3.6 -3.2 l5 -0.6 Z"), mc);
+    else if (mk === "cheeks" || mk === "heart") for (const d of [-1, 1]) chapa(el(d * 21, 8, 5, 3.2), mc + "88");
+    else if (mk === "stripes" || mk === "cross") for (const d of [-1, 1]) traco(P(`M${d * 19} 6 l${d * 7} -1 M${d * 19} 11 l${d * 7} 1`), 2.2, mc);
+    else if (mk === "diamond") for (const d of [-1, 1]) chapa(P(`M${d * 11} -20 l3 5 l-3 5 l-3 -5 Z`), mc);
+    else if (mk === "crack") traco(P("M8 -28 L4 -20 L11 -16 L8 -11"), 1.8, mc);
+    else if (mk === "stitchline") traco(P("M0 -28 L0 -14 M-3 -24 h6 M-3 -18 h6"), 1.6, mc);
+    else if (mk === "split") { g.save(); g.clip(cara); g.fillStyle = mc + "55"; g.fillRect(1, -40, 40, 80); g.restore(); }
+    // boca de palhaço e dentes
+    const m0 = s.mouth;
+    if (s.nose !== "beak" && (m0 === "teeth" || m0 === "stitch" || m0 === "purse" || m0 === "smirk" || m0 === "none") && !boca) {
+      if (m0 === "teeth") { const d = P("M-20 11 Q0 17 20 11 Q15 25 0 25 Q-15 25 -20 11 Z"); f(d, "#fff4d0", { lw: 3 }); traco(P("M-18 17 Q0 22 18 17 M-10 14 L-10 23 M-3 15 L-3 25 M4 15 L4 25 M11 14 L11 23"), 1.6); }
+      else if (m0 === "stitch" || m0 === "none") { traco(P("M-20 14 Q0 24 20 14"), 3); for (let x = -15; x <= 15; x += 7.5) traco(P(`M${x} ${14 + (1 - x * x / 400) * 5 - 3} l1 8`), 2); }
+      else if (m0 === "purse") { f(el(0, 17, 7, 5.5), "#b8202c", { lw: 2.8 }); chapa(el(0, 17, 2.4, 2), "#3c0810"); }
+      else { f(P("M-18 18 Q-2 22 20 7 Q18 24 2 26 Q-12 26 -18 18 Z"), "#b8202c", { lw: 3 }); traco(P("M-12 19 Q2 20 16 12"), 2); f(P("M4 18 l6 -3 l-2 8 Z"), "#fff4d0", { lw: 1.6 }); }
+      if (s.nose) { f(el(0, 7, 6.4, 5.8), s.nose === "skull" ? "#3c2c3c" : s.nose === "point" ? "#c82c38" : s.nose, { lw: 2.8 }); chapa(el(-2.4, 4.8, 2, 1.4, -0.5), "rgba(255,255,255,.8)"); }
+    } else {
+    const aberta = boca || ["laugh", "huge", "open", "sing", "yawn", "grin", "tongue"].includes(s.mouth), triste = s.mouth === "frown";
+    if (s.nose !== "beak") {
+      const lab = triste ? P("M-18 22 Q-14 9 0 10 Q14 9 18 22 Q8 16 0 17 Q-8 16 -18 22 Z") : P("M-22 8 Q-12 13 0 10 Q12 13 22 8 Q22 24 8 25 Q3 25 0 23 Q-3 25 -8 25 Q-22 24 -22 8 Z");
+      f(lab, "#b8202c", { lw: 3 });
+      if (!triste) { const m = aberta ? P("M-14 13 Q0 17 14 13 Q12 22 0 22 Q-12 22 -14 13 Z") : P("M-14 15 Q0 21 14 15"); if (aberta) { chapa(m, "#3c0810"); g.save(); g.clip(m); chapa(P("M-14 12 h28 v4 l-4 -1 l-3 4 l-3 -4 l-4 1 l-4 -1 l-3 4 l-3 -4 l-4 1 Z"), "#fff4d0"); chapa(el(0, 23, 8, 4), "#e85868"); g.restore(); traco(m, 2.4); } else { traco(m, 2.6); traco(P("M-9 16 v4 M-3 18 v4 M3 18 v4 M9 16 v4"), 1.6); } }
+      if (s.mouth === "tongue") f(P("M-3 20 Q-3 31 4 30 Q10 28 7 19 Z"), "#f06878", { lw: 2.4 });
+      if (s.nose) { f(el(0, 7, 6.4, 5.8), s.nose === "skull" ? "#3c2c3c" : s.nose === "point" ? "#c82c38" : s.nose, { lw: 2.8 }); chapa(el(-2.4, 4.8, 2, 1.4, -0.5), "rgba(255,255,255,.8)"); }
+    } else { f(P("M-9 3 Q8 -2 13 8 Q14 24 2 34 Q2 20 -6 14 Q-12 8 -9 3 Z"), "#d0c090", { lw: 3 }); }
+    }
+    // cabelo dos lados e franja
+    if (hk === "puffs" && ck !== "none") for (const d of [-1, 1]) cacho([[d * 30, -13, 9], [d * 35, -2, 8], [d * 30, 8, 6]], hc);
+    else if (hk === "wisps") for (const d of [-1, 1]) f(P(`M${d * 27} -14 L${d * 42} -18 L${d * 36} -9 L${d * 45} -4 L${d * 34} 0 L${d * 40} 8 L${d * 28} 6 Z`), hc, { lw: 3, sx: 2 });
+    else if (hk === "straw") for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const p = P(`M${d * 27} ${-12 + i * 5} L${d * (40 + (i % 2) * 4)} ${-14 + i * 8}`); traco(p, 5.4); traco(p, 2.6, hc); }
+    else if (hk === "tuft") { const p = P("M0 -28 Q-6 -46 8 -46 M-4 -28 Q-18 -38 -16 -28"); traco(p, 9); traco(p, 4.6, hc); }
+    else if (["long", "bob", "bun", "twin"].includes(hk)) f(P("M-31 -4 Q-34 -31 0 -31 Q34 -31 31 -4 Q24 -19 12 -20 Q9 -12 2 -11 Q5 -18 0 -22 Q-10 -12 -24 -13 Q-22 -17 -22 -19 Q-28 -14 -31 -4 Z"), hc);
+    // chapéu
+    const c2 = cc2 || tom(cc, 0.3);
+    if (ck === "jester") { for (const [d, cor] of [[-1, cc], [1, c2]]) { f(P(`M${d * 2} -27 Q${d * 10} -50 ${d * 34} -44 Q${d * 46} -40 ${d * 44} -24 Q${d * 38} -34 ${d * 28} -33 Q${d * 27} -24 ${d * 26} -18 Z`), cor); f(el(d * 44, -21 + Math.sin(ph * 5 + d) * 1.5, 4.6, 4.6), "#f8c838", { lw: 2.4 }); } f(P("M-26 -17 Q-18 -34 0 -34 Q18 -34 26 -17 Q0 -27 -26 -17 Z"), tom(cc, 0.12), { lw: 3 }); }
+    else if (ck === "top") { g.save(); g.translate(5, -26); g.rotate(0.14); f(P("M-14 0 L-17 -25 Q0 -30 17 -25 L14 0 Z"), cc); f(P("M-15 -10 Q0 -6 15 -10 L14 -3 Q0 1 -14 -3 Z"), c2, { lw: 2.2 }); f(el(0, 1, 25, 5.4), cc); g.restore(); }
+    else if (ck === "mini") { g.save(); g.translate(17, -27); g.rotate(0.35); f(P("M-8 0 L-9 -14 Q0 -18 9 -14 L8 0 Z"), cc); f(el(0, 1, 13, 3.4), cc); traco(P("M-8 -5 Q0 -2 8 -5"), 2.6, c2); g.restore(); }
+    else if (ck === "cone") { f(P("M-16 -25 Q-6 -40 6 -54 Q18 -40 22 -25 Q4 -31 -16 -25 Z"), cc); f(el(7, -55, 5.4, 5.4), "#f8c838", { lw: 2.4 }); }
+    else if (ck === "beret") { f(P("M-30 -18 Q-32 -40 2 -40 Q38 -38 32 -18 Q10 -28 -30 -18 Z"), cc); traco(P("M2 -39 l2 -8"), 4); }
+    else if (ck === "horns") for (const d of [-1, 1]) f(P(`M${d * 14} -24 Q${d * 20} -44 ${d * 40} -48 Q${d * 30} -36 ${d * 30} -17 Z`), cc);
+    else if (ck === "nightcap") { f(P("M-29 -14 Q-24 -40 4 -38 Q34 -34 46 4 Q32 -10 24 -20 Q0 -30 -29 -14 Z"), cc); f(el(46, 7, 6, 6), "#f8f4fc", { lw: 2.6 }); }
+    else if (ck === "helm") { f(P("M-32 2 Q-36 -36 0 -36 Q36 -36 32 2 L25 2 Q24 -19 0 -20 Q-24 -19 -25 2 Z"), cc); f(P("M-6 -36 Q2 -58 28 -48 Q16 -46 22 -38 Q10 -34 -6 -36 Z"), c2); f(P("M-3 -34 h6 v24 h-6 Z"), cc, { lw: 2.4 }); }
+    else if (ck === "plague") { f(P("M-18 -24 L-16 -46 Q0 -50 16 -46 L18 -24 Z"), cc); f(el(0, -24, 38, 7), cc); traco(P("M-17 -31 Q0 -28 17 -31"), 3.4, c2); }
+    g.restore();
+    braco(1, aR, s.sleeve[1], true);
+    g.restore();
+  }
+
+  /* ---------- montagem ---------- */
+  const rastro = new WeakMap();
+  /* de que lado ele é visto: depende de para onde está andando */
+  function direcao(who, x, y, anim) {
+    if (!who || anim !== "walk") { if (who) rastro.delete(who); return anim === "walk" ? "lado" : "frente"; }
+    const now = performance.now() / 1000; let r = rastro.get(who);
+    if (!r) { rastro.set(who, r = { x, y, t: now, dir: "lado", vx: 0, vy: 0 }); return r.dir; }
+    const dt = now - r.t; if (dt > 0.12) { r.vx = (x - r.x) / dt; r.vy = (y - r.y) / dt; r.x = x; r.y = y; r.t = now; const ax = Math.abs(r.vx), ay = Math.abs(r.vy); if (ax + ay > 6) r.dir = ay > ax * 1.15 ? (r.vy < 0 ? "costas" : "frente") : "lado"; }
+    return r.dir;
+  }
+  // desenha com os pés em (0,0); H é a altura pedida
+  function desenha(ctx, id, anim, t, H, flip, opt, wx, wy) {
+    const est = state.art, fase = t + id * 0.73, pisca = (fase % 3.7) < 0.13 ? 1 : 0;
+    ctx.save();
+    if (opt.rot) { ctx.translate(0, -H / 2); ctx.rotate(opt.rot); ctx.translate(0, H / 2); }
+    ctx.scale((flip ? -1 : 1) * (opt.sx || 1), opt.sy || 1);
+    if (est === "travesso") { const k = H / 100; ctx.scale(k, k); travesso(ctx, id, anim, t); }
+    else {
+      ctx.imageSmoothingEnabled = false;
+      if (est === "mini") {
+        const dir = direcao(opt.who, wx, wy, anim);
+        const q = anim === "walk" ? Math.floor(t * 7.5) % 4 : anim === "idle" || anim === "sit" || anim === "sleep" ? Math.floor(fase * 2.4) % 4 : anim === "attack" ? Math.min(3, Math.floor((t % 0.6) / 0.15)) : anim === "hurt" ? Math.floor(t * 12) % 2 : Math.floor(t * 9) % 4;
+        const c = mini(id, dir, anim, q, dir === "costas" ? 0 : pisca), k = H / 31;
+        if (anim === "hurt" && t < 0.3 && (t * 20 | 0) % 2) ctx.globalAlpha *= 0.55;
+        ctx.drawImage(c, -MCX * k, -MPE * k, MW * k, MH * k);
+      } else {
+        const n = QB[anim] || 4;
+        const q = anim === "attack" ? Math.min(n - 1, Math.floor((t % 0.6) / 0.6 * n)) : anim === "hurt" ? Math.min(n - 1, Math.floor(t * 8)) : anim === "cast" ? Math.min(n - 1, Math.floor(Math.min(1, t / 0.65) * n)) : Math.floor(anim === "walk" ? t * 11 : anim === "cheer" ? t * 12 : fase * 5) % n;
+        const c = chefe(id, anim, q, anim === "sleep" ? 0 : pisca), k = H / 128;
+        ctx.drawImage(c, -BCX * k, -BPE * k, BW * k, BH * k);
+        const s = ficha(id); // brasas e almas em volta
+        for (let i = 0; i < 4; i++) { const u = (t * 0.35 + i / 4 + id * 0.17) % 1; ctx.globalAlpha = (1 - u) * 0.7; ctx.fillStyle = s.eye[1].length > 4 ? s.eye[1] : "#ff6040"; const px = Math.round(Math.sin(i * 2.4 + t) * 30) * k, py = Math.round(-10 - u * 80) * k; ctx.fillRect(px, py, 1.4 * k, 1.4 * k); }
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.restore();
+  }
+  /* onde fica a cabeça (para as roupas compradas na loja) */
+  function cabeca(id, H) {
+    const m = ficha(id).mount ? 0.06 : 0;
+    const y = { mini: 0.68, travesso: 0.66, chefe: 0.84 }[state.art], u = { mini: 0.23, travesso: 0.26, chefe: 0.11 }[state.art];
+    return { x: 0, y: -H * (y + m), u: H * u, rot: 0, w: H * 0.6, h: H };
+  }
+
+  /* bichos e inimigos no mesmo traço */
+  function criatura(c) {
+    const w = c.width, h = c.height, out = tela(w, h), g = out.getContext("2d", { willReadFrequently: true });
+    if (state.art === "travesso") { // contorno grosso de desenho
+      const sil = tela(w, h), s = sil.getContext("2d"), r = Math.max(2, Math.round(w / 55));
+      s.drawImage(c, 0, 0); s.globalCompositeOperation = "source-in"; s.fillStyle = INK; s.fillRect(0, 0, w, h);
+      for (let i = 0; i < 12; i++) g.drawImage(sil, Math.cos(i * TAU / 12) * r, Math.sin(i * TAU / 12) * r);
+      g.filter = "saturate(1.6) contrast(1.15)"; g.drawImage(c, 0, 0); g.filter = "none"; return out;
+    }
+    const passo = state.art === "mini" ? Math.max(2, Math.round(h / 40)) : Math.max(2, Math.round(h / 90));
+    const p = tela(Math.ceil(w / passo) + 2, Math.ceil(h / passo) + 2), pg = p.getContext("2d", { willReadFrequently: true });
+    pg.imageSmoothingQuality = "high"; if (state.art === "mini") pg.filter = "brightness(1.25) saturate(1.4)"; pg.drawImage(c, 1, 1, w / passo, h / passo); pixeliza(p, { passo: state.art === "chefe" ? 20 : 24, pontos: false });
+    g.imageSmoothingEnabled = false; g.drawImage(p, -passo, -passo, p.width * passo, p.height * passo); return out;
+  }
+  const criaturaPix = c => pixeliza(c, { passo: state.art === "chefe" ? 18 : 24, pontos: false });
+  return { on, height, desenha, cabeca, criatura, criaturaPix };
+})();
+
 
 /* ===== criaturas e moradores (traço gótico) ===== */
 const Mobs = (() => {
@@ -2954,9 +3545,9 @@ const Mobs = (() => {
     k.drawImage(src, 0, 0); return out;
   }
   function get(key, paint) {
-    const full = Skins.on() ? state.art + key : key;
+    const full = Skins.on() || Tres.on() ? state.art + key : key;
     let c = cache.get(full);
-    if (!c) { c = document.createElement("canvas"); c.width = 112; c.height = 132; g = c.getContext("2d"); paint(); c = rim(c); if (Skins.on()) c = Skins.sprite(c); cache.set(full, c); }
+    if (!c) { c = document.createElement("canvas"); c.width = 112; c.height = 132; g = c.getContext("2d"); paint(); c = rim(c); if (Skins.on()) c = Skins.sprite(c); else if (Tres.on()) c = Tres.criatura(c); cache.set(full, c); }
     if (!isPix()) return c;
     let p = cache.get("px" + key);
     if (!p) cache.set("px" + key, p = pixelate(c));
@@ -3484,6 +4075,23 @@ const Skins = (() => {
   };
 })();
 
+/* soldados: desenhados à parte e convertidos para o traço do estilo */
+(() => {
+  const base = Soldados.draw, buf = document.createElement("canvas"), b = buf.getContext("2d");
+  Soldados.draw = (ctx, type, t, size, o = {}) => {
+    if (!Tres.on()) return base(ctx, type, t, size, o);
+    const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1, pixel = state.art !== "travesso";
+    const res = pixel ? (state.art === "mini" ? 44 : 80) / size : k; // pontos por unidade
+    const w = Math.ceil(size * 2.6 * res), h = Math.ceil(size * 2 * res);
+    const s2 = pixel ? 3 : 1; buf.width = w * s2; buf.height = h * s2; b.setTransform(res * s2, 0, 0, res * s2, w * s2 / 2, h * s2 * 0.8);
+    base(b, type, t, size, o); // pintado maior e depois reduzido: os pontos saem limpos
+    ctx.save();
+    if (pixel) { b.setTransform(1, 0, 0, 1, 0, 0); const c = document.createElement("canvas"); c.width = w; c.height = h; const cg = c.getContext("2d", { willReadFrequently: true }); cg.imageSmoothingQuality = "high"; cg.filter = state.art === "mini" ? "brightness(1.35) saturate(1.6)" : "brightness(1.12)"; cg.drawImage(buf, 0, 0, w, h); ctx.imageSmoothingEnabled = false; ctx.drawImage(Tres.criaturaPix(c), -w / 2 / res, -h * 0.8 / res, w / res, h / res); }
+    else { const c = Tres.criatura(buf); ctx.drawImage(c, -w / 2 / res, -h * 0.8 / res, w / res, h / res); }
+    ctx.restore();
+  };
+})();
+
 /* ===== MÓVEIS DO PICADEIRO: comprados com o saque da Invasão, e usados pelos palhaços ===== */
 const Moveis = (() => {
   /* u: como o palhaço usa {a:animação, z:altura, dx, dy, d:duração, fx:efeito, n:vagas}
@@ -3851,7 +4459,7 @@ const Pets = (() => {
       c = document.createElement("canvas"); c.width = 74; c.height = 66; const k = c.getContext("2d", { willReadFrequently: true }); k.drawImage(big, 0, 0, 74, 66);
       const d = k.getImageData(0, 0, 74, 66), o = d.data; for (let i = 0; i < o.length; i += 4) { if (o[i + 3] > 110) { for (let q = 0; q < 3; q++) o[i + q] = Math.min(255, Math.round(o[i + q] / 26) * 26); o[i + 3] = 255; } else o[i + 3] = 0; }
       k.putImageData(d, 0, 0);
-    } else c = Skins.on() ? Skins.sprite(big) : big;
+    } else c = Skins.on() ? Skins.sprite(big) : Tres.on() ? Tres.criatura(big) : big;
     cache.set(key, c);
     return c;
   }
