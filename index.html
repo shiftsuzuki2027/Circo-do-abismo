@@ -5699,7 +5699,7 @@ function stats(id) {
   return { atk: Math.round(c.atk * m), hp: Math.round(c.hp * m), power: Math.round((c.atk * 4 + c.hp) * m) };
 }
 const NIVEL_RARO = { "Normal": 1, "Rara": 1.25, "Épica": 1.6, "Lendária": 2, "Alfa": 2.5 };
-const levelCost = id => Math.round(20 * Math.pow(state.owned[id].lvl, 1.25) * NIVEL_RARO[card(id).rarity] / 5) * 5;
+const levelCost = id => Math.round(10 * Math.pow(state.owned[id].lvl, 1.25) * NIVEL_RARO[card(id).rarity] / 5) * 5; // em 🎟️
 const starCost = id => state.owned[id].stars;
 function income() {
   const base = Object.keys(state.owned).reduce((s, id) => s + RAR[card(+id).rarity].income * (1 + (state.owned[id].stars - 1) * 0.2), 0);
@@ -5709,8 +5709,10 @@ function income() {
 function gain(n) { state.souls += Math.round(n); UI.hud(); }
 function spend(n) { if (state.souls < n) { UI.toast(`Faltam ${Math.ceil(n - state.souls)} 💧 lágrimas`); Sound.sfx("lose"); return false; } state.souls -= n; UI.hud(); save(); return true; }
 
-/* 🎟️ Ingressos (state.saque): a moeda de tudo o que se desbloqueia (roupas, pets, móveis, estilos) */
-function spendB(n) { if (state.saque < n) { UI.toast(`Faltam ${Math.ceil(n - state.saque)} 🎟️ — ganhe na Invasão, no Espetáculo ou no pôquer`); Sound.sfx("lose"); return false; } state.saque -= n; UI.hud(); save(); return true; }
+/* 🎟️ Ingressos (state.saque): sobem o nível dos palhaços e desbloqueiam roupas, pets, móveis e estilos */
+/* nos modos de luta, cada prêmio em 💧 vem junto com metade em 🎟️ (é o que paga os níveis) */
+function ingressosDeLuta(n) { const t = Math.round(n / 2); state.saque += t; UI.hud(); return t; }
+function spendB(n) { if (state.saque < n) { UI.toast(`Faltam ${Math.ceil(n - state.saque)} 🎟️ — ganhe lutando, na Invasão, no Espetáculo ou no pôquer`); Sound.sfx("lose"); return false; } state.saque -= n; UI.hud(); save(); return true; }
 
 /* ---- interface ---- */
 const UI = {
@@ -8066,7 +8068,7 @@ scenes.book = (() => {
   function select(id) { sel = id; anim = "cheer"; at = 0; }
   function upgrade(kind) {
     const o = state.owned[sel];
-    if (kind === "lvl") { if (o.lvl >= 50 || !spend(levelCost(sel))) return; o.lvl++; }
+    if (kind === "lvl") { if (o.lvl >= 50 || !spendB(levelCost(sel))) return; o.lvl++; }
     else { const need = starCost(sel); if (o.stars >= 10 || o.frags < need) return; o.frags -= need; o.stars++; }
     save(); anim = "cheer"; at = 0; Sound.sfx("levelup");
     FX.burst(view.w / 2, view.h * 0.5, kind === "lvl" ? "#ffd860" : "#c080ff", 50, 200); FX.ring(view.w / 2, view.h * 0.82, "#ffd860", 90, 0.6);
@@ -8092,7 +8094,7 @@ scenes.book = (() => {
       const ch = story(sel).ch;
       head.append(el("p", "hint", `${"♥".repeat(ch)}${"♡".repeat(6 - ch)} Confidências: ${ch ? VOZ[sel].c.slice(0, ch).map(x => x[0]).join(" · ") : "nenhuma ainda"}`),
         UI.row(UI.button(chapterReady(sel) ? "📖 Quer te contar algo" : "💬 Conversar", () => Talk.menu(sel), "gold")));
-      const lv = UI.button(o.lvl >= 50 ? "Nível máximo" : `⬆ Nível · ${levelCost(sel)} 💧`, () => upgrade("lvl"), "gold");
+      const lv = UI.button(o.lvl >= 50 ? "Nível máximo" : `⬆ Nível · ${levelCost(sel)} 🎟️`, () => upgrade("lvl"), "gold");
       const sr = UI.button(o.stars >= 10 ? "10★ máximo" : `★ Estrela · ${starCost(sel)} ✦`, () => upgrade("star"), "purple"); sr.disabled = o.stars >= 10 || o.frags < starCost(sel);
       head.append(UI.row(lv, sr), UI.row(UI.button("👥 Meu time", () => chooseSquad(() => build(true)), squad().includes(sel) ? "green" : ""), UI.button("🃏 Ver carta", showCard)));
     } else head.append(el("p", "hint", "Ainda escondido no abismo. Invoque para descobrir."));
@@ -8507,9 +8509,9 @@ scenes.battle = (() => {
     const n = state.wave;
     if (win) {
       const prize = Math.round((14 + Math.min(n, 40) * 3) * (n % 5 === 0 ? 3 : 1) * (mod()?.prize || 1) * (1 + rel("gold") * 0.3) * (trick === "gorjeta" ? 1.6 : 1));
-      gain(prize); state.bestWave = Math.max(state.bestWave, n); state.wave++; quest("wave"); remember("win", { n, who: [...state.team] });
+      gain(prize); const ing = ingressosDeLuta(prize); state.bestWave = Math.max(state.bestWave, n); state.wave++; quest("wave"); remember("win", { n, who: [...state.team] });
       for (const id of state.team) state.owned[id].bond += 1;
-      banner = { text: `VITÓRIA! +${prize} 💧`, t: 3, color: "#ffe27a" };
+      banner = { text: `VITÓRIA! +${prize} 💧 +${ing} 🎟️`, t: 3, color: "#ffe27a" };
       allies.forEach(a => { if (a.hp > 0) play(a, "cheer", 99); });
       for (let i = 0; i < 90; i++) FX.add({ x: rand(0, view.w), y: rand(-60, 0), vx: rand(-30, 30), vy: rand(60, 180), color: pick(["#ffd860", "#ff6090", "#70e0ff", "#a0ff80"]), life: rand(1.5, 2.8), size: rand(3, 6) });
       Sound.sfx("win");
@@ -9005,10 +9007,10 @@ scenes.rpg = (() => {
     quest("rpg", run.t); remember("rpg", { n: Math.floor(run.t), hero: heroId, who: [heroId, ...run.friends.map(f => f.id)] });
     const record = run.t > state.rpgBest;
     state.rpgBest = Math.max(state.rpgBest, Math.floor(run.t));
-    gain(prize); for (const id of [heroId, ...run.friends.map(f => f.id)]) if (state.owned[id]) state.owned[id].bond += 2;
+    gain(prize); const ing = ingressosDeLuta(prize); for (const id of [heroId, ...run.friends.map(f => f.id)]) if (state.owned[id]) state.owned[id].bond += 2;
     save(); Sound.sfx(quit ? "win" : "lose");
     const mm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-    UI.modal(el("h2", "", dawn ? "☀️ Amanheceu!" : quit ? "Fuga estratégica" : "Você caiu..."), el("p", "quote", `${short(heroId)}: “${voice(heroId, dawn || (quit && run.t > 90) ? "w" : "l")}”`), el("p", "", `⏱ ${mm(run.t)}${record ? " · NOVO RECORDE!" : ""}   ☠ ${run.kills}   ⭐ Nv.${run.lvl}`), el("p", "", Object.keys(run.up).map(k => icone(k) + (run.evo[k] ? "★" : lv(k))).join("  ")), el("p", "", `Recompensa: ${prize} 💧`),
+    UI.modal(el("h2", "", dawn ? "☀️ Amanheceu!" : quit ? "Fuga estratégica" : "Você caiu..."), el("p", "quote", `${short(heroId)}: “${voice(heroId, dawn || (quit && run.t > 90) ? "w" : "l")}”`), el("p", "", `⏱ ${mm(run.t)}${record ? " · NOVO RECORDE!" : ""}   ☠ ${run.kills}   ⭐ Nv.${run.lvl}`), el("p", "", Object.keys(run.up).map(k => icone(k) + (run.evo[k] ? "★" : lv(k))).join("  ")), el("p", "", `Recompensa: ${prize} 💧 + ${ing} 🎟️`),
       UI.button("Jogar de novo", () => { UI.close(); start(heroId); }, "big red wide"), UI.button("🔮 Poderes permanentes", lojaMeta, "big purple wide"), UI.button("Escolher outro herói", () => { UI.close(); menu(); }, "wide"));
   }
 
@@ -9317,7 +9319,7 @@ scenes.rpg = (() => {
   return {
     music: "rpg", pauseOnModal: true,
     enter() { menu(); addEventListener("keydown", onKey); addEventListener("keyup", onKey); },
-    exit() { Vigilia.fechar(); if (run && !run.over) { const prize = Math.round(run.kills * 0.2 + run.t * 0.5); gain(prize); UI.toast(`Corrida encerrada: +${prize} 💧`); } run = null; stick = null; keys = {}; removeEventListener("keydown", onKey); removeEventListener("keyup", onKey); },
+    exit() { Vigilia.fechar(); if (run && !run.over) { const prize = Math.round(run.kills * 0.2 + run.t * 0.5); gain(prize); UI.toast(`Corrida encerrada: +${prize} 💧 +${ingressosDeLuta(prize)} 🎟️`); } run = null; stick = null; keys = {}; removeEventListener("keydown", onKey); removeEventListener("keyup", onKey); },
     update,
     down(p) { if (run && !run.over) stick = { bx: p.x, by: p.y, x: p.x, y: p.y, id: p.id }; },
     move(p) { if (stick && stick.id === p.id) { stick.x = p.x; stick.y = p.y; const dx = p.x - stick.bx, dy = p.y - stick.by, m = Math.hypot(dx, dy); if (m > 48) { stick.bx = p.x - dx / m * 48; stick.by = p.y - dy / m * 48; } } },
@@ -10414,7 +10416,7 @@ scenes.march = (() => {
       const v = coins(FOE[e.type][4] * (1 + run.wave * 0.08));
       FX.burst(e.x, e.y - 24 * S(), "#c8a0ff", e.boss ? 60 : 10, e.boss ? 260 : 120); FX.glyph(e.x, e.y - 40, "🪙"); FX.text(e.x, e.y - 70 * S(), `+${v}`, "#ffd860", 13);
       run.dying.push({ ...e, t: 0.6 }); Sound.sfx(e.boss ? "boom" : "hit");
-      if (e.boss) { gain(20 + Math.min(100, run.wave) * 2); const bicho = Premios.general(run.wave); if (bicho) { run.banner = { text: `${bicho.icon} ${bicho.petName} desertou! (${bicho.rar})`, t: 3.5 }; UI.toast(`🐾 Pet ${bicho.rar} novo: ${bicho.name}. Veja na Loja → Pets.`); Sound.sfx("fanfarra"); } FX.shake = 16; quest("march", run.wave); }
+      if (e.boss) { gain(20 + Math.min(100, run.wave) * 2); ingressosDeLuta(20 + Math.min(100, run.wave) * 2); const bicho = Premios.general(run.wave); if (bicho) { run.banner = { text: `${bicho.icon} ${bicho.petName} desertou! (${bicho.rar})`, t: 3.5 }; UI.toast(`🐾 Pet ${bicho.rar} novo: ${bicho.name}. Veja na Loja → Pets.`); Sound.sfx("fanfarra"); } FX.shake = 16; quest("march", run.wave); }
       for (const p of alive()) if (lv("vamp")) p.hp = Math.min(p.max, p.hp + p.max * 0.008 * lv("vamp"));
     }
   }
@@ -10500,7 +10502,7 @@ scenes.march = (() => {
   }
   function finish() {
     if (!run) return;
-    const souls = Math.min(1500, Math.round(run.earned * 0.1)); gain(souls); if (souls) UI.toast(`Marcha encerrada: +${souls} 💧`);
+    const souls = Math.min(1500, Math.round(run.earned * 0.1)); gain(souls); const ing = ingressosDeLuta(souls); if (souls) UI.toast(`Marcha encerrada: +${souls} 💧 +${ing} 🎟️`);
     for (const p of run.party) if (state.owned[p.id]) state.owned[p.id].bond += 2;
     save_().report = Object.assign({ min: (Date.now() - run.rep.t0) / 60000, onda: run.wave, almas: souls }, run.rep);
     save(); run = null;
@@ -13718,7 +13720,7 @@ scenes.camp = (() => {
       const escolhas = ev.opcoes.map(([txt, lado, res]) => UI.button(`${lado === "cor" ? "❤️" : "🪙"} ${txt}`, () => {
         const novo = !estrelas(c, s);
         C0.escolha[c] = lado; save();
-        if (novo) { C0[lado]++; C0.conf += 15; gain(lado === "amb" ? 150 + c * 60 : 50 + c * 30); marcas()[chave(c, s)] = 1; save(); }
+        if (novo) { C0[lado]++; C0.conf += 15; { const p = lado === "amb" ? 150 + c * 60 : 50 + c * 30; gain(p); ingressosDeLuta(p); } marcas()[chave(c, s)] = 1; save(); }
         const i = res.indexOf(":");
         contar([[res.slice(0, i), res.slice(i + 1)]], () => { UI.toast(`${novo ? "+15 🎊 · " : ""}🤝 ${short(convidadoDe(c, lado))} vai lutar com você contra ${k.chefe.nome}!`); sel = 2; mapa(); });
       }, "wide " + (lado === "cor" ? "red" : "gold")));
@@ -14050,8 +14052,8 @@ scenes.camp = (() => {
     const b = luta, venceu = b.fim === "vitoria"; b.fim = "pronto";
     const c = C(), k = CAPS[b.c];
     if (!venceu) {
-      const consolo = 10 + nivel(b.c, b.s) * 2; gain(consolo); save();
-      return UI.modal(el("h2", "", "A caravana recua"), el("p", "hint", b.motivo || ""), el("p", "hint ok", `Mesmo assim, a plateia jogou ${consolo} 💧.`),
+      const consolo = 10 + nivel(b.c, b.s) * 2; gain(consolo); const ing = ingressosDeLuta(consolo); save();
+      return UI.modal(el("h2", "", "A caravana recua"), el("p", "hint", b.motivo || ""), el("p", "hint ok", `Mesmo assim, a plateia jogou ${consolo} 💧 e ${ing} 🎟️.`),
         el("p", "hint", b.tipo === "chefe" ? `Dica: ${k.chefe.dica}` : "Dica: apare golpes anunciados com a Reverência, guarde Riso para atordoar, e melhore o time no Camarim."),
         UI.button("↻ Tentar de novo", () => { UI.close(); lutar(b.c, b.s); }, "big red wide"), UI.button("🗺️ Voltar ao mapa", () => { UI.close(); mapa(); }, "wide"));
     }
@@ -14060,11 +14062,11 @@ scenes.camp = (() => {
     marcas()[chave(b.c, b.s)] = Math.max(antes, ganhas);
     const almas = Math.round((30 + nivel(b.c, b.s) * 6) * (primeira ? 2 : 0.4) * peso * (b.tipo === "chefe" ? 3 : 1) * (b.lado === "amb" ? 1.5 : 1));
     const conf = ((primeira ? 12 + b.c * 2 : 3) + novas * 6 + (b.tipo === "chefe" && primeira ? 30 : 0)) * peso;
-    gain(almas); c.conf += conf; save();
+    gain(almas); const ing = ingressosDeLuta(almas); c.conf += conf; save();
     const presentes = b.tipo === "chefe" ? Premios.sincronizar() : [];
     const linhas = [el("h2", "", b.tipo === "chefe" ? `${k.chefe.nome} caiu!` : "Vitória!"), el("div", "camp-estrelas", "★".repeat(ganhas) + "☆".repeat(3 - ganhas)),
       el("p", "hint", `${b.caidos ? "✗" : "✓"} ninguém caiu · ${b.t <= b.par || b.desafio === "sobreviver" ? "✓" : "✗"} em até ${b.par}s (${Math.round(b.t)}s) · ${b.aparos} aparos`),
-      el("p", "hint ok", `+${almas.toLocaleString("pt-BR")} 💧 · +${conf} 🎊`),
+      el("p", "hint ok", `+${almas.toLocaleString("pt-BR")} 💧 · +${ing.toLocaleString("pt-BR")} 🎟️ · +${conf} 🎊`),
       ...(presentes.length ? [el("p", "premio", "🎁 Exclusivos do capítulo:"), ...presentes.map(t => el("p", "hint ok", t))] : [])];
     const seguir = () => {
       UI.close();
@@ -14110,7 +14112,7 @@ scenes.camp = (() => {
     const podePerdoar = c.cor >= 6;
     const bts = opcoes.map(([id, txt, cor]) => { const b = UI.button(id === "perdoar" && !podePerdoar ? `🔒 Um terceiro caminho (precisa de 6 ❤️, você tem ${c.cor})` : txt, () => {
       contar(HISTORIA.FINAIS[id].texto, () => {
-        const primeiro = !c.fim; c.fim = id; if (primeiro) { c.conf += 200; gain(3000); } save(); mapa();
+        const primeiro = !c.fim; c.fim = id; if (primeiro) { c.conf += 200; gain(3000); ingressosDeLuta(3000); } save(); mapa();
         UI.modal(el("h2", "", "FIM"), el("p", "hint ok", `Final: ${HISTORIA.FINAIS[id].nome}`), el("p", "hint", `★ ${totalEstrelas()} estrelas · agora o Modo Pesadelo está aberto no mapa.${primeiro ? " Prêmio: 3.000 💧 e 200 🎊." : ""} Existem outros finais no Diário.`), UI.button("Aplausos 👏", () => UI.close(), "big gold wide"));
       });
     }, "wide " + cor); b.disabled = id === "perdoar" && !podePerdoar; return b; });
@@ -14613,9 +14615,9 @@ const Guia = (() => {
 
   const T = [
     ["stage", "🎪", "O Circo", ["É a casa do bando. Toque num palhaço para conversar, fazer carinho e ganhar lágrimas; toques seguidos fazem combo.", "Um ❗ quer dizer que ele tem algo para contar. Conversar aumenta a confiança e libera a história dele.", "Fome, Humor e Energia: jogue 🍿 Pipoca para a fome, faça 🎪 Show ou 😈 Trollar para o humor e mande 🌙 Dormir para a energia. Circo contente rende mais lágrimas por minuto, mesmo com o jogo fechado (até 4 horas).", "👥 Meu time: arraste os palhaços para os lugares para escolher quem fica no circo (até 7). 📜 Tarefas dá prêmios. ⛶ mostra o picadeiro em tela cheia.", "Juntar certos palhaços (como os sete pecados ou os quatro cavaleiros) libera cenas só deles.", "Em Jogos há 3 desafios por dia, em modos diferentes, que pagam 🎟️ e um bônus por completar todos."]],
-    ["money", "💧", "Lágrimas e Ingressos", ["💧 Lágrimas: ganhas no Circo, Batalha, Campanha, RPG, Marcha, tarefas e presente diário. Servem para invocar, subir o nível dos palhaços e apostar nas mesas.", "🎟️ Ingressos: ganhos na Invasão, no Espetáculo Noturno e no pôquer. Compram roupas, pets, móveis, o ovo misterioso e estilos de arte."]],
+    ["money", "💧", "Lágrimas e Ingressos", ["💧 Lágrimas: ganhas no Circo, Batalha, Campanha, RPG, Marcha, tarefas e presente diário. Servem para invocar e apostar nas mesas.", "🎟️ Ingressos: ganhos na Batalha, Campanha, RPG, Marcha, Invasão, Espetáculo Noturno e pôquer. Sobem o nível dos palhaços e compram roupas, pets, móveis, o ovo misterioso e estilos de arte."]],
     ["summon", "🎁", "Invocar", ["Uma invocação custa 150 💧; dez de uma vez custam 1.350 💧 e garantem pelo menos uma Rara.", "Lendária é garantida a cada 40 invocações e Alfa a cada 150.", "Repetidos viram fragmentos ✦, que sobem as estrelas do palhaço.", "🗝️ Camarim Secreto (aba Coleção): 5 palhaços lendários que não saem na invocação. Abrem nos níveis 5, 10, 15, 20 e 25 da conta e custam de 8.000 a 35.000 💧."]],
-    ["book", "📖", "Coleção e evolução", ["Toque num palhaço para ver ataque, vida, habilidade e história.", "Suba o nível com 💧 e as estrelas com ✦. Os dois deixam o palhaço mais forte em todos os modos."]],
+    ["book", "📖", "Coleção e evolução", ["Toque num palhaço para ver ataque, vida, habilidade e história.", "Suba o nível com 🎟️ e as estrelas com ✦. Os dois deixam o palhaço mais forte em todos os modos."]],
     ["camp", "🎪", "A Caravana do Abismo (campanha)", ["10 capítulos, cada um com fases, diálogos e um chefe. Toque num inimigo para focar o ataque nele.", "Apare golpes anunciados com a Reverência e guarde o Riso para atordoar. Usar palhaços diferentes em seguida faz sequência.", "O confete 🎊 compra melhorias no Camarim. Vencer um capítulo entrega roupa, móvel ou pet exclusivo.", "A conversa de cada capítulo traz um palhaço convidado para a luta do chefe: com ❤️ o chefe começa abalado; com 🪙 ele chega furioso, mas paga 50% mais 💧."]],
     ["battle", "⚔️", "Batalha", ["Seu time de até 5 enfrenta ondas cada vez mais fortes. Quando a barra amarela de um palhaço encher, toque nele para usar a habilidade.", "Cada palhaço tem uma função (🛡️ Tanque, ⚔️ Lutador, 🎯 Atirador, 💥 Área, 💚 Curandeiro, 🕸️ Amaldiçoador, 🎺 Animador); duas iguais dão sinergia. Ondas pares e chefes oferecem relíquias, que valem até a primeira derrota.", "Entre as outras ondas você escolhe um truque de bastidor. O ! enchendo avisa o golpe do inimigo; quando o chefe preparar o pisão, toque nele para cancelar."]],
     ["rpg", "🗺️", "RPG: uma noite no abismo", ["Só o palhaço escolhido entra na noite. Arraste o dedo para andar; as armas atacam sozinhas. Pegue experiência, escolha armas e itens a cada nível e abra baús.", "Sobreviva 10 minutos até amanhecer. Poderes permanentes são comprados com 💧. Há piloto automático.", "Três lugares, cada um com seu chefe (abrem com 3 e 5 minutos de recorde). Duas armas evoluídas certas viram uma fusão no próximo baú."]],
