@@ -345,6 +345,26 @@ button.agora{animation:agora .55s infinite alternate;border-color:#ffe080;color:
 .mapas button{flex:1;font-size:12px;padding:8px 4px}
 .sinais button{flex:1;font-size:28px;padding:16px 0}.btn.folego,.btn.malabar{touch-action:none;user-select:none;-webkit-user-select:none}
 #splash{justify-content:flex-start;padding-top:max(26px,env(safe-area-inset-top))}#splash .vazio{flex:1}#splash small{text-shadow:0 1px 4px #000,0 0 8px #000}
+#reset{display:none!important}
+#perfil{position:relative;flex:0 0 auto;background:none;border:0;padding:0;cursor:pointer;line-height:0}#perfil b{position:absolute;right:-4px;bottom:-4px;min-width:15px;height:15px;line-height:15px;border-radius:8px;background:#c01c44;color:#fff;font-size:10px;border:1px solid #ffe0a0;padding:0 2px}
+#perfil .moldura{padding:2px}#perfil .portrait,#perfil .emblema{width:28px!important;height:28px!important;font-size:17px!important}
+.moldura{display:inline-flex;border-radius:50%;padding:4px;box-shadow:0 1px 4px #000a}.moldura>*{border-radius:50%;background:radial-gradient(circle at 50% 35%,#5c2040,#14060f);aspect-ratio:1;height:auto!important;object-fit:cover;object-position:top}
+.emblema{display:flex;align-items:center;justify-content:center;line-height:1}
+.perfiltopo{display:flex;gap:12px;align-items:center;text-align:left}.perfiltopo>div{flex:1}.perfiltopo h2{margin:0 0 4px}.perfiltopo .moldura{padding:6px}
+.perfilgrade{max-height:42vh;overflow:auto;margin:8px 0}.perfilgrade .cell.fechado .moldura{filter:grayscale(1) brightness(.5)}.perfilgrade small{font-size:10px;line-height:1.2}
+@keyframes girabrilho{50%{box-shadow:0 0 14px var(--luz)}}
+.m-madeira{background:linear-gradient(135deg,#8a5a30,#3c2410,#a06c38)}
+.m-serragem{background:linear-gradient(135deg,#f0d090,#8a6020,#e8c070)}
+.m-ouro{background:linear-gradient(135deg,#fff6c0,#d8a020,#fff0a0,#a87010);--luz:#ffd040;animation:girabrilho 1.8s ease-in-out infinite}
+.m-sangue{background:linear-gradient(160deg,#ff3050,#5c0010,#c01030);--luz:#ff2040;animation:girabrilho 1.8s ease-in-out infinite}
+.m-teia{background:repeating-conic-gradient(#e8e4f0 0 6deg,#4c3c58 6deg 20deg)}
+.m-ecto{background:linear-gradient(135deg,#c0ffe0,#20a878,#90ffd0);--luz:#40ffb0;animation:girabrilho 1.8s ease-in-out infinite}
+.m-ferro{background:repeating-linear-gradient(45deg,#c8d0dc 0 4px,#505868 4px 8px)}
+.m-lua{background:radial-gradient(circle at 25% 20%,#fff,#90a0e0 40%,#242c60);--luz:#90a8ff;animation:girabrilho 1.8s ease-in-out infinite}
+.m-cartas{background:repeating-conic-gradient(#c02040 0 45deg,#101018 45deg 90deg)}
+.m-abismo{background:conic-gradient(#120018,#7020c0,#120018,#c02080,#120018);--luz:#a040ff;animation:girabrilho 1.8s ease-in-out infinite}
+.m-chama{background:conic-gradient(#ff4000,#ffd000,#ff2000,#ff9000,#ff4000);--luz:#ff7000;animation:girabrilho 1.8s ease-in-out infinite}
+.m-alfa{background:conic-gradient(#ff2040,#ffd040,#40e0ff,#c060ff,#ff2040);--luz:#ff40a0;animation:girabrilho 1.8s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -12416,7 +12436,7 @@ const Guia = (() => {
     ["noite", "🌙", "Espetáculo Noturno", ["Monte o programa: a ordem importa e repetir o mesmo tipo de número cansa a plateia. Toque APLAUSO quando a luz cruzar a faixa dourada.", "Mande palhaços em carroças para voltar com prêmios; quem viaja não se apresenta.", "Palhaços que dividem o palco criam laços, com cenas e presentes.", "Há quatro tipos de número: aplauso no tempo, sequência para decorar, suspense (segure e solte) e malabarismo. Algumas plateias têm manias, escritas no alto do palco."]],
     ["poker", "♠️", "Pôquer e Vinte e Um", ["As fichas são as suas lágrimas. No pôquer, vale a melhor mão de 5 cartas entre as 7; provocar faz o palhaço pagar mais.", "Mãos de pôquer vencidas com lucro dão 🎟️.", "No Vinte e Um, chegue mais perto de 21 que a banca sem passar."]],
     ["shop", "🛒", "Loja, móveis e pets", ["Móveis ficam no picadeiro e os palhaços usam sozinhos, recuperando fome, humor ou energia.", "Roupas vestem cada palhaço. Só um pet fica ativo; pets raros dão bônus de lágrimas e vêm de capítulos, generais da Marcha ou do ovo misterioso."]],
-    ["ui", "⚙️", "Botões do topo", ["0.8× muda a velocidade do jogo. 🎨 troca o estilo de arte (os outros são comprados com 🎟️). 🔊 liga e desliga o som.", "↻ apaga tudo e recomeça: guarde uma cópia antes. Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
+    ["ui", "⚙️", "Botões do topo", ["0.8× muda a velocidade do jogo. 🎨 troca o estilo de arte (os outros são comprados com 🎟️). 🔊 liga e desliga o som.", "Seu retrato no canto abre o perfil: nível da conta, fotos e molduras ganhas nos modos; lá também dá para recomeçar do zero (guarde uma cópia antes). Nas noites longas, a 🌙 Vigília escurece a tela sem parar o jogo."]]
   ];
 
   function abrir(aberto) {
@@ -12521,6 +12541,81 @@ const Desafios = (() => {
   const antes = quest;
   quest = function (k, v = 1) { conta(k, v); return antes(k, v); };
   return { painel, hoje, conta };
+})();
+
+/* ===== perfil: nível da conta, fotos e molduras conquistadas nos modos ===== */
+const Perfil = (() => {
+  const XP = { wave: () => 20, camp: () => 60, rpg: v => Math.round(v / 3), inv: v => Math.round(v * 0.6), march: () => 12, show: v => 3 * v, poker: () => 30, bj: () => 15, pie: () => 2, talk: () => 3, screen: () => 1 };
+  const preciso = n => 100 + 40 * (n - 1);
+  function P() {
+    if (!state.perfil || typeof state.perfil !== "object") // quem já jogava começa com o que fez
+      state.perfil = { xp: Math.round((state.bestWave || 0) * 15 + (state.rpgBest || 0) / 3 + (state.invBest || 0) + Object.keys(state.camp?.feito || {}).length * 40), foto: "p:" + (state.team?.[0] || 1), borda: "madeira", c: {}, vistos: null, pago: 0 };
+    return state.perfil;
+  }
+  function nivel(xp = P().xp) { let n = 1; while (n < 99 && xp >= preciso(n)) xp -= preciso(n++); return { n, tem: xp, falta: preciso(n) }; }
+  const c = k => P().c[k] || 0, lutas = () => Object.keys(state.camp?.feito || {}).length, marco = () => state.march?.marco || 0;
+  /* [id, ícone, nome, como abrir, está aberto?] */
+  const FOTOS = [
+    ["e:circo", "🎪", "A Lona", "de graça", () => true], ["e:mascara", "🎭", "Duas Caras", "nível 3", () => nivel().n >= 3], ["e:caveira", "💀", "Ossos do Ofício", "nível 10", () => nivel().n >= 10], ["e:coroa", "👑", "Majestade do Abismo", "nível 20", () => nivel().n >= 20],
+    ["e:morcego", "🦇", "Caçador de Ondas", "onda 20 na Batalha", () => (state.bestWave || 0) >= 20], ["e:aranha", "🕷️", "Noite Longa", "5 minutos no RPG", () => (state.rpgBest || 0) >= 300], ["e:fantasma", "👻", "Vila em Pânico", "100% de terror na Invasão", () => (state.invBest || 0) >= 100], ["e:tambor", "🥁", "Tambor-Mor", "onda 20 na Marcha", () => marco() >= 2],
+    ["e:lua", "🌙", "Dono da Noite", "60 de fama no Noturno", () => (state.noite?.fama || 0) >= 60], ["e:carta", "🃏", "Blefador", "10 mãos de pôquer", () => c("poker") >= 10], ["e:mapa", "🗺️", "Caravaneiro", "18 lutas na Caravana", () => lutas() >= 18], ["e:fogo", "🔥", "Fiel do Circo", "3 dias com todos os desafios", () => (state.serie || 0) >= 3]
+  ];
+  const BORDAS = [
+    ["madeira", "🪵", "Madeira de Palco", "de graça", () => true], ["serragem", "🟤", "Latão", "nível 2", () => nivel().n >= 2], ["ouro", "🟡", "Ouro de Feira", "nível 5", () => nivel().n >= 5], ["sangue", "🩸", "Sangue", "onda 15 na Batalha", () => (state.bestWave || 0) >= 15],
+    ["teia", "🕸️", "Teia", "4 minutos no RPG", () => (state.rpgBest || 0) >= 240], ["ecto", "👻", "Ectoplasma", "80% de terror na Invasão", () => (state.invBest || 0) >= 80], ["ferro", "⚙️", "Ferro do Marechal", "onda 30 na Marcha", () => marco() >= 3], ["lua", "🌙", "Luar", "100 de fama no Noturno", () => (state.noite?.fama || 0) >= 100],
+    ["cartas", "♠️", "Feltro", "15 mãos de pôquer", () => c("poker") >= 15], ["abismo", "🌀", "Abismo", "60 lutas na Caravana", () => lutas() >= 60], ["chama", "🔥", "Chama Eterna", "7 dias com todos os desafios", () => (state.serie || 0) >= 7], ["alfa", "👑", "Alfa", "nível 25", () => nivel().n >= 25]
+  ];
+  const fotoAberta = id => id.startsWith("p:") ? !!state.owned[+id.slice(2)] : !!FOTOS.find(f => f[0] === id)?.[4]();
+  function imagem(id, px) {
+    if (id.startsWith("p:") && state.owned[+id.slice(2)]) return UI.portrait(+id.slice(2), px);
+    const f = FOTOS.find(f => f[0] === id) || FOTOS[0], e = el("span", "emblema", f[1]); e.style.width = 27 * px + "px"; e.style.height = 31 * px + "px"; e.style.fontSize = 17 * px + "px"; return e;
+  }
+  const moldura = (foto, borda, px) => { const m = el("span", "moldura m-" + borda); m.append(imagem(foto, px)); return m; };
+  let botao;
+  function pinta() {
+    if (!botao) return;
+    const p = P(), borda = BORDAS.find(b => b[0] === p.borda)?.[4]() ? p.borda : "madeira", foto = fotoAberta(p.foto) ? p.foto : "e:circo";
+    botao.replaceChildren(moldura(foto, borda, 1), el("b", "", String(nivel().n)));
+  }
+  /* novidades: nível novo paga ingressos; foto ou moldura nova avisa */
+  let pend = 0;
+  function confere() {
+    const p = P(), abertos = [...FOTOS, ...BORDAS].filter(x => x[4]()).map(x => x[0]);
+    if (!p.vistos) { p.vistos = abertos; p.pago = nivel().n; }
+    const avisos = [], n = nivel().n;
+    if (n > p.pago) { let g = 0; for (let i = p.pago + 1; i <= n; i++) g += 20 + i * 5; p.pago = n; state.saque += g; UI.hud(); avisos.push(`⭐ Conta nível ${n}! +${g} 🎟️`); }
+    const novos = [...FOTOS, ...BORDAS].filter(x => !p.vistos.includes(x[0]) && x[4]());
+    for (const x of novos) p.vistos.push(x[0]);
+    if (novos.length) avisos.push(`🖼️ ${BORDAS.includes(novos[0]) ? "Moldura nova" : "Foto nova"}: ${novos[0][2]}${novos.length > 1 ? ` e mais ${novos.length - 1}` : ""}`);
+    avisos.forEach((t, i) => setTimeout(() => { UI.toast(t); Sound.sfx("fanfarra"); }, 1200 + i * 2200));
+    pinta(); save();
+  }
+  function ganha(k, v) {
+    const p = P(); if (!p.vistos) confere();
+    p.xp += XP[k] ? XP[k](v) : 0; p.c[k] = (p.c[k] || 0) + 1;
+    clearTimeout(pend); pend = setTimeout(confere, 500);
+  }
+  function abrir(aba = "fotos") {
+    const p = P(), N = nivel(), topo = el("div", "perfiltopo"), meio = el("div"), barra = el("div", "barra"), f = el("b");
+    f.style.width = N.tem / N.falta * 100 + "%"; barra.append(f, el("span", "", `${N.tem} / ${N.falta} XP`));
+    meio.append(el("h2", "", `Nível ${N.n}`), barra, el("p", "hint", "Tudo que você joga dá experiência. Cada nível paga 🎟️."));
+    topo.append(moldura(p.foto, p.borda, 2.6), meio);
+    const abas = UI.row(UI.button("🖼️ Fotos", () => abrir("fotos"), aba === "fotos" ? "on" : ""), UI.button("⭕ Molduras", () => abrir("molduras"), aba === "molduras" ? "on" : ""));
+    const grade = el("div", "grid perfilgrade");
+    const item = (id, nome, como, aberto, atual, visual, usar) => { const b = el("button", "cell" + (atual ? " on" : "") + (aberto ? "" : " fechado")); b.type = "button"; b.append(visual, el("span", "", nome), el("small", "", aberto ? (atual ? "em uso" : "usar") : "🔒 " + como)); b.addEventListener("click", () => { if (!aberto) return UI.toast("Para abrir: " + como); usar(); Sound.sfx("levelup"); pinta(); save(); abrir(aba); }); grade.append(b); };
+    if (aba === "fotos") {
+      for (const x of FOTOS) item(x[0], x[2], x[3], x[4](), p.foto === x[0], moldura(x[0], "madeira", 1.5), () => p.foto = x[0]);
+      for (const id of Object.keys(state.owned)) item("p:" + id, short(+id), "", true, p.foto === "p:" + id, moldura("p:" + id, "madeira", 1.5), () => p.foto = "p:" + id);
+    } else for (const x of BORDAS) item(x[0], x[2], x[3], x[4](), p.borda === x[0], moldura(p.foto, x[0], 1.5), () => p.borda = x[0]);
+    UI.modal(topo, abas, grade, UI.button("Fechar", () => UI.close(), "big gold wide"), UI.button("↻ Recomeçar o jogo do zero", () => { UI.close(); $("reset").click(); }, "wide"));
+  }
+  botao = el("button"); botao.type = "button"; botao.id = "perfil"; botao.setAttribute("aria-label", "Seu perfil");
+  botao.addEventListener("click", () => { Sound.init(); Sound.sfx("click"); confere(); abrir(); });
+  document.querySelector("header").prepend(botao);
+  const antes = quest;
+  quest = function (k, v = 1) { ganha(k, v); return antes(k, v); };
+  setTimeout(confere, 100);
+  return { abrir, confere, ganha, nivel, pinta };
 })();
 
 /* ===== arranque ===== */
