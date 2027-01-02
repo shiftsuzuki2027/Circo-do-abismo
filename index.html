@@ -2839,7 +2839,9 @@ const Art = (() => {
     ctx.scale(scale, scale);
     const inner = { rot: opt.rot, sx: opt.sx, sy: opt.sy, alpha: opt.alpha };
     if (opt.alpha !== undefined) ctx.globalAlpha *= opt.alpha;
-    Loja.drawWear(ctx, wear, "back", head, t, H);
+    // roupa e chapéu giram junto com o corpo no mortal
+    const gira = () => { if (opt.rot) { ctx.translate(0, -H / 2); ctx.rotate(opt.rot); ctx.translate(0, H / 2); } };
+    ctx.save(); gira(); Loja.drawWear(ctx, wear, "back", head, t, H); ctx.restore();
     if (Tres.on()) Tres.desenha(ctx, id, anim, t, H, flip, Object.assign({ who: opt.who }, inner), x, y);
     else if (state.art === "cartas") { ctx.scale(flip ? -1 : 1, 1); if (anim === "sleep") { ctx.translate(H * 0.4, -10); ctx.rotate(-1.5); } if (opt.rot) { ctx.translate(0, -H / 2); ctx.rotate(opt.rot); ctx.translate(0, H / 2); } ctx.scale(opt.sx || 1, opt.sy || 1); card(ctx, id, anim, t, H, wear); }
     else {
@@ -2848,6 +2850,7 @@ const Art = (() => {
       sheet.blit(ctx, id, anim, t, 0, 0, vetor ? H / 73 : H / 56, flip, inner);
     }
     if (flip) ctx.scale(-1, 1);
+    gira();
     for (const slot of ["neck", "face", "head"]) Loja.drawWear(ctx, wear, slot, head, t, H);
     ctx.restore();
   }
@@ -5611,7 +5614,7 @@ const Trote = (() => {
     update(p) {
       once(p, "a", 0.6, () => { Sound.sfx("boing"); Sound.sfx("slash"); });
       if (p.t < 0.6) { p.m.dx = (p.t / 0.6 - 1) * 70; p.a.anim = "walk"; p.a.dir = 1; }
-      else if (p.t < 1.35) { const k = (p.t - 0.6) / 0.75; p.m.rot = -k * TAU * 1.25; p.m.z = Math.sin(k * Math.PI) * 120; p.m.dx = k * 30; p.a.anim = "cheer"; p.a.at = 0.3; }
+      else if (p.t < 1.35) { const k = (p.t - 0.6) / 0.75; p.m.rot = -TAU * 1.25 * Salto.suave(k); p.m.z = 4 * k * (1 - k) * 170; p.m.dx = k * 30; p.a.anim = k < 0.75 ? "sit" : "hurt"; p.a.at = 0.3; }
       else if (p.t < 2.2) { p.m.rot = -TAU * 1.25; p.m.z = 0; p.m.dx = 30; }
       else { const k = smooth((p.t - 2.2) / 0.35); p.m.rot = -TAU * 1.25 + k * Math.PI / 2; p.m.dx = 30 * (1 - k); }
       once(p, "b", 1.35, () => { Sound.sfx("thud"); p.shake(9); burst(p, p.bx + 30, p.by, "216,184,144", 18, 170, 5); });
@@ -5624,7 +5627,7 @@ const Trote = (() => {
       const hops = [[0.3, 0.8, 190], [1.1, 0.7, 150], [1.8, 0.55, 100], [2.35, 0.4, 55]];
       p.m.z = 0; p.m.sy = 1; p.m.sx = 1;
       if (p.t < 0.3) { p.m.sy = 1 - p.t / 0.3 * 0.45; p.m.sx = 1 + p.t / 0.3 * 0.35; }
-      hops.forEach(([at, d, h], i) => { const k = (p.t - at) / d; if (k >= 0 && k < 1) { p.m.z = 4 * h * k * (1 - k); p.m.sy = 1 + Math.abs(1 - 2 * k) * 0.3; p.m.sx = 1 - Math.abs(1 - 2 * k) * 0.18; p.m.rot = i === 0 ? k * TAU : 0; p.a.anim = "cheer"; p.a.at = 0.3; } once(p, "h" + i, at, () => Sound.sfx("boing")); });
+      hops.forEach(([at, d, h], i) => { const k = (p.t - at) / d; if (k >= 0 && k < 1) { p.m.z = 4 * h * k * (1 - k); p.m.sy = 1 + Math.abs(1 - 2 * k) * 0.3; p.m.sx = 1 - Math.abs(1 - 2 * k) * 0.18; p.m.rot = i === 0 ? Salto.ar(k, 1).rot : 0; p.a.anim = i === 0 ? Salto.ar(k, 1).anim : "cheer"; p.a.at = 0.3; } once(p, "h" + i, at, () => Sound.sfx("boing")); });
     },
     under(g, p) { if (p.t > 2.9) return; const h = 8 + Math.min(34, p.a.mod.z * 0.25); g.save(); g.strokeStyle = "#c8c4d8"; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 10; i++) { const y = p.by - p.a.mod.z + h - i * h / 10, x = p.bx + (i % 2 ? 14 : -14); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.restore(); }
   });
@@ -5902,6 +5905,19 @@ const Jogos = (() => {
   return { LIST, create: (id, env) => Object.assign({ id, stop() {}, up() {}, release() {}, press() {} }, MAKE[id](env)) };
 })();
 
+/* ===== mortal de verdade: agacha, dispara, encolhe, gira, estica e cai de pé ===== */
+const Salto = (() => {
+  const TAU = Math.PI * 2, G = 900, k01 = v => v < 0 ? 0 : v > 1 ? 1 : v, suave = v => { v = k01(v); return v * v * (3 - 2 * v); };
+  // k = fração do tempo no ar (0 a 1)
+  const ar = (k, dir) => ({
+    z: 4 * k * (1 - k), // parábola: sobe rápido, paira no alto, despenca
+    rot: -dir * TAU * suave((k - 0.14) / 0.72), // só gira depois de sair do chão e termina antes de pousar
+    anim: k < 0.18 ? "cheer" : k < 0.8 ? "sit" : "cheer", // braços sobem, pernas encolhem, corpo estica
+    estica: k < 0.18 ? 0.14 * (1 - k / 0.18) : k > 0.8 ? 0.11 * suave((k - 0.8) / 0.2) : 0
+  });
+  return { ar, suave, tempo: h => 2 * Math.sqrt(2 * h / G) };
+})();
+
 /* ===== CIRCO: um circo vivo ===== */
 scenes.stage = (() => {
   const FX = makeFX();
@@ -5928,7 +5944,7 @@ scenes.stage = (() => {
   function set(a, anim, dur) { a.anim = anim; a.at = 0; a.dur = dur; }
   function say(a, text, t = 0) { a.say = text; a.sayT = Math.max(t, readTime(text)); }
   const busy = () => show || game;
-  const free = a => !a.trote && !a.goal && !a.use && a !== drag?.a && a.z <= 0 && !a.vz && (a.anim === "idle" || a.anim === "sit");
+  const free = a => !a.trote && !a.salto && !a.goal && !a.use && a !== drag?.a && a.z <= 0 && !a.vz && (a.anim === "idle" || a.anim === "sit");
 
   /* ---- móveis ---- */
   const live = new Map(); // estado vivo de cada móvel
@@ -5969,6 +5985,20 @@ scenes.stage = (() => {
     if (Math.random() < 0.8 && actors.filter(o => o.sayT > 0).length < 2) say(a, line);
     if ((u.n || 1) > 1 && users(m).length < 2) { const o = actors.filter(free).sort((x, y) => dist(x, a) - dist(y, a))[0]; if (o) sendTo(o, m); }
   }
+  const altura = a => Art.height(a.id) * S() * (actors.length > 4 ? 0.7 : 0.86);
+  function mortal(a) {
+    if (a.salto || a.use || a.trote || a.z > 0) return;
+    const H = altura(a), h = clamp(a.y - H - 30, 70, Math.max(70, H * 1.15)); // alto como o próprio corpo, sem sair da tela
+    a.salto = { t: -0.22, T: Salto.tempo(h), h, dir: a.dir }; a.goal = null; a.vz = a.vx = a.spin = 0; set(a, "idle", 99);
+  }
+  function saltoTick(a, dt) {
+    const j = a.salto, antes = j.t; j.t += dt; a.at = 0.3;
+    if (j.t < 0) { a.anim = "idle"; a.squash = 0.24 * Salto.suave((j.t + 0.22) / 0.22); return; } // toma impulso
+    if (antes < 0) Sound.sfx("boing");
+    if (j.t < j.T) { const p = Salto.ar(j.t / j.T, j.dir); a.z = p.z * j.h; a.rot = p.rot; a.anim = p.anim; a.squash = -p.estica; return; }
+    a.salto = null; a.z = 0; a.rot = 0; a.squash = 0.28; set(a, "idle", 1.2); FX.shake = 4; Sound.sfx("thud");
+    for (const d of [-1, 1]) FX.burst(a.x + d * 14, a.y, "#d8b890", 8, 80, { g: 60 });
+  }
   function useTick(a, dt) {
     const use = a.use, m = use.m, u = m.it.u, s = S();
     if (!state.placed.some(p => p.id === m.id)) return leave(a);
@@ -5996,7 +6026,11 @@ scenes.stage = (() => {
       case "swing": a.ox = Math.sin(t * 2.6) * 22 * s; a.lift += (1 - Math.cos(t * 2.6)) * 9 * k; a.rot = -Math.sin(t * 2.6) * 0.3; break;
       case "leaf": emit(0.8, "🎈", { vy: rand(10, 30), vx: rand(-30, 30), size: 10 }); break;
       case "steam": case "bubbles": emit(0.35, u.fx === "steam" ? "☁️" : "🫧"); break;
-      case "bounce": { const q = Math.abs(Math.sin(t * 3.4)); a.lift += q * 60 * s; a.rot = Math.sin(t * 6.8) > 0.6 ? t * 6 % 6.283 : 0; if (beat && q < 0.15) { m.tick = 0.5; Sound.sfx("boing"); } } break;
+      case "bounce": { // cama elástica: dois pulos retos e um mortal
+        const P = 1, n = Math.floor(t / P), k = t / P - n, gira = n % 3 === 2, p = Salto.ar(k, a.dir);
+        a.lift += p.z * altura(a) * (gira ? 0.95 : 0.5); a.rot = gira ? p.rot : 0; a.anim = gira ? p.anim : "cheer"; a.at = 0.3; a.squash = -p.estica;
+        if (n !== use.n) { use.n = n; a.squash = 0.22; Sound.sfx("boing"); }
+      } break;
       case "rock": a.rot = Math.sin(t * 4) * 0.17; a.lift += Math.abs(Math.sin(t * 4)) * 5 * k; break;
       case "spin": a.dir = Math.sin(t * 4) > 0 ? 1 : -1; emit(0.7, "🎶"); break;
       case "puppet": a.lift += Math.max(0, Math.sin(t * 5)) * 5 * s; emit(1, "🧵"); break;
@@ -6116,7 +6150,7 @@ scenes.stage = (() => {
     else if (r < 0.56) set(a, "sit", rand(3, 6));
     else if (r < 0.64) { set(a, "cheer", 1.4); a.vz = 150; attention(a); Sound.sfx("giggle"); const t = Falas.solta(a.id); say(a, t, readTime(t)); }
     else if (r < 0.74) { set(a, "cast", 2.5); a.juggle = 2.5; }
-    else if (r < 0.82) { a.spin = 6.283; a.vz = 240; set(a, "cheer", 1); Sound.sfx("boing"); }
+    else if (r < 0.82) mortal(a);
     else if (r < 0.9) { set(a, "attack", 0.5); const o = actors.find(o => o !== a && dist(o, a) < 70 * S()); if (o) { a.dir = o.x > a.x ? 1 : -1; setTimeout(() => { set(o, "hurt", 0.7); o.vz = 100; FX.glyph(o.x, o.y - 60 * S(), "💢"); Sound.sfx("honk"); }, 180); } }
     else { const t = (Math.random() < 0.15 && recall(a.id)) || Falas.solta(a.id); say(a, t, readTime(t)); }
   }
@@ -6232,7 +6266,7 @@ scenes.stage = (() => {
     if (a.trote) return;
     if (id === "sorte") id = pick(Trote.LIST).id;
     sleeping = false; talk = null; scene = null; leave(a);
-    a.goal = null; a.z = a.vz = a.vx = a.rot = a.spin = 0; a.squash = 0; a.sayT = 0; ell(a);
+    a.goal = null; a.salto = null; a.z = a.vz = a.vx = a.rot = a.spin = 0; a.squash = 0; a.sayT = 0; ell(a);
     const p = Trote.start(id, a, { w: view.w, h: view.h, scale: S() * depthOf(a), shake: v => { FX.shake = Math.max(FX.shake || 0, v); } });
     a.trote = p; pranks.push(p);
     sel = a.id;
@@ -6359,7 +6393,7 @@ scenes.stage = (() => {
       a.x = clamp(p.x + drag.ox, 20, view.w - 20);
       const sky = p.y + drag.oy; // altura do dedo vira altitude
       a.y = clamp(Math.max(sky + 26 * S(), floor()[0]), floor()[0], floor()[1]);
-      a.z = Math.max(12, a.y - sky); a.vz = 0; a.goal = null;
+      a.z = Math.max(12, a.y - sky); a.vz = 0; a.goal = null; a.salto = null;
       if (a.anim !== "cheer") set(a, "cheer", 9999);
     },
     up() {
@@ -6389,14 +6423,16 @@ scenes.stage = (() => {
         a.at += dt; a.sayT -= dt; a.cream = Math.max(0, a.cream - dt); a.juggle = Math.max(0, (a.juggle || 0) - dt); a.squash *= Math.pow(0.002, dt);
         if (a.trote || (drag?.a === a && drag.moved)) continue;
         if (a.use) { useTick(a, dt); if (a.use && a.use.on) { if (a.vz || a.z) { a.vz -= 720 * dt; a.z = Math.max(0, a.z + a.vz * dt); if (!a.z) a.vz = 0; } continue; } }
+        if (a.salto) { saltoTick(a, dt); continue; }
         if (a.z > 0 || a.vz) { // física
+          if (a.spin && a.z > 30) { a.anim = "sit"; a.at = 0.3; } // encolhe enquanto gira no ar
           a.vz -= 720 * dt; a.z += a.vz * dt; a.x += a.vx * dt;
           if (a.x < 22 || a.x > view.w - 22) { a.vx *= -0.7; a.x = clamp(a.x, 22, view.w - 22); }
-          if (a.spin) { const step = Math.sign(a.spin) * Math.min(Math.abs(a.spin), dt * 13); a.rot += step; a.spin -= step; }
+          if (a.spin) { const resta = Math.max(dt, (a.vz + Math.sqrt(Math.max(0, a.vz * a.vz + 1440 * a.z))) / 720), step = a.spin * Math.min(1, dt / resta); a.rot += step; a.spin -= step; } // o giro termina junto com a queda
           if (a.z <= 0) {
             const impact = -a.vz; a.z = 0;
             if (impact > 260) { a.vz = impact * 0.35; a.vx *= 0.6; Sound.sfx("thud"); FX.shake = Math.min(8, impact / 70); }
-            else { a.vz = 0; a.vx = 0; a.rot = 0; a.spin = 0; }
+            else { a.vz = 0; a.vx = 0; a.rot = 0; a.spin = 0; if (a.anim === "sit") set(a, "idle", 0); }
             a.squash = clamp(impact / 1400, 0, 0.3);
             if (impact > 90) for (const d of [-1, 1]) FX.burst(a.x + d * 10, a.y, "#d8b890", 5, 60, { g: 60 });
             if (impact > 500) { set(a, "hurt", 1.6); say(a, pick(["...vi estrelas.", "Ai, meus ossos de mentira."]), 1.8); }
