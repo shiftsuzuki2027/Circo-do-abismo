@@ -235,6 +235,7 @@ header h1{font-weight:400;font-size:15px;color:#d8b878;text-shadow:0 2px 0 #4c0c
 @keyframes logo{50%{transform:translateY(-6px);text-shadow:0 3px 0 #5c0c20,0 0 46px #ff4070b0}}
 @media (prefers-reduced-motion:reduce){#app.entering #panel>*,#splash h1,.btn::after{animation:none!important}}
 .prankgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-height:132px;overflow-y:auto;margin:4px 0;-webkit-overflow-scrolling:touch}
+.comidas{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0}.comidas .prank small{display:block;font-size:10px;color:#ffe27a}
 .btn.prank{padding:3px 0;min-height:42px}.btn.prank em{display:block;font:19px system-ui}.btn.prank span{font-size:10px;line-height:1.1;display:block}
 .btn.game{display:grid;grid-template-columns:40px 1fr;text-align:left;column-gap:6px;align-items:center;padding:8px}.btn.game em{grid-row:span 2;font:28px system-ui;text-align:center}.btn.game span{font-size:11px;opacity:.85;line-height:1.25}
 .gametitle{text-align:center;color:#ffd978;font:400 20px "IM Fell English SC",Georgia,serif}.gamehud{text-align:center;font-size:18px;margin:4px 0}.gamebtn{min-height:62px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -5782,7 +5783,15 @@ function stats(id) {
 const NIVEL_RARO = { "Normal": 1, "Rara": 1.25, "Épica": 1.6, "Lendária": 2, "Alfa": 2.5 };
 const levelCost = id => Math.round(10 * Math.pow(state.owned[id].lvl, 1.25) * NIVEL_RARO[card(id).rarity] / 5) * 5; // em 🎟️
 const starCost = id => state.owned[id].stars;
+/* sem energia ninguém joga: primeiro dormir no Circo */
+function cansado() {
+  if (state.energy > 0) return false;
+  UI.toast("😴 Energia 0%: os palhaços não jogam. Toque em 🌙 Dormir no Circo."); Sound.sfx("lose");
+  if (sceneName !== "stage") go("stage");
+  return true;
+}
 function income() {
+  if (state.hunger <= 0) return 0; // palhaço com fome não produz
   const base = Object.keys(state.owned).reduce((s, id) => s + RAR[card(+id).rarity].income * (1 + (state.owned[id].stars - 1) * 0.2), 0);
   const mood = (state.hunger + state.fun + state.energy) / 300;
   return Math.max(1, Math.round((4 + 2 * Math.sqrt(base)) * (0.5 + mood) * (1 + Premios.bonusPet()))); // lágrimas por MINUTO
@@ -5911,6 +5920,7 @@ const GAMES = ["hell", "atr", "camp", "battle", "rpg", "inv", "march", "poker", 
 function go(name) {
   if (name === sceneName) return;
   if (Guia.falta(name) > 0) return void UI.toast(`🔒 Vença mais ${Guia.falta(name)} fase(s) ou onda(s) para abrir`);
+  if (["camp", "battle", "rpg", "inv", "march", "poker", "bj"].includes(name) && state.energy <= 0) return void cansado();
   Talk.close();
   if (sceneName && $("splash").classList.contains("gone")) { wipe = 0.5; Sound.sfx("cortina"); }
   $("app").classList.add("entering"); clearTimeout(go.t); go.t = setTimeout(() => $("app").classList.remove("entering"), 600);
@@ -5964,7 +5974,7 @@ function frame(ts) {
   const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
   last = ts; const dj = dt * ritmo(); clock += dj;
   state.souls += income() / 60 * dt;
-  state.hunger = Math.max(5, state.hunger - dt * 0.25); state.fun = Math.max(5, state.fun - dt * 0.2); state.energy = Math.max(5, state.energy - dt * 0.12);
+  const tinha = state.hunger; state.hunger = Math.max(0, state.hunger - dt * 0.05); if (tinha > 0 && state.hunger <= 0) { UI.toast("🍽️ Fome 0%: os palhaços pararam de produzir 💧. Alimente-os no Circo!"); Sound.sfx("lose"); } const ria = state.fun; state.fun = Math.max(0, state.fun - dt * 0.05); if (ria > 0 && state.fun <= 0) { UI.toast("🥊 Humor 0%: pancadaria no Circo! Use 😈 Trollar para animar o bando."); Sound.sfx("lose"); } state.energy = Math.max(0, state.energy - dt * (sceneName === "stage" ? 0.02 : 0.05));
   if ((autosave += dt) > 1) { autosave = 0; UI.hud(); save(); }
   if (!scene) return;
   if (!(UI.modalOpen && scene.pauseOnModal)) scene.update(dj);
@@ -7117,6 +7127,29 @@ const Salto = (() => {
   return { ar, suave, tempo: h => 2 * Math.sqrt(2 * h / G) };
 })();
 
+/* ===== COMIDA DE CIRCO: paga em ingressos, cada uma enche um tanto da barriga ===== */
+const Comida = (() => {
+  /* id, ícone, nome, preço em 🎟️, quanto recupera (%), pedaços jogados no chão */
+  const LISTA = [
+    ["pipoca", "🍿", "Pipoca", 2, 20, 9], ["algodao", "🍭", "Algodão-doce", 3, 30, 5], ["maca", "🍎", "Maçã do amor", 4, 40, 4],
+    ["dogao", "🌭", "Cachorro-quente", 6, 55, 4], ["pizza", "🍕", "Pizza", 8, 75, 5], ["bolo", "🎂", "Bolo de circo", 10, 100, 5]
+  ].map(([id, icon, nome, preco, fome, n]) => ({ id, icon, nome, preco, fome, n }));
+  const de = id => LISTA.find(c => c.id === id) || LISTA[0];
+  function pagar(c) {
+    if (state.saque < c.preco) { UI.toast(`Faltam ${c.preco - state.saque} 🎟️. Ganhe jogando em Jogos.`); Sound.sfx("lose"); return false; }
+    state.saque -= c.preco; UI.hud(); save(); return true;
+  }
+  function grade(atual, escolher) { // os seis botões de comida
+    const g = el("div", "comidas");
+    for (const c of LISTA) {
+      const b = UI.button("", () => { escolher(c); [...g.children].forEach(x => x.classList.toggle("on", x === b && atual !== null)); }, "prank" + (atual === c.id ? " on" : ""));
+      b.append(el("em", "", c.icon), el("span", "", c.nome), el("small", "", `${c.preco} 🎟️ · +${c.fome}%`)); g.append(b);
+    }
+    return g;
+  }
+  return { LISTA, de, pagar, grade };
+})();
+
 /* ===== LAÇOS: a amizade entre dois palhaços cresce sozinha enquanto eles conversam no Circo ===== */
 const Lacos = (() => {
   const NIVEL = [0, 3, 8, 15, 25, 40];
@@ -7157,7 +7190,7 @@ const Lacos = (() => {
 /* ===== CIRCO: um circo vivo ===== */
 scenes.stage = (() => {
   const FX = makeFX();
-  let actors = [], balloons = [], corn = [], pies = [], petisco = false, drag = null, tool = "hand", show = 0, sleeping = false;
+  let actors = [], balloons = [], corn = [], pies = [], petisco = false, prato = "pipoca", queixa = 4, vez = 0, nextBriga = 5, drag = null, tool = "hand", show = 0, sleeping = false;
   let scene_on = false, game = null, prank = "raio", pranks = [], trollCd = 0, gameEls = null;
   let talk = null, nextTalk = 2, nextAct = 1.5, orb = null, nextOrb = 25, request = null, nextReq = 14, combo = 0, comboT = 0, meters = {}, sel = null;
   const floor = () => [view.h * 0.46, view.h * 0.95];
@@ -7402,6 +7435,7 @@ scenes.stage = (() => {
   /* conversa entre palhaços rende um pouquinho (com limite por dia) */
   function mimo(a, b) {
     const lv = Lacos.unir(a.id, b.id), ganho = 6 + lv * 2;
+    if (state.hunger <= 0) return; // de barriga vazia ninguém produz
     const dia = new Date().toDateString();
     if (state.mimo?.dia !== dia) state.mimo = { dia, n: 0 };
     if (state.mimo.n >= 100) return;
@@ -7424,7 +7458,7 @@ scenes.stage = (() => {
     else { const t = (Math.random() < 0.15 && recall(a.id)) || Falas.solta(a.id); say(a, t, readTime(t)); }
   }
 
-  function reward(a, n, x, y) { gain(n); FX.text(x ?? a.x, y ?? a.y - 66 * S(), `+${n} 💧`, "#ffe27a"); }
+  function reward(a, n, x, y) { if (state.hunger <= 0) { FX.text(x ?? a.x, y ?? a.y - 66 * S(), "com fome!", "#ff8090", 13); return; } gain(n); FX.text(x ?? a.x, y ?? a.y - 66 * S(), `+${n} 💧`, "#ffe27a"); }
   function bond(a, n) { const o = state.owned[a.id]; if (o) o.bond += n; }
   function tap(a) {
     combo = comboT > 0 ? Math.min(10, combo + 1) : 1; comboT = 2.2;
@@ -7452,16 +7486,68 @@ scenes.stage = (() => {
     if (!hit) return;
     if (!(hit.use && hit.use.m.it.u.fx === "splat")) leave(hit); set(hit, hit.use ? hit.use.m.it.u.a : "hurt", hit.use ? 9999 : 1.1); hit.cream = 5; hit.vz = 130; hit.goal = null;
     say(hit, voice(hit.id, "p"), 3); quest("pie"); sel = hit.id; build();
-    reward(hit, 3); state.fun = Math.min(100, state.fun + 6);
+    reward(hit, 3); state.fun = Math.min(100, state.fun + 10);
     actors.filter(o => o !== hit && free(o)).slice(0, 3).forEach((o, i) => setTimeout(() => { set(o, "cheer", 1.2); say(o, Falas.fresh(["HAHAHA!", "Na cara!", "Bis! Bis!", "Essa foi arte!", "Sobrou pra sobremesa!", "Ficou melhor assim!", "Eu vi em câmera lenta!", "Nota dez e um bigode de creme!", "Quem atirou, casa comigo!", "Coitado! ...De novo!", "Agora sim é maquiagem!", "O nariz sobreviveu!"]), 1.4); if (!i) Sound.sfx("giggle"); }, 250 + i * 160));
   }
   function popcorn(p) {
     const q = ell({ x: p.x, y: Math.max(p.y, floor()[0]) });
-    for (let i = 0; i < 9; i++) { const c = ell({ x: q.x + rand(-30, 30), y: q.y + rand(-9, 9) }); corn.push({ x: c.x, y: c.y, z: rand(60, 150), vz: 0 }); }
+    const m = Comida.de(prato);
+    if (!Comida.pagar(m)) return false;
+    for (let i = 0; i < m.n; i++) { const c = ell({ x: q.x + rand(-30, 30), y: q.y + rand(-9, 9) }); corn.push({ x: c.x, y: c.y, z: rand(60, 150), vz: 0, icon: m.icon, id: m.id, g: m.fome / m.n }); }
     petisco = true; Sound.sfx("pop");
-    if (sleeping || game) return;
+    if (sleeping || game) return true;
     // os mais próximos largam o que estiverem fazendo
     actors.filter(a => !a.trote && !a.salto && !a.hidden && a !== drag?.a && a.z <= 2).sort((a, b) => dist(a, q) - dist(b, q)).slice(0, 5).forEach(a => { if (a.use) leave(a); a.goal = null; a.mastiga = 0; set(a, "idle", 0); });
+    return true;
+  }
+  /* barriga roncando: todos reclamam, um de cada vez para não tapar a tela */
+  const FOME = ["Que fome!", "Minha barriga tá roncando.", "Cadê a comida?", "Eu comeria a lona.", "Estou vendo tudo em forma de coxinha.", "Alimenta a gente!", "Não faço mais nada sem lanche.", "Meu estômago pediu demissão."];
+  const VAZIO = ["Acabou. Não produzo mais nada.", "Sem comida, sem lágrima.", "Nem chorar eu consigo.", "Greve de barriga vazia!"];
+  function reclamar(dt) {
+    if (state.hunger >= 30 || !actors.length) { queixa = Math.min(queixa, 4); return; }
+    if ((queixa -= dt) > 0 || corn.length) return;
+    queixa = 2.4;
+    const a = actors[vez++ % actors.length];
+    say(a, pick(state.hunger <= 0 ? VAZIO : FOME), 2.2);
+    for (const o of actors) FX.glyph(o.x, o.y - 66 * S(), "🍽️", { vy: -18, size: 15 });
+  }
+  /* humor baixo: brigas de vez em quando. Humor zero: pancadaria sem parar (ninguém se machuca de verdade) */
+  const RAIVA = ["Tá olhando o quê?!", "Esse nariz era MEU!", "Vem, palhaço!", "Eu avisei!", "Você pisou no meu sapatão!", "Chega de graça!", "Toma essa!", "Sua piada é péssima!", "Me segura... não, não segura!", "Hoje tem pancadaria!"];
+  const livre = a => !a.trote && !a.salto && !a.hidden && a !== drag?.a && a.z <= 2;
+  function apartar() { for (const a of actors) if (a.briga) { a.briga = null; a.goal = null; } }
+  function brigar(dt) {
+    if (state.fun >= 25 || sleeping || busy() || corn.length) { apartar(); return; }
+    const total = state.fun <= 0;
+    if (total) { talk = null; scene = null; request = null; }
+    const soltos = actors.filter(a => livre(a) && !a.briga), d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const entrar = (a, alvo) => { if (a.use) leave(a); a.briga = { alvo, golpes: 3 + Math.floor(Math.random() * 3), cd: rand(0.1, 0.5) }; };
+    if (total) {
+      for (const a of soltos) { const alvo = actors.filter(o => o !== a && livre(o)).sort((x, y) => d2(a, x) - d2(a, y))[Math.random() < 0.7 ? 0 : 1] || actors.find(o => o !== a && livre(o)); if (alvo) entrar(a, alvo); }
+    } else if ((nextBriga -= dt) <= 0 && soltos.length > 1) {
+      nextBriga = 3 + state.fun * 0.4; // quanto menor o humor, mais brigas
+      const a = pick(soltos), b = soltos.filter(o => o !== a).sort((x, y) => d2(a, x) - d2(a, y))[0];
+      talk = null; entrar(a, b); entrar(b, a); say(a, pick(RAIVA), 1.8);
+    }
+    const s = S();
+    for (const a of actors) {
+      const br = a.briga; if (!br) continue;
+      const v = br.alvo;
+      if (!actors.includes(v) || !livre(v) || !livre(a)) { a.briga = null; a.goal = null; continue; }
+      const dx = v.x - a.x, dist = d2(a, v);
+      br.cd -= dt;
+      if (dist > 58 * s) { a.goal = { x: v.x - Math.sign(dx || 1) * 40 * s, y: v.y }; continue; }
+      a.goal = null; a.dir = dx >= 0 ? 1 : -1;
+      if (br.cd > 0) continue;
+      br.cd = rand(0.55, 0.95); br.golpes--;
+      set(a, "attack", 0.45); set(v, "hurt", 0.4); v.squash = 0.2;
+      v.x += (dx >= 0 ? 1 : -1) * 16 * s; if (Math.random() < 0.3) v.vz = 150; ell(v);
+      const ix = (a.x + v.x) / 2, iy = v.y - 40 * s;
+      FX.burst(ix, iy, pick(["#fff0b0", "#ff7050", "#ffffff"]), 10, 130); FX.burst(ix, v.y, "#8a7a6a", 5, 60);
+      if (Math.random() < 0.5) FX.text(ix, iy - 14 * s, pick(["POW!", "PAF!", "TOF!", "BONK!", "HONK!"]), "#ffe060", 17);
+      Sound.sfx(pick(["pop", "drum", "slash"])); FX.shake = Math.max(FX.shake, 3);
+      if (Math.random() < 0.22) say(a, pick(RAIVA), 1.6);
+      if (br.golpes <= 0) { a.briga = null; if (v.briga?.alvo === a && !total) v.briga = null; }
+    }
   }
   /* quem alcança come; quem está longe vai atrás de um milho só dele (sem todo mundo disputar o mesmo) */
   function comer(dt) {
@@ -7473,8 +7559,8 @@ scenes.stage = (() => {
       if (a.trote || a.salto || a.use || a.hidden || a.z > 2 || a.vz || drag?.a === a || a.mastiga > 0) { a.pipoca = null; continue; }
       const perto = corn.find(c => c.z <= 0 && Math.abs(c.x - a.x) < 24 * s && Math.abs(c.y - a.y) < 16 * s);
       if (perto) {
-        corn.splice(corn.indexOf(perto), 1); a.pipoca = null; a.goal = null; a.mastiga = 0.9; state.hunger = Math.min(100, state.hunger + 3); set(a, "sit", 0.6); a.squash = 0.12;
-        FX.burst(perto.x, perto.y - 30 * s, "#fff0a8", 5, 50); FX.glyph(a.x, a.y - 66 * s, "🍿"); Sound.sfx("pop"); bond(a, 1); if (Math.random() < 0.3) say(a, pick(["Nhac!", "Crocante de alma!", "Mais!"]), 1.2);
+        corn.splice(corn.indexOf(perto), 1); a.pipoca = null; a.goal = null; a.mastiga = 0.9; state.hunger = Math.min(100, state.hunger + (perto.g || 3)); set(a, "sit", 0.6); a.squash = 0.12;
+        FX.burst(perto.x, perto.y - 30 * s, "#fff0a8", 5, 50); FX.glyph(a.x, a.y - 66 * s, perto.icon || "🍿"); Sound.sfx("pop"); bond(a, 1); if (Math.random() < 0.3) say(a, pick(["Nhac!", "Crocante de alma!", "Mais!"]), 1.2);
         continue;
       }
       if (a.pipoca && !corn.includes(a.pipoca)) { a.pipoca = null; a.goal = null; }
@@ -7512,7 +7598,7 @@ scenes.stage = (() => {
   function endShow() {
     setTimeout(() => { if (scene_on) build(); }, 0);
     const h = show.hits, n = Math.round((h * 6 + actors.length * 3) * (h >= 11 ? 1.5 : 1));
-    show = 0; state.fun = Math.min(100, state.fun + h * 3); state.energy = Math.max(5, state.energy - 12);
+    show = 0; state.fun = Math.min(100, state.fun + h * 3); state.energy = Math.max(0, state.energy - 12);
     if (h >= 6) actors.forEach(a => { bond(a, h >= 10 ? 2 : 1); set(a, "cheer", 1.6); });
     gain(n); quest("show", h);
     FX.text(view.w / 2, view.h * 0.3, `${h}/12 · +${n} 💧`, "#ffe27a", 22);
@@ -7545,7 +7631,7 @@ scenes.stage = (() => {
     const g = game; if (!g) return;
     g.stop(); game = null;
     const n = Math.round(score * 4 + (won ? 40 + actors.length * 6 : 5));
-    state.fun = Math.min(100, state.fun + (won ? 24 : 8)); state.energy = Math.max(5, state.energy - 10);
+    state.fun = Math.min(100, state.fun + (won ? 24 : 8)); state.energy = Math.max(0, state.energy - 10);
     actors.forEach(a => { a.hidden = false; a.goal = null; ell(a); set(a, won ? "cheer" : "hurt", 1.8); if (won) bond(a, 2); });
     gain(n); quest("show", Math.min(12, score)); save();
     FX.text(view.w / 2, view.h * 0.3, `+${n} 💧`, "#ffe27a", 22); Sound.sfx(won ? "win" : "lose");
@@ -7571,14 +7657,14 @@ scenes.stage = (() => {
   function finishPrank(p) {
     const a = p.a; endPrank(p); set(a, "idle", 0); a.squash = 0.14;
     say(a, Falas.fresh(p.def.lines), 2.6);
-    state.fun = Math.min(100, state.fun + 5);
+    state.fun = Math.min(100, state.fun + 20); FX.text(a.x, a.y - 90 * S(), "Humor +20%", "#a8ff90", 15);
     if (trollCd <= 0) { trollCd = 8; reward(a, 4); }
     actors.filter(o => o !== a && free(o)).slice(0, 2).forEach((o, i) => { set(o, "cheer", 1.4); o.dir = a.x > o.x ? 1 : -1; if (!i) { say(o, pick(["HAHAHA!", "Bem feito!", "De novo! De novo!", "Eu não fui.", "Anota essa!"]), 1.8); Sound.sfx("giggle"); } });
   }
 
   /* ---- pedidos ---- */
   const REQ = [
-    { icon: "🍿", tool: "corn", lines: ["Minha barriga sumiu num truque!", "Pipoca. Por favor."] },
+    { icon: "🍽️", tool: "corn", lines: ["Minha barriga sumiu num truque!", "Uma comidinha. Por favor."] },
     { icon: "🥧", tool: "pie", lines: ["Aposto que não me acerta uma torta.", "Quero uma torta na cara!"] }
   ];
   function fulfil(kind) {
@@ -7593,7 +7679,7 @@ scenes.stage = (() => {
     if (kind === "balloons") { balloonParty(); fulfil("balloons"); }
     else if (kind === "lacos") { Lacos.painel(); return; }
     else if (kind === "sleep") lullaby();
-    else { tool = tool === kind ? "hand" : kind; if (tool !== "hand") UI.toast(tool === "troll" ? "😈 Escolha o trote e toque num palhaço" : "🍿 Toque no chão para jogar pipoca"); }
+    else { tool = tool === kind ? "hand" : kind; if (tool !== "hand") UI.toast(tool === "troll" ? "😈 Escolha o trote e toque num palhaço" : "🍽️ Escolha a comida e toque no chão"); }
     build();
   }
 
@@ -7620,7 +7706,7 @@ scenes.stage = (() => {
       gameEls = { hud };
       UI.panel(...nodes); return;
     }
-    for (const [k, icon, name] of [["troll", "😈", "Trollar"], ["corn", "🍿", "Pipoca"], ["lacos", "💞", "Laços"], ["sleep", "🌙", sleeping ? "Acordar" : "Dormir"]]) {
+    for (const [k, icon, name] of [["troll", "😈", "Trollar"], ["corn", "🍽️", "Alimentar"], ["lacos", "💞", "Laços"], ["sleep", "🌙", sleeping ? "Acordar" : "Dormir"]]) {
       const b = UI.button("", () => use(k), "tool" + (tool === k || (k === "sleep" && sleeping) ? " on" : ""));
       b.append(el("em", "", icon), el("span", "", name)); tools.append(b);
     }
@@ -7634,13 +7720,17 @@ scenes.stage = (() => {
       UI.panel(el("p", "hint", "Escolha o trote e toque num palhaço."), grid, UI.row(all, UI.button("✕ Fechar", () => use("troll"), "big")));
       return;
     }
+    if (tool === "corn") {
+      UI.panel(el("p", "hint", `Escolha a comida e toque no chão. Fome: ${Math.round(state.hunger)}% · você tem ${state.saque} 🎟️`), Comida.grade(prato, c => { prato = c.id; Sound.sfx("click"); }), UI.row(UI.button("✕ Fechar", () => use("corn"), "big wide")));
+      return;
+    }
     const who = el("div", "who");
     if (sel && state.owned[sel]) {
       const info = el("div"), s = story(sel);
       info.append(el("b", "", card(sel).name), el("span", "", `${"♥".repeat(s.ch)}${"♡".repeat(6 - s.ch)} · afeto ${Math.floor(state.owned[sel].bond)}`));
       who.append(UI.portrait(sel, 1.5), info, UI.button(chapterReady(sel) ? "📖 Conversar" : "💬 Conversar", () => Talk.menu(sel), "gold"));
     } else who.append(el("p", "hint", "Toque num palhaço para conversar. Um ❗ significa que ele quer contar algo."));
-    const needs = el("div", "meters"); needs.append(meter("🍿 Fome", "hunger"), meter("🎈 Humor", "fun"), meter("🌙 Energia", "energy"));
+    const needs = el("div", "meters"); needs.append(meter("🍽️ Fome", "hunger"), meter("🎈 Humor", "fun"), meter("🌙 Energia", "energy"));
     const scenes_ = Grupos.active(actors.map(a => a.id)).map(g => UI.button(`${g.icon} Cena: ${g.name}`, () => { if (!sleeping && !show) playScene(g); }, "big red wide"));
     const modes = UI.row(UI.button("👥 Meu time", chooseCast, "big purple"), UI.button("📜 Tarefas", showQuests, "big"));
     UI.panel(who, tools, needs, ...scenes_, modes);
@@ -7658,14 +7748,14 @@ scenes.stage = (() => {
   return {
     music: "tent", refresh: () => build(),
     enter() { scene_on = true; game = null; pranks = []; actors.forEach(a => { a.trote = null; a.mod = null; a.hidden = false; }); scene = null; nextScene = 5; cast(); petReset(); if (!state.owned[sel]) sel = null; show = 0; build(); tool = "hand"; if (!daily() && importedOld) { importedOld = false; UI.toast("🎪 Seu progresso do circo antigo foi trazido!"); } },
-    exit() { scene_on = false; if (game) { game.stop(); game = null; } pranks.forEach(endPrank); pranks = []; actors.forEach(a => a.hidden = false); $("app").classList.remove("full"); $("fullbtn").textContent = "⛶"; actors.forEach(a => { a.use = null; a.lift = 0; a.ox = 0; a.rot = 0; a.goal = null; set(a, "idle", 0); }); show = 0; drag = null; talk = null; scene = null; nextScene = 6; request = null; nextReq = 14; corn = []; pies = []; },
+    exit() { scene_on = false; apartar(); if (game) { game.stop(); game = null; } pranks.forEach(endPrank); pranks = []; actors.forEach(a => a.hidden = false); $("app").classList.remove("full"); $("fullbtn").textContent = "⛶"; actors.forEach(a => { a.use = null; a.lift = 0; a.ox = 0; a.rot = 0; a.goal = null; set(a, "idle", 0); }); show = 0; drag = null; talk = null; scene = null; nextScene = 6; request = null; nextReq = 14; corn = []; pies = []; },
     resize() { actors.forEach(a => { if (seen.w) { a.x *= view.w / seen.w; a.y *= view.h / seen.h; } ell(a); a.goal = null; }); seen = { w: view.w, h: view.h }; },
     down(p) {
       if (show) { showTap(p); return; }
       if (game) { game.down(p); return; }
       if (orb && Math.hypot(p.x - orb.x, p.y - orb.y) < 30) { gain(orb.v); FX.burst(orb.x, orb.y, "#ffe27a", 30); FX.text(orb.x, orb.y, `+${orb.v} 💧`, "#ffe27a", 18); orb = null; Sound.sfx("levelup"); return; }
       for (let i = balloons.length - 1; i >= 0; i--) { const b = balloons[i]; if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + 12) { balloons.splice(i, 1); FX.burst(b.x, b.y, b.c, 18); gain(3); FX.text(b.x, b.y, "+3 💧", b.c); state.fun = Math.min(100, state.fun + 2); Sound.sfx("pop"); actors.filter(free).forEach(a => { if (Math.abs(a.x - b.x) < 80) a.vz = 130; }); return; } }
-      if (tool === "corn") { popcorn(p); fulfil("corn"); return; }
+      if (tool === "corn") { if (popcorn(p) !== false) fulfil("corn"); return; }
       const s = S();
       const hit = o => { const x = o.x + (o.ox || 0), y = o.y - o.z - (o.lift || 0); return Math.abs(p.x - x) < 20 * s && p.y > y - 56 * s && p.y < y + 8; };
       const a = [...actors].sort((x, y) => y.y - x.y).find(hit);
@@ -7768,13 +7858,15 @@ scenes.stage = (() => {
           if (talk.i >= talk.lines.length) talk = null;
           else { const [id, line] = talk.lines[talk.i], who = actors.find(o => o.id === id); if (!who) { talk = null; return; } const other = who === a ? b : a; who.dir = other.x > who.x ? 1 : -1; const dur = readTime(line); actors.forEach(o => o.sayT = 0); say(who, line, dur); if (Math.random() < 0.35) { set(who, pick(["attack", "cheer", "cast"]), 0.6); } talk.i++; talk.t = dur + 0.1; }
         }
-      } else if (!sleeping && !busy() && !scene && (nextTalk -= dt) <= 0) { nextTalk = rand(3, 6) * (1 - Math.min(0.5, Lacos.forca(actors.map(a => a.id)) * 0.04)); conversation(); /* amigos puxam mais assunto */ }
-      if (!game) sceneTick(dt);
-      if (!sleeping && !busy() && !scene && (nextAct -= dt) <= 0) { nextAct = rand(1, 2.4); autonomous(); }
+      } else if (!sleeping && !busy() && !scene && state.fun > 0 && (nextTalk -= dt) <= 0) { nextTalk = rand(3, 6) * (1 - Math.min(0.5, Lacos.forca(actors.map(a => a.id)) * 0.04)); conversation(); /* amigos puxam mais assunto */ }
+      brigar(dt);
+      if (!game && state.fun > 0) sceneTick(dt);
+      if (!sleeping && !game && !scene) reclamar(dt);
+      if (!sleeping && !busy() && !scene && state.fun > 0 && (nextAct -= dt) <= 0) { nextAct = rand(1, 2.4); autonomous(); }
       if (!orb && (nextOrb -= dt) <= 0) { nextOrb = rand(40, 70); orb = { x: -20, y: rand(view.h * 0.2, view.h * 0.45), v: 20 + income() }; }
       if (orb) { orb.x += 34 * dt; orb.y += Math.sin(clock * 3) * 22 * dt; if (orb.x > view.w + 20) orb = null; }
       if (request) { request.t -= dt; if (request.t <= 0 || !actors.includes(request.a)) { request = null; nextReq = 25; } }
-      else if (!sleeping && !busy() && !UI.modalOpen && (nextReq -= dt) <= 0) { const q = pick(REQ), a = pick(actors); request = Object.assign({ a, t: 30, text: pick(q.lines) }, q); }
+      else if (!sleeping && !busy() && !UI.modalOpen && state.fun > 0 && (nextReq -= dt) <= 0) { const q = pick(REQ), a = pick(actors); request = Object.assign({ a, t: 30, text: pick(q.lines) }, q); }
     },
     draw(g, w, h, t) {
       g.save();
@@ -7782,7 +7874,7 @@ scenes.stage = (() => {
       const lugar = Cenarios.ativo();
       if (lugar) Cenarios.draw(g, w, h, t, lugar, busy() ? 9 : 0); else Scenery.tent(g, w, h, t, busy() ? 9 : 0, 0.37);
       const s = S();
-      for (const c of corn) { g.fillStyle = "#fff0b0"; g.fillRect(c.x - 3, c.y - c.z - 4, 6, 5); g.fillStyle = "#e8b850"; g.fillRect(c.x - 1, c.y - c.z - 2, 3, 3); }
+      for (const c of corn) { if (c.id && c.id !== "pipoca") { g.font = "17px system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(c.icon, c.x, c.y - c.z); continue; } g.fillStyle = "#fff0b0"; g.fillRect(c.x - 3, c.y - c.z - 4, 6, 5); g.fillStyle = "#e8b850"; g.fillRect(c.x - 1, c.y - c.z - 2, 3, 3); }
       for (const p of pranks) Trote.under(g, p);
       if (game) game.under(g, w, h), game.draw(g, false);
       const drawActor = a => {
@@ -8563,6 +8655,7 @@ scenes.battle = (() => {
   const homeX = (a, i) => view.w * ((a.ranged ? 0.1 : 0.3) + (i % 2) * 0.17);
 
   function begin() {
+    if (cansado()) return;
     if (phase === "fight") return;
     syn = synergies(); crowd = 0; focus = null; chatT = 2.5;
     allies = state.team.map(unitAlly);
@@ -9004,6 +9097,7 @@ scenes.rpg = (() => {
   }
 
   function start(id) {
+    if (cansado()) return;
     heroId = id;
     const st = stats(id);
     hero = { x: WORLD / 2, y: WORLD / 2, hp: 100 + st.hp * 0.5, max: 100 + st.hp * 0.5, atk: (10 + st.atk * 0.35) * 1.4, /* sozinho em cena, bate mais forte */ dir: 1, moving: false, inv: 0, cd: 0, attack: 0 };
@@ -9828,6 +9922,7 @@ scenes.inv = (() => {
   const guardAt = p => Object.assign(p, { v: 5, goal: null, wait: 0, face: rand(0, 6.28), dir: 1, side: Math.random() < 0.5 ? 1 : -1, moving: false, chase: null, seen: 0, stun: 0, say: "", sayT: 0 });
 
   function start() {
+    if (cansado()) return;
     build(map);
     const start = lake ? { x: map.w / 2, y: map.h - 60 } : { x: map.w / 2, y: map.h / 2 };
     const clowns = chosen.map((id, i) => {
@@ -10510,6 +10605,7 @@ scenes.march = (() => {
   const chat = (id, text) => { run.say = { id, text, t: readTime(text) }; };
 
   function start() {
+    if (cansado()) return;
     const m = save_();
     run = { wave: m.wave, party: makeParty(), foes: [], shots: [], allies: [], hazards: [], timers: [], buffs: {}, dying: [], scroll: 0, gap: 1.4, shield: 0, wall: 0, furia: 0, frenzy: 0, say: null, chatAt: 5, banner: { text: "EM FRENTE, MARCHEM!", t: 2 }, event: null, speed: run ? run.speed : 1, earned: 0, focus: null, walking: true, wipe: 0, rep: repNovo(), buyT: 0 };
     run.party.forEach(place); run.groups = Grupos.director(run.party.map(p => p.id)); Sound.sfx("drum"); panel();
@@ -11098,6 +11194,7 @@ scenes.poker = (() => {
     const back = me().stack; state.souls += back; P = null; state.poker = null; save(); UI.hud(); M.reset(); UI.toast(`Você levantou da mesa com ${back} 💧`); build();
   }
   function deal() {
+    if (cansado()) return;
     if (P.torneio) {
       const vivos = P.seats.filter(s => s.me || s.stack > 0);
       if (me().stack <= 0) return colocacao(vivos.length);
@@ -11339,6 +11436,7 @@ scenes.bj = (() => {
   const dl = (id, cat, delay = 0) => M.say(id, pick(D[cat]), delay);
 
   function bet(v) {
+    if (cansado()) return;
     if (R && R.phase !== "over") return;
     if (!dealer() || !spend(v)) return;
     const deck = Baralho.deck(), d = [deck.pop(), deck.pop()];
@@ -11545,7 +11643,7 @@ scenes.atr = (() => {
         a.alvo = null; a.espera = 6; a.at = 0;
         if (tipo === "conversar") { a.anim = "cast"; fala(a, (Math.random() < 0.3 && recall(a.id)) || Falas.solta(a.id)); }
         else if (tipo === "carinho") { a.anim = "cheer"; fala(a, voice(a.id, "v")); for (let i = 0; i < 6; i++) FX.glyph(x + rand(-30, 30), y + rand(-10, 30), pick(["❤", "💛", "✨"]), { vy: -rand(30, 80) }); Sound.sfx("giggle"); }
-        else if (tipo === "pipoca") { a.anim = "cheer"; fala(a, voice(a.id, "f")); for (let i = 0; i < 8; i++) FX.glyph(W / 2 + (x - W / 2) * i / 8, H - 30 + (y - H + 30) * i / 8, "🍿", { vy: -rand(5, 30), life: 0.5 + i * 0.05 }); state.hunger = Math.min(100, state.hunger + 4); Sound.sfx("pop"); }
+        else if (tipo.startsWith("comida:")) { const m = Comida.de(tipo.slice(7)); if (!Comida.pagar(m)) return; a.anim = "cheer"; fala(a, voice(a.id, "f")); for (let i = 0; i < 8; i++) FX.glyph(W / 2 + (x - W / 2) * i / 8, H - 30 + (y - H + 30) * i / 8, m.icon, { vy: -rand(5, 30), life: 0.5 + i * 0.05 }); state.hunger = Math.min(100, state.hunger + m.fome); FX.text(x, y - 20, `Fome +${m.fome}%`, "#a8ff90", 16); Sound.sfx("pop"); }
         else if (tipo === "torta") { a.anim = "hurt"; fala(a, voice(a.id, "p")); FX.boom(x, y, "#fff2d8", 40); for (let i = 0; i < 5; i++) FX.glyph(x + rand(-30, 30), y + rand(-10, 20), "🥧"); Sound.sfx("splat"); quest("pie"); }
         else if (tipo === "dancar") { for (const o of gente) { o.alvo = null; o.anim = "cheer"; o.at = rand(0, 1); o.espera = 5; } fala(a, pick(["Todo mundo comigo!", "Essa é a minha música!", "Um, dois, três e gira!"])); FX.pilar(x, y + 60, "#ffd040", 120, "♪"); Sound.sfx("fanfarra"); }
         if (tipo !== "torta" && !a.dado && carinho < 7) { a.dado = true; carinho++; const o = state.owned[a.id]; o.bond = (o.bond || 0) + 1; state.fun = Math.min(100, state.fun + 2); }
@@ -11596,9 +11694,13 @@ scenes.atr = (() => {
     };
   }
 
+  function cardapio() {
+    if (!M?.foco) return;
+    UI.panel(el("p", "hint", `O que dar para ${short(M.foco.id)}? Fome: ${Math.round(state.hunger)}% · você tem ${state.saque} 🎟️`), Comida.grade(null, c => M.agir("comida:" + c.id)), UI.row(UI.button("↩ Voltar", botoes, "wide")));
+  }
   function botoes() { // o que dá para fazer com quem está na sua frente
     const nos = [];
-    if (M?.foco) nos.push(el("p", "hint", `${short(M.foco.id)} está com você.`), UI.row(...[["conversar", "💬 Conversar"], ["carinho", "🤗 Carinho"], ["pipoca", "🍿 Pipoca"]].map(([k, n]) => UI.button(n, () => M.agir(k), "big"))), UI.row(UI.button("🥧 Torta", () => M.agir("torta"), "big"), UI.button("💃 Dançar", () => M.agir("dancar"), "big purple")));
+    if (M?.foco) nos.push(el("p", "hint", `${short(M.foco.id)} está com você.`), UI.row(...[["conversar", "💬 Conversar"], ["carinho", "🤗 Carinho"], ["alimentar", "🍽️ Alimentar"]].map(([k, n]) => UI.button(n, () => { if (k === "alimentar") return cardapio(); M.agir(k); }, "big"))), UI.row(UI.button("🥧 Torta", () => M.agir("torta"), "big"), UI.button("💃 Dançar", () => M.agir("dancar"), "big purple")));
     else nos.push(el("p", "hint", "Arraste o dedo para andar. Toque num palhaço para chegar perto."));
     UI.panel(...nos, UI.row(UI.button("↩ Sair do passeio", () => go("games"), "wide")));
   }
@@ -13078,6 +13180,7 @@ scenes.camp = (() => {
   const menos = m => ({ v: m.v * 0.85, a: m.a * 0.9 });
   const onda = (n, mult) => Array.from({ length: n }, (_, i) => monstro(pick(tiposDe(cap)), i, mult));
   function lutar(c, s) {
+    if (cansado()) return;
     cap = c; sel = s;
     const tipo = TIPOS[s], mult = { v: vidaM(c, s), a: atkM(c, s) }, ids = time(), k = CAPS[c];
     const b = { c, s, tipo, mult, t: 0, riso: Math.min(10, 3 + up("inicio")), gar: 0, escudo: rel("escudo") ? 4 : 0, reverencia: 0, buff: 0, foco: null, fim: null, fimT: 0, volta: rel("volta"), caidos: 0, banner: { t: 2.4, texto: "" }, extras: [], escuro: 0, tempo: 0, par: tipo === "chefe" ? 130 : 60, desafio: tipo === "desafio" ? DESAFIOS[c % 3] : "", ondas: [], aparos: 0, dica: "", fila: [], intro: tipo === "chefe" ? 2.6 : 0.9, chegada: 0, combo: 0, comboT: 0, ultimo: 0, grito: null, proxGrito: 2.5, lento: 0, pausa: false };
@@ -13939,7 +14042,7 @@ const Guia = (() => {
   const falta = id => state.novato && ABRE[id] ? Math.max(0, ABRE[id] - vitorias()) : 0;
 
   const T = [
-    ["stage", "🎪", "O Circo", ["É a casa do bando. Toque num palhaço para conversar, fazer carinho e ganhar lágrimas; toques seguidos fazem combo.", "Um ❗ quer dizer que ele tem algo para contar. Conversar aumenta a confiança e libera a história dele.", "Fome, Humor e Energia: jogue 🍿 Pipoca para a fome, use 😈 Trollar para o humor e mande 🌙 Dormir para a energia. 💞 Laços: palhaços que conversam ficam amigos e rendem mais. Circo contente rende mais lágrimas por minuto, mesmo com o jogo fechado (até 4 horas).", "👥 Meu time: arraste os palhaços para os lugares para escolher quem fica no circo (até 7). 📜 Tarefas dá prêmios. ⛶ mostra o picadeiro em tela cheia.", "Juntar certos palhaços (como os sete pecados ou os quatro cavaleiros) libera cenas só deles.", "Em Jogos há 3 desafios por dia, em modos diferentes, que pagam 🎟️ e um bônus por completar todos."]],
+    ["stage", "🎪", "O Circo", ["É a casa do bando. Toque num palhaço para conversar, fazer carinho e ganhar lágrimas; toques seguidos fazem combo.", "Um ❗ quer dizer que ele tem algo para contar. Conversar aumenta a confiança e libera a história dele.", "Fome: toque em 🍽️ Alimentar (cada comida custa 🎟️). Se chegar a 0%, os palhaços param de produzir 💧. Energia: gasta com o tempo; a 0% ninguém joga, e 🌙 Dormir recupera. Humor: abaixo de 25% eles começam a brigar e a 0% é pancadaria sem parar; cada 😈 trote devolve 20% do humor. 💞 Laços: palhaços que conversam ficam amigos e rendem mais. Circo contente rende mais lágrimas por minuto, mesmo com o jogo fechado (até 4 horas).", "👥 Meu time: arraste os palhaços para os lugares para escolher quem fica no circo (até 7). 📜 Tarefas dá prêmios. ⛶ mostra o picadeiro em tela cheia.", "Juntar certos palhaços (como os sete pecados ou os quatro cavaleiros) libera cenas só deles.", "Em Jogos há 3 desafios por dia, em modos diferentes, que pagam 🎟️ e um bônus por completar todos."]],
     ["money", "💧", "Lágrimas e Ingressos", ["💧 Lágrimas: ganhas no Circo, Batalha, Campanha, RPG, Marcha, tarefas, conversas dos palhaços no Circo e no presente diário (1.350 💧 por dia: uma invocação de 10). Servem para invocar e apostar nas mesas.", "🎟️ Ingressos: ganhos na Batalha, Campanha, RPG, Marcha, Invasão e pôquer. Sobem o nível dos palhaços e compram roupas, pets, móveis, o ovo misterioso e estilos de arte."]],
     ["summon", "🎁", "Invocar", ["Uma invocação custa 150 💧; dez de uma vez custam 1.350 💧 e garantem pelo menos uma Rara.", "Lendária é garantida a cada 40 invocações e Alfa a cada 150.", "Repetidos viram fragmentos ✦, que sobem as estrelas do palhaço.", "🗝️ Camarim Secreto (aba Coleção): 5 palhaços lendários que não saem na invocação. Abrem nos níveis 5, 10, 15, 20 e 25 da conta e custam de 8.000 a 35.000 💧."]],
     ["book", "📖", "Coleção e evolução", ["Toque num palhaço para ver ataque, vida, habilidade e história.", "Suba o nível com 🎟️ e as estrelas com ✦. Os dois deixam o palhaço mais forte em todos os modos."]],
@@ -13947,7 +14050,7 @@ const Guia = (() => {
     ["battle", "⚔️", "Batalha", ["1. Toque em Lutar. Seu time ataca sozinho.", "2. Barra amarela cheia? Toque no palhaço para usar o poder dele.", "3. A cada vitória você ganha 💧 e 🎟️, e às vezes escolhe um bônus. Se perder, os bônus somem.", "Dica: quando o chefe levantar o pé, toque nele para parar o pisão."]],
     ["rpg", "🗺️", "RPG: uma noite no abismo", ["1. Arraste o dedo para andar. Seu palhaço ataca sozinho.", "2. Pegue as gemas azuis para subir de nível e escolher armas.", "3. Sobreviva o máximo que puder. Aos 10 minutos amanhece e você vence.", "Poste de luz: encoste nele para ganhar um item."]],
     ["hell", "🔥", "Inferno de Lona", ["O circo por baixo do circo, visto pelos seus olhos. Só aparecem os palhaços que você já invocou, cada um no seu emprego.", "Arraste para andar e virar. Toque num palhaço para conversar (ou chamar para te acompanhar), em objetos para mexer, no mapa para ampliar e no elevador para trocar de andar.", "Há 15 páginas do Livro do Abismo e 9 segredos escondidos. Paredes com rachadura podem não ser paredes."]],
-    ["atr", "🎪", "Passeio no Circo", ["Ande pelo circo vendo tudo pelos seus olhos. Não tem pressa nem como perder.", "Arraste o dedo para andar. Toque num palhaço para chegar perto e escolher: Conversar, Carinho, Pipoca, Torta ou Dançar."]],
+    ["atr", "🎪", "Passeio no Circo", ["Ande pelo circo vendo tudo pelos seus olhos. Não tem pressa nem como perder.", "Arraste o dedo para andar. Toque num palhaço para chegar perto e escolher: Conversar, Carinho, Alimentar, Torta ou Dançar."]],
     ["inv", "😈", "Invasão", ["O bando invade uma vila e age sozinho: você toca num palhaço para acompanhar ou dar ordens.", "No 👁️ POV você pode 🎮 assumir o controle de um palhaço: arraste para andar e toque para jogar torta nos guardas.", "😱 Assustar! e 🤫 Esconder! valem mais quando o jogo pede na hora. 👁️ POV mostra a noite pelos olhos do palhaço: arraste para olhar em volta e toque num rosto para trocar.", "Espalhe o terror e cumpra o contrato da noite para ganhar mais 🎟️. As noites sem fim encadeiam uma vila na outra."]],
     ["march", "🥁", "Marcha", ["1. Toque em Começar. O time marcha e luta sozinho.", "2. Toque nos palhaços para usar poderes. Botão 🔥 Fúria cheio: toque!", "3. Gaste as moedas 🪙 em Melhorias para ir mais longe.", "Você ganha 🎟️ a cada onda."]],
     ["poker", "♠️", "Pôquer e Vinte e Um", ["As fichas são as suas lágrimas. No pôquer, vale a melhor mão de 5 cartas entre as 7; provocar faz o palhaço pagar mais.", "Cada palhaço tem manias: um gesto quando blefa e outro com mão forte. Confirme 3 vezes nas cartas abertas e fica anotado no 📓 Caderno.", "Torneio da Semana: 500 💧, cegas que sobem, sem recompra, prêmio em 🎟️ para o pódio.", "Mãos de pôquer vencidas com lucro dão 🎟️.", "No Vinte e Um, chegue mais perto de 21 que a banca sem passar."]],
