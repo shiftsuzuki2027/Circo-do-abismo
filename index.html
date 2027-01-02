@@ -329,6 +329,10 @@ header{gap:6px;padding:7px 8px;background:radial-gradient(120% 160% at 50% -40%,
 .pill svg.lagrima{width:18px;height:18px;vertical-align:-4px;filter:drop-shadow(0 0 4px #58c8f0aa)}
 .cell.misterio canvas{filter:brightness(.35) saturate(.5)}
 #panel h3.raridade{margin:10px 0 2px;font-size:14px}
+#panel .row > .cell span{white-space:normal;line-height:1.05;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#ritmo{font:900 11px system-ui,sans-serif;color:#ffe0a0;padding:0}
+header .pill{white-space:nowrap}
+@media (max-width:430px){header{gap:4px}header .pill{padding-left:6px;padding-right:6px;font-size:12px}header .icon{width:30px;min-width:30px;padding:0}#income{display:none}}
 </style>
 </head>
 <body>
@@ -5243,16 +5247,19 @@ function grade(dt, w, h) {
     ctx.fillStyle = "#e8b83c"; ctx.fillRect(d < 0 ? cover - 3 : w - cover, 0, 3, h);
   }
 }
+/* ritmo do jogo (botão no topo): vale para movimentos, lutas e falas; renda e necessidades seguem o relógio de verdade */
+const RITMOS = [0.5, 0.65, 0.8, 1, 1.25, 1.5];
+const ritmo = () => RITMOS.includes(state.ritmo) ? state.ritmo : 0.8;
 function frame(ts) {
   requestAnimationFrame(frame);
   if (document.getElementById("abertura")) { last = 0; return; } // o picadeiro espera a abertura acabar
   const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
-  last = ts; clock += dt;
+  last = ts; const dj = dt * ritmo(); clock += dj;
   state.souls += income() / 60 * dt;
   state.hunger = Math.max(5, state.hunger - dt * 0.25); state.fun = Math.max(5, state.fun - dt * 0.2); state.energy = Math.max(5, state.energy - dt * 0.12);
   if ((autosave += dt) > 1) { autosave = 0; UI.hud(); save(); }
   if (!scene) return;
-  if (!(UI.modalOpen && scene.pauseOnModal)) scene.update(dt);
+  if (!(UI.modalOpen && scene.pauseOnModal)) scene.update(dj);
   if (Vigilia.on) return; // tela escurecida: o jogo segue, sem gastar bateria desenhando
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -6233,6 +6240,16 @@ scenes.stage = (() => {
     if (d > 1) { p.x = cx + dx / d * rx; p.y = cy + dy / d * ry; }
     return p;
   };
+  /* ninguém fica em cima de ninguém: quem está solto no picadeiro abre espaço */
+  function afastar(dt) {
+    const s = S(), livre = a => !a.use && !a.trote && !a.salto && !a.hidden && a.z <= 0 && drag?.a !== a, L = actors.filter(livre), mx = 34 * s, my = 24 * s;
+    for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) {
+      const a = L[i], b = L[j], dx = a.x - b.x, dy = a.y - b.y;
+      if (Math.abs(dx) >= mx || Math.abs(dy) >= my) continue;
+      const v = 38 * s * dt, sx = dx >= 0 ? 1 : -1, sy = dy >= 0 ? 1 : -1;
+      a.x += sx * v; b.x -= sx * v; a.y += sy * v * 0.6; b.y -= sy * v * 0.6; ell(a); ell(b);
+    }
+  }
   const spot = () => ell({ x: rand(view.w * 0.1, view.w * 0.9), y: rand(...floor()) });
 
   let seen = {};
@@ -6763,6 +6780,7 @@ scenes.stage = (() => {
         if (Math.abs(dx) < 34 * s && Math.abs(dy) < 18 * s) { const push = 30 * dt, sx = dx >= 0 ? 1 : -1, sy = dy >= 0 ? 1 : -1; a.x += sx * push; b.x -= sx * push; a.y += sy * push * 0.6; b.y -= sy * push * 0.6; ell(a); ell(b); }
       }
       furniture().forEach(m => m.cd -= dt);
+      afastar(dt);
       petAI(dt);
       for (const c of corn) if (c.z > 0) { c.vz -= 600 * dt; c.z = Math.max(0, c.z + c.vz * dt); }
       for (let i = pies.length - 1; i >= 0; i--) { const p = pies[i]; p.t += dt / 0.5; p.x = p.x0 + (p.x1 - p.x0) * p.t; p.y = p.y0 + (p.y1 - p.y0) * p.t - Math.sin(Math.PI * Math.min(1, p.t)) * 110; if (p.t >= 1) { pies.splice(i, 1); splat(p); } }
@@ -7076,7 +7094,7 @@ scenes.book = (() => {
       if (has) Art.blit(g, sel, anim, at, x, y, s);
       else { g.save(); g.filter = "brightness(0)"; Art.blit(g, sel, "idle", at, x, y, s, false, { alpha: 0.85 }); g.restore(); }
       FX.draw(g);
-      g.font = "700 11px system-ui"; g.textAlign = "left"; g.fillStyle = "#d8c8f0"; if (has) g.fillText("👆 toque para trocar a animação", 10, 18);
+      g.font = "700 11px system-ui"; g.textAlign = "center"; g.fillStyle = "#d8c8f0"; if (has) g.fillText("👆 toque para trocar a animação", w / 2, h - 8);
     }
   };
 })();
@@ -7310,7 +7328,7 @@ scenes.battle = (() => {
   let crowd = 0, focus = null, crowdBtn = null, crowdBar = null, syn = null, chatT = 0;
   function bark(u, text) { for (const a of allies) a.sayT = 0; u.say = text; u.sayT = readTime(text); }
   const RANGED = new Set(["aoe", "heal", "buff", "stun", "drain"]);
-  const S = () => Math.min(view.unit, view.w / 225, view.h / 180);
+  const S = () => Math.min(view.unit, view.w / 225, view.h / 180) * 0.86;
 
   function unitAlly(id, i) {
     const st = stats(id), sk = D.CLOWN_SKILLS[id], ranged = RANGED.has(sk.aType) || [1, 11, 21, 22].includes(id);
@@ -7327,7 +7345,7 @@ scenes.battle = (() => {
   }
   const laneY = (i, n) => view.h * 0.56 + (view.h * 0.36) * (n <= 1 ? 0.5 : i / (n - 1));
 
-  const homeX = (a, i) => view.w * ((a.ranged ? 0.1 : 0.3) + (i % 2) * 0.14);
+  const homeX = (a, i) => view.w * ((a.ranged ? 0.1 : 0.3) + (i % 2) * 0.17);
 
   function begin() {
     if (phase === "fight") return;
@@ -7493,8 +7511,9 @@ scenes.battle = (() => {
     const team = living(allies);
     for (let i = 0; i < team.length; i++) for (let j = 0; j < i; j++) {
       const a = team[i], b = team[j], dx = a.x - b.x, dy = a.y - b.y;
-      if (Math.abs(dx) < 30 * S() && Math.abs(dy) < 20 * S()) { const push = 60 * d, sy = dy >= 0 ? 1 : -1, sx = dx >= 0 ? 1 : -1; a.y = clamp(a.y + sy * push, view.h * 0.54, view.h * 0.94); b.y = clamp(b.y - sy * push, view.h * 0.54, view.h * 0.94); a.x += sx * push * 0.5; b.x -= sx * push * 0.5; }
+      if (Math.abs(dx) < 42 * S() && Math.abs(dy) < 26 * S()) { const push = 60 * d, sy = dy >= 0 ? 1 : -1, sx = dx >= 0 ? 1 : -1; a.y = clamp(a.y + sy * push, view.h * 0.54, view.h * 0.94); b.y = clamp(b.y - sy * push, view.h * 0.54, view.h * 0.94); a.x += sx * push * 0.5; b.x -= sx * push * 0.5; }
     }
+    for (const a of team) a.x = Math.max(a.x, Math.min(a.x + 200 * d, 30 * S())); // ninguém briga fora da tela (só entra andando)
     for (const f of living(foes)) {
       if (f.type === "boss" && !f.enraged && f.hp < f.max * 0.5) {
         f.enraged = true; f.every *= 0.7; banner = { text: "👑 \"CHEGA DE ENSAIO!\"", t: 1.8, color: "#ff6070" }; Sound.sfx("scream"); FX.shake = 16;
@@ -8905,7 +8924,7 @@ scenes.march = (() => {
     const ids = squad();
     return ids.map((id, i) => { const max = maxHp(id); return { id, i, n: ids.length, hp: max, max, atk: atkOf(id), cd: rand(0.2, 1), pow: 3 + i * 1.5, attack: 0, cast: 0, hurt: 0, ranged: card(id).hp < card(id).atk * 5 }; });
   }
-  function place(p) { const s = S(); p.x = view.w * 0.5 - p.i * Math.min(50 * s, view.w * (p.n > 5 ? 0.068 : 0.095)); p.y = ground() + [-14, 36, 11][p.i % 3] * s; }
+  function place(p) { const s = S(); p.x = view.w * 0.57 - p.i * Math.min(50 * s, view.w * (p.n > 5 ? 0.082 : 0.105)); p.y = ground() + [-26, 40, 7][p.i % 3] * s; }
   const alive = () => run.party.filter(p => p.hp > 0);
   const chat = (id, text) => { run.say = { id, text, t: readTime(text) }; };
 
@@ -9377,8 +9396,8 @@ function makeMesa() {
       for (const a of actors.values()) { a.sayT -= dt; a.at += dt; if (a.dur && a.at > a.dur) { a.anim = "idle"; a.dur = 0; } }
       for (const q of queue) q.t -= dt;
       const i = queue.findIndex(q => q.t <= 0);
-      // no máximo dois balões ao mesmo tempo, para dar para ler
-      if (i >= 0 && [...actors.values()].filter(a => a.sayT > 0.6).length < 2) { const q = queue.splice(i, 1)[0], a = actor(q.id); a.say = q.text; a.sayT = readTime(q.text) * 0.75; Sound.sfx("pop"); }
+      // um balão de cada vez, para não cobrir a mesa
+      if (i >= 0 && [...actors.values()].filter(a => a.sayT > 0.3).length < 1) { const q = queue.splice(i, 1)[0], a = actor(q.id); a.say = q.text; a.sayT = readTime(q.text) * 0.75; Sound.sfx("pop"); }
       for (const f of flying) f.t += dt * 2.4; flying = flying.filter(f => f.t < 1);
     },
     felt(g, w, h, t, cy, ry) {
@@ -11229,6 +11248,21 @@ scenes.camp = (() => {
     title(g, CAPS[cap].lugar, w / 2, h * 0.09, w - 24, 20);
     if (C().dificil) title(g, "😈 PESADELO", w / 2, h * 0.16, w - 24, 13, "#ff6070");
   }
+  /* moradores com o mesmo acabamento pintado dos palhaços: traço, luz de borda, sombra e grão */
+  const folha = document.createElement("canvas"), sil = document.createElement("canvas");
+  function morador(g, tipo, t, x, y, s) {
+    const W = Math.ceil(90 * s), H = Math.ceil(110 * s), cx = W / 2, by = H - 8 * s;
+    for (const c of [folha, sil]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const k = folha.getContext("2d"); k.clearRect(0, 0, W, H); Mobs.person(k, tipo, t, cx, by, s, true, false, false);
+    k.save(); k.globalCompositeOperation = "source-atop";
+    const luz = k.createLinearGradient(0, 0, W, H); luz.addColorStop(0.15, "rgba(255,220,170,.32)"); luz.addColorStop(0.45, "rgba(60,20,70,.18)"); luz.addColorStop(1, "rgba(10,2,24,.72)"); k.fillStyle = luz; k.fillRect(0, 0, W, H);
+    for (let i = 0; i < 900; i++) { k.fillStyle = i % 3 ? "rgba(12,4,12,.28)" : "rgba(255,236,200,.18)"; k.fillRect((i * 0.618 % 1) * W, (i * 0.7548 % 1) * H, 1.6, 1.6); }
+    k.restore();
+    const q = sil.getContext("2d"); q.clearRect(0, 0, W, H); q.globalCompositeOperation = "source-over"; q.drawImage(folha, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = "#12061a"; q.fillRect(0, 0, W, H); q.globalCompositeOperation = "source-over";
+    const o = Math.max(1.4, s * 0.9), ox = x - cx, oy = y - by;
+    for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o]]) g.drawImage(sil, ox + dx, oy + dy);
+    g.drawImage(folha, ox, oy);
+  }
   function desenhaFala(g, w, h, t) {
     fundo(g, w, h, t);
     CampFX.clima(g, w, h, t, cap, false);
@@ -11240,7 +11274,7 @@ scenes.camp = (() => {
     else if (chefeFala) { const ci = p.serio ? CAPS.length - 1 : cap; Scenery.glow(g, w * 0.66, h * 0.55, 160 * s, "rgba(255,40,60,.3)"); desenhaChefe(g, null, w * 0.66 + pulo * pulo * 60, h * 0.92, s * 1.15, "idle", t, 1, ci); }
     else if (p.morador) {
       if (p.nome === "Lia") { Scenery.glow(g, w * 0.68, h * 0.66, 90 * s, "rgba(255,240,200,.6)"); g.save(); g.globalAlpha = 0.85; Mobs.person(g, 1, t, w * 0.68, h * 0.88 + Math.sin(t * 2) * 4, s * 0.95, true, false, false); g.fillStyle = "#e0203c"; g.beginPath(); g.arc(w * 0.68, h * 0.88 - 92 * s, 7 * s, 0, 6.3); g.fill(); g.restore(); }
-      else { Scenery.glow(g, w * 0.68, h * 0.66, 100 * s, "rgba(140,200,255,.25)"); Art.shadow(g, w * 0.68, h * 0.9, 22 * s); Mobs.person(g, (cap * 3 + 2) % Math.max(1, Mobs.FOLK_COUNT), t, w * 0.68, h * 0.9, s * 1.7, true, false, false); }
+      else { Scenery.glow(g, w * 0.68, h * 0.66, 100 * s, "rgba(140,200,255,.25)"); Art.shadow(g, w * 0.68, h * 0.9, 22 * s); morador(g, (cap * 3 + 2) % Math.max(1, Mobs.FOLK_COUNT), t, w * 0.68, h * 0.9, s * 1.7); }
     }
     title(g, CAPS[cap].nome, w / 2, h * 0.1, w - 24, 20);
     g.fillStyle = "#050108"; g.fillRect(0, 0, w, h * 0.045); g.fillRect(0, h * 0.955, w, h * 0.045 + 2);
@@ -11579,6 +11613,10 @@ const Teste = (() => {
   paint();
   const artMode = () => { if (!ART_STYLES.some(x => x[0] === state.art)) state.art = "pintura"; document.body.dataset.art = isPix() ? "pixel" : "pintura"; };
   artMode();
+  const vel = el("button", "icon"); vel.type = "button"; vel.id = "ritmo"; vel.setAttribute("aria-label", "Velocidade do jogo");
+  const rotulo = () => vel.textContent = ritmo() + "×";
+  vel.addEventListener("click", () => { Sound.init(); Sound.sfx("click"); state.ritmo = RITMOS[(RITMOS.indexOf(ritmo()) + 1) % RITMOS.length]; rotulo(); save(); UI.toast(`⏱️ Velocidade ${ritmo()}×`); });
+  rotulo(); $("style").before(vel);
   $("style").addEventListener("click", () => { Sound.init(); Sound.sfx("click"); Skins2.vitrine(); });
   $("reset").addEventListener("click", () => UI.modal(el("h2", "", "Recomeçar?"), el("p", "", "Apaga todo o progresso deste circo."),
     UI.row(UI.button("Cancelar", () => UI.close()), UI.button("Apagar", () => { resetting = true; try { localStorage.setItem(KEY, JSON.stringify(DEFAULT())); } catch (e) {} location.reload(); }, "red"))));
