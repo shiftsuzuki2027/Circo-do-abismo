@@ -3119,196 +3119,8 @@ const Tres = (() => {
 
   /* ---------- 2. CHEFÕES SOMBRIOS: bobos altos e cadavéricos, em pixel art detalhada ---------- */
   const BW = 132, BH = 178, BCX = 64, BPE = 170, cBoss = new Map(), QB = { idle: 8, walk: 8, attack: 6, cast: 6, cheer: 6, hurt: 3, sleep: 4, sit: 4 };
-  function chefe(id, anim, q, pisca) {
-    const key = `${id}:${anim}:${q}:${pisca}`; let c = cBoss.get(key); if (c) return c;
-    const s = ficha(id); c = tela(BW, BH); const g = c.getContext("2d", { willReadFrequently: true });
-    const n = QB[anim] || 4, f = q / n, onda = Math.sin(f * TAU);
-    const [hk, hc] = s.hair, [ck, cc, cc2] = s.hat, tk = s.top[0], t1 = s.top[1], t2 = s.top[2] || tom(t1, 0.3), sombrio = v => tom(v, -0.28);
-    const capuz = cc2 || t2, OURO = "#d8a840", OSSO = "#e4d6b4";
-    const mulher = ["long", "bob", "twin", "bun"].includes(hk), demonio = id === 37, mont = !!s.mount;
-    // pose
-    let dx = 0, dy = 0, cab = 0, incl = 0, aL = [-23, 30], aR = [23, 30], pL = [-11, 0], pR = [11, 0], cab_y = 0;
-    if (anim === "idle") { cab_y = onda * 1.6; aL = [-23 - onda, 30 + onda * 2]; aR = [23 + onda, 30 - onda]; cab = onda * 0.05; }
-    else if (anim === "walk") { dy = -Math.abs(Math.cos(f * TAU)) * 3; pL = [-9 + onda * 10, -Math.max(0, onda) * 13]; pR = [9 - onda * 10, -Math.max(0, -onda) * 13]; aL = [-21 + onda * 7, 29]; aR = [21 + onda * 7, 29]; incl = 0.04; cab = onda * 0.04; }
-    else if (anim === "attack") { const k = [0, 0.35, 0.6, 1, 0.9, 0.4][q]; dx = [-3, -7, 4, 12, 9, 3][q]; aR = [[24, 18], [20, -14], [30, -22], [38, 10], [34, 20], [26, 28]][q]; aL = [-24 - k * 6, 24 - k * 10]; incl = [0, -0.08, 0.06, 0.18, 0.12, 0.03][q]; pL = [-14, 0]; pR = [14, 0]; }
-    else if (anim === "cast") { const u = Math.sin(f * Math.PI); dy = -u * 10; aL = [-23 - u * 8, 30 - u * 55]; aR = [23 + u * 8, 30 - u * 55]; cab = Math.sin(f * 20) * 0.04; pL = [-9, -u * 5]; pR = [9, -u * 2]; }
-    else if (anim === "cheer") { const u = Math.abs(onda); dy = -u * 12; aL = [-30, -18 - onda * 5]; aR = [30, -18 + onda * 5]; pL = [-13, -u * 4]; pR = [13, -u * 4]; cab = onda * 0.1; }
-    else if (anim === "hurt") { dx = [-7, -5, -2][q]; incl = [-0.2, -0.12, -0.05][q]; cab = -0.25; aL = [-34, 6]; aR = [34, 6]; }
-    else if (anim === "sleep" || anim === "sit") { dy = 16; pL = [-22, -14]; pR = [22, -14]; aL = [-19, 27]; aR = [19, 27]; if (anim === "sleep") { cab = 0.3; cab_y = 5 + onda; } else cab_y = onda; }
-    const P = d => new Path2D(d);
-    const grad = (x0, y0, x1, y1, cor) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, tom(cor, 0.34)); gr.addColorStop(0.45, cor); gr.addColorStop(1, tom(cor, -0.55)); return gr; };
-    const enche = (p, cor, esc = true) => { g.fillStyle = cor; g.fill(p); if (esc) { g.lineWidth = 1.4; g.strokeStyle = "#1a0a14"; g.stroke(p); } };
-    const forma = (pts, cor, luz = true) => { const p = new Path2D(); pts.forEach((v, i) => i ? p.lineTo(v[0], v[1]) : p.moveTo(v[0], v[1])); p.closePath(); const xs = pts.map(v => v[0]), ys = pts.map(v => v[1]); enche(p, luz ? grad(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), cor) : cor); return p; };
-    const bola = (x, y, rx, ry, cor, borda = true) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, 0, 0, TAU); const gr = g.createRadialGradient(x - rx * 0.35, y - ry * 0.4, 0, x, y, Math.max(rx, ry) * 1.15); gr.addColorStop(0, tom(cor, 0.45)); gr.addColorStop(0.5, cor); gr.addColorStop(1, tom(cor, -0.55)); g.fillStyle = gr; g.fill(p); if (borda) { g.lineWidth = 1.2; g.strokeStyle = "#1a0a14"; g.stroke(p); } return p; };
-    const linha = (pts, w, cor) => { g.lineCap = g.lineJoin = "round"; for (const [lw, cr] of [[w + 2.4, "#1a0a14"], [w, cor], [Math.max(0.8, w * 0.35), tom(cor, 0.35)]]) { g.lineWidth = lw; g.strokeStyle = cr; g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.stroke(); } };
-    const losangos = (p, cor, x0, y0, x1, y1, m = 9) => { g.save(); g.clip(p); g.fillStyle = cor; for (let y = y0, r = 0; y < y1 + m; y += m / 2, r++) for (let x = x0 + (r % 2) * m / 2; x < x1 + m; x += m) { g.beginPath(); g.moveTo(x, y - m / 2); g.lineTo(x + m / 2.6, y); g.lineTo(x, y + m / 2); g.lineTo(x - m / 2.6, y); g.fill(); } const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, "rgba(255,255,255,.12)"); gr.addColorStop(1, "rgba(10,0,14,.55)"); g.fillStyle = gr; g.fill(p); g.restore(); };
-    const guizo = (x, y, r = 2.6) => { bola(x, y, r, r, OURO); g.fillStyle = "#3a2408"; g.fillRect(x - r * 0.7, y + r * 0.2, r * 1.4, 1); };
-    const cx = BCX + dx, base = BPE - (mont ? 22 : 0), quad = base - 46 + dy, ombro = quad - 32, topo = ombro - 4; // alturas
-    const K = s.fat ? 1.35 : 1;
-    // cada um tem uma silhueta de chefe
-    const traje = mont ? "gibao" : s.skirt || (mulher && !demonio) ? "vestido" : tk === "armor" || ck === "helm" ? "armadura" : s.fat ? "pança" : tk === "coat" ? "casaca" : tk === "diamonds" || id === 4 ? "ossada" : "gibao";
-    // cavalo de ossos
-    if (mont) {
-      const [pc, crina, olho] = s.mount, y = BPE, tro = anim === "walk" || anim === "attack" ? onda : 0;
-      for (const [x, k, atr] of [[-30, 1, 1], [26, -1, 1], [-22, -1, 0], [34, 1, 0]]) { const px = BCX + x, lev = Math.max(0, tro * k) * 7; linha([[px, y - 34], [px + tro * k * 5 - 2, y - 18 - lev * 0.5], [px + tro * k * 8, y - 3 - lev]], 4.5, atr ? sombrio(pc) : pc); forma([[px + tro * k * 8 - 4, y - 4 - lev], [px + tro * k * 8 + 4, y - 4 - lev], [px + tro * k * 8 + 6, y - lev], [px + tro * k * 8 - 5, y - lev]], "#2c222c"); }
-      forma([[BCX - 40, y - 46], [BCX - 18, y - 52], [BCX + 28, y - 50], [BCX + 40, y - 38], [BCX + 30, y - 24], [BCX - 26, y - 24], [BCX - 42, y - 34]], pc);
-      g.strokeStyle = tom(pc, -0.6); g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(BCX - 26 + i * 7, y - 40); g.quadraticCurveTo(BCX - 18 + i * 7, y - 32, BCX - 24 + i * 7, y - 27); g.stroke(); }
-      for (let i = 0; i < 5; i++) linha([[BCX - 40, y - 42 + i * 2], [BCX - 50 - i, y - 30 + i * 5 + onda * 3]], 2.2, crina);
-      forma([[BCX + 24, y - 48], [BCX + 36, y - 72], [BCX + 48, y - 68], [BCX + 42, y - 40]], pc);
-      forma([[BCX + 36, y - 74], [BCX + 48, y - 78], [BCX + 63, y - 60], [BCX + 58, y - 53], [BCX + 44, y - 62]], pc);
-      forma([[BCX + 39, y - 74], [BCX + 40, y - 86], [BCX + 46, y - 76]], pc);
-      for (let i = 0; i < 6; i++) linha([[BCX + 36 - i * 2, y - 74 + i * 5], [BCX + 24 - i * 2, y - 70 + i * 6 + onda * 2]], 2.4, crina);
-      bola(BCX + 47, y - 69, 3.6, 3.2, "#140810", false); g.fillStyle = olho; g.fillRect(BCX + 46, y - 70, 3, 3);
-      g.fillStyle = "#140810"; g.fillRect(BCX + 59, y - 60, 2, 2);
-      forma([[BCX - 16, y - 52], [BCX + 16, y - 52], [BCX + 20, y - 32], [BCX - 20, y - 32]], sombrio(s.sleeve[0])); linha([[BCX - 19, y - 33], [BCX + 19, y - 33]], 1.6, OURO);
-    }
-    g.save(); g.translate(cx, quad); g.rotate(incl); g.translate(-cx, -quad);
-    // capa rasgada e corrente
-    const capa = s.cape || (ck === "plague" || ck === "top" && !mont ? sombrio(t1) : null);
-    if (capa) { const pe = Math.min(base - 2, ombro + 72), v = onda * 2.5; forma([[cx - 14, ombro], [cx + 14, ombro], [cx + 30 + v, ombro + 34], [cx + 34 + v, pe], [cx + 27, pe - 9], [cx + 20 + v, pe + 1], [cx + 12, pe - 12], [cx, pe - 2], [cx - 12, pe - 12], [cx - 20 + v, pe + 1], [cx - 27, pe - 9], [cx - 34 + v, pe], [cx - 30 + v, ombro + 34]], sombrio(capa)); g.strokeStyle = "rgba(0,0,0,.4)"; g.lineWidth = 2.5; for (const x of [-22, -10, 10, 22]) { g.beginPath(); g.moveTo(cx + x * 0.5, ombro + 8); g.quadraticCurveTo(cx + x * 1.1, ombro + 40, cx + x + v, pe - 8); g.stroke(); } }
-    // cabelo atrás
-    const hcx = cx + dx * 0.15, hcy = ombro - 19 + cab_y;
-    if (mulher || hk === "flame" || hk === "straw") { for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const cor = i % 2 ? hc : tom(hc, -0.25); if (hk === "flame") linha([[hcx + d * 8, hcy], [hcx + d * (15 + i * 2.5), hcy - 6 - i * 3 + onda * (i % 3)], [hcx + d * (12 + i * 3), hcy - 18 - i * 2 - onda * 2]], 4 - i * 0.4, i % 2 ? "#ff7818" : "#e82810"); else linha([[hcx + d * 8, hcy - 6 + i], [hcx + d * (15 + i * 1.4), hcy + 8 + i], [hcx + d * (12 + i * 2.4) + onda * 2, hcy + (hk === "bob" ? 16 : hk === "bun" ? 12 : 28) + i * 2]], 3.2, cor); } }
-    // pernas: calção bufante, canela de osso, botas pontudas
-    if (!mont && traje !== "vestido") for (const [p, d, cm] of [[pL, -1, s.pants[1]], [pR, 1, s.pants[0]]]) {
-      const pex = cx + p[0], pey = base + p[1] - 2, jx = cx + d * 8 + (p[0] - d * 9) * 0.45 + d * (anim === "sit" || anim === "sleep" ? 10 : 1), jy = (quad + pey) / 2 + 2;
-      linha([[cx + d * 7, quad + 4], [jx, jy]], 6.5, sombrio(cm));
-      linha([[jx, jy], [pex, pey - 6]], 3.4, OSSO); bola(jx, jy, 3.8, 3.8, OSSO);
-      linha([[pex - d, pey - 11], [pex, pey - 4]], 5.4, sombrio(s.sock[d < 0 ? 0 : 1])); linha([[pex - 3.5, pey - 12], [pex + 3.5, pey - 12]], 1.6, OURO);
-      forma([[pex - 4, pey - 7], [pex + 4, pey - 7], [pex + d * 11, pey - 2], [pex + d * 17, pey - 9], [pex + d * 16, pey - 1], [pex + d * 9, pey + 2], [pex - 5, pey + 2]], s.shoe[1]); guizo(pex + d * 17, pey - 10, 2.1);
-    }
-    if (!mont && traje !== "vestido" && traje !== "ossada") for (const [p, d, cm] of [[pL, -1, s.pants[1]], [pR, 1, s.pants[0]]]) { const b = bola(cx + d * 8.5 * K + p[0] * 0.12, quad + 7, 10 * K, 11, sombrio(cm)); losangos(b, sombrio(d < 0 ? s.pants[0] : s.pants[1]), cx + d * 8 - 13, quad - 5, cx + d * 8 + 13, quad + 19, 8); }
-    if (traje === "vestido") { // vestido longo e rasgado, com faixa bordada e correntes
-      const chao = Math.min(base + 1, quad + 47), v = onda * (anim === "walk" ? 4 : 1.5);
-      const saia = forma([[cx - 9, quad - 4], [cx + 9, quad - 4], [cx + 18, quad + 18], [cx + 27 + v, chao - 3], [cx + 20 + v, chao - 9], [cx + 14 + v, chao], [cx + 7, chao - 7], [cx + v, chao + 1], [cx - 7, chao - 7], [cx - 14 + v, chao], [cx - 20 + v, chao - 9], [cx - 27 + v, chao - 3], [cx - 18, quad + 18]], sombrio(s.pants[1]));
-      g.save(); g.clip(saia); g.strokeStyle = "rgba(0,0,0,.45)"; g.lineWidth = 2.6; for (const x of [-16, -8, 8, 16]) { g.beginPath(); g.moveTo(cx + x * 0.35, quad); g.quadraticCurveTo(cx + x * 0.9, quad + 24, cx + x * 1.4 + v, chao); g.stroke(); } g.restore();
-      const faixa = forma([[cx - 4, quad - 3], [cx + 4, quad - 3], [cx + 6 + v * 0.6, chao - 7], [cx + v * 0.6, chao - 2], [cx - 6 + v * 0.6, chao - 7]], sombrio(s.pants[0])); losangos(faixa, tom(OURO, -0.2), cx - 8, quad, cx + 8, chao, 8);
-      for (const d of [-1, 1]) { linha([[cx + d * 4, quad - 3], [cx + d * 6 + v * 0.6, chao - 7]], 1, OURO); for (let i = 0; i < 6; i++) bola(cx + d * (9 + Math.sin(i / 5 * Math.PI) * 6) + v * 0.2, quad + i * 3.4, 1.1, 1.1, OURO, false); guizo(cx + d * 9, quad + 20, 2); }
-    }
-    // braço de trás
-    const braco = (a, d, cm) => {
-      const sx = cx + d * 13 * K, sy = ombro + 4, mx = cx + a[0] + d * 2, my = ombro + a[1] + 4, cot = [(sx + mx) / 2 + d * 7, (sy + my) / 2 + (a[1] < 0 ? 7 : 0)];
-      linha([[sx, sy], cot], 6.5, sombrio(cm)); linha([cot, [mx, my]], 3, OSSO); bola(cot[0], cot[1], 3, 3, OSSO);
-      if (traje === "armadura") { bola(sx + d * 3, sy, 10.5, 8.5, "#7c849c"); forma([[sx + d * 3 - 3, sy - 6], [sx + d * 13, sy - 14], [sx + d * 3 + 4, sy - 6]], "#c8d0e0"); linha([[sx - 4, sy + 7], [sx + d * 10, sy + 5]], 1.4, OURO); } else bola(sx + d * 2, sy + 1, 8, 7, sombrio(cm)); linha([[sx - 3, sy + 7], [sx + d * 6, sy + 5]], 1.4, OURO);
-      linha([[mx - 3, my - 1], [mx + 3, my - 1]], 3, sombrio(s.sleeve[1]));
-      const ang = Math.atan2(my - cot[1], mx - cot[0]);
-      for (let i = -2; i <= 1; i++) { const a2 = ang + i * 0.34 + 0.17; linha([[mx, my], [mx + Math.cos(a2) * 5.5, my + Math.sin(a2) * 5.5], [mx + Math.cos(a2 + d * 0.5) * 9.5, my + Math.sin(a2 + d * 0.5) * 9.5]], 1.4, OSSO); }
-      bola(mx, my, 3, 3, OSSO);
-      return [mx, my];
-    };
-    braco(aL, -1, s.sleeve[0]);
-    // tronco
-    if (traje === "ossada") { // caixa torácica à mostra, espinha e farrapos
-      for (let i = 0; i < 5; i++) linha([[cx, quad - 14 + i * 3.6], [cx + (i % 2 ? 1 : -1), quad - 11 + i * 3.6]], 4, sombrio(OSSO));
-      forma([[cx - 9, ombro + 1], [cx + 9, ombro + 1], [cx + 5, ombro + 20], [cx - 5, ombro + 20]], "#200a14", false);
-      for (let i = 0; i < 5; i++) { const y = ombro + 3 + i * 4.6, w = 14 - i * 1.5; for (const d of [-1, 1]) linha([[cx, y], [cx + d * w * 0.7, y - 1.5], [cx + d * w, y + 3], [cx + d * w * 0.55, y + 5.5]], 2.2, OSSO); }
-      linha([[cx, ombro], [cx, quad - 2]], 3.4, OSSO); bola(cx, ombro + 12 + onda, 3, 3.4, s.eye[1].length > 4 ? s.eye[1] : "#ff4030");
-      forma([[cx - 11, quad - 5], [cx + 11, quad - 5], [cx + 13, quad + 12], [cx + 7, quad + 6], [cx + 3, quad + 17 + onda], [cx - 2, quad + 7], [cx - 8, quad + 14], [cx - 13, quad + 8]], sombrio(s.pants[1]));
-      forma([[cx - 11, quad - 6], [cx + 11, quad - 6], [cx + 10, quad - 1], [cx - 10, quad - 1]], "#4c2418"); bola(cx, quad - 3.5, 3.4, 3.4, OURO);
-    } else if (traje === "armadura") {
-      const aco = "#7c849c";
-      forma([[cx - 15, ombro], [cx + 15, ombro], [cx + 13, ombro + 17], [cx + 8, quad - 6], [cx - 8, quad - 6], [cx - 13, ombro + 17]], aco);
-      linha([[cx, ombro + 2], [cx, quad - 7]], 1.2, "#c8d0e0"); linha([[cx - 12, ombro + 13], [cx, ombro + 19], [cx + 12, ombro + 13]], 1.6, OURO);
-      forma([[cx - 5, ombro + 6], [cx, ombro + 3], [cx + 5, ombro + 6], [cx, ombro + 13]], "#a81828");
-      for (let i = 0; i < 3; i++) forma([[cx - 10 - i * 1.5, quad - 6 + i * 4], [cx + 10 + i * 1.5, quad - 6 + i * 4], [cx + 11 + i * 1.5, quad - 1 + i * 4], [cx - 11 - i * 1.5, quad - 1 + i * 4]], i % 2 ? sombrio(aco) : aco);
-      forma([[cx - 4, quad - 4], [cx + 4, quad - 4], [cx + 6, quad + 18 + onda], [cx, quad + 14], [cx - 6, quad + 18 + onda]], sombrio(t1));
-    } else if (traje === "pança") {
-      const barriga = bola(cx, quad - 10 - onda * 0.6, 21, 19, sombrio(t1)); losangos(barriga, sombrio(t2), cx - 22, quad - 30, cx + 22, quad + 10, 11);
-      forma([[cx - 14, ombro], [cx + 14, ombro], [cx + 12, ombro + 9], [cx - 12, ombro + 9]], sombrio(t1));
-      linha([[cx - 20, quad - 6], [cx, quad - 1], [cx + 20, quad - 6]], 3.6, "#3c1c14"); bola(cx, quad - 1, 4, 4, OURO);
-      for (const y of [-22, -15, -8]) bola(cx, quad + y, 1.8, 1.8, OURO);
-    } else {
-    // tronco: corpete de arlequim aberto sobre as costelas
-    const tronco = forma([[cx - 14 * K, ombro], [cx + 14 * K, ombro], [cx + 10 * K, ombro + 18], [cx + 7 * K, quad - 5], [cx + 10 * K, quad + 2], [cx - 10 * K, quad + 2], [cx - 7 * K, quad - 5], [cx - 10 * K, ombro + 18]], sombrio(t1));
-    losangos(tronco, sombrio(t2), cx - 18, ombro, cx + 18, quad + 4, 10);
-    const aberto = forma([[cx - 7, ombro + 5], [cx + 7, ombro + 5], [cx + 3, quad - 7], [cx - 3, quad - 7]], "#1c0810", false);
-    g.save(); g.clip(aberto); for (let i = 0; i < 5; i++) { const y = ombro + 9 + i * 4.4; for (const d of [-1, 1]) linha([[cx, y], [cx + d * 5, y - 0.5], [cx + d * 7.5, y + 2.5]], 1.5, OSSO); } linha([[cx, ombro + 4], [cx, quad]], 2, OSSO); g.restore();
-    if (demonio || s.prop === "fireball") { g.fillStyle = "#ff4018"; g.fillRect(cx - 2, ombro + 14 + onda, 4, 4); }
-    linha([[cx - 7, ombro + 5], [cx - 3, quad - 7]], 1.3, OURO); linha([[cx + 7, ombro + 5], [cx + 3, quad - 7]], 1.3, OURO);
-    linha([[cx - 9 * K, quad - 3], [cx, quad + 1], [cx + 9 * K, quad - 3]], 3.2, "#3c1c14"); bola(cx, quad, 3.4, 3.4, OURO); g.fillStyle = "#3a0810"; g.fillRect(cx - 1, quad - 1, 2, 2);
-    for (const d of [-1, 1]) { linha([[cx + d * 7, quad], [cx + d * 11, quad + 12 + onda * d]], 1, OURO); guizo(cx + d * 11, quad + 14 + onda * d, 2); }
-      if (traje === "casaca") { // abas compridas e lapelas
-        for (const d of [-1, 1]) { const aba = forma([[cx + d * 7, quad - 8], [cx + d * 13, ombro + 16], [cx + d * 20 + onda * 2, quad + 30], [cx + d * 14 + onda * 2, quad + 25], [cx + d * 9 + onda, quad + 34]], sombrio(t1)); losangos(aba, tom(t1, -0.45), cx + d * 14 - 12, quad - 10, cx + d * 14 + 12, quad + 36, 12); linha([[cx + d * 7, quad - 6], [cx + d * 9 + onda, quad + 32]], 1.2, OURO); forma([[cx + d * 13, ombro + 2], [cx + d * 3, ombro + 14], [cx + d * 11, ombro + 12]], tom(t2, -0.1)); }
-        for (const y of [10, 16, 22]) bola(cx - 6, ombro + y, 1.4, 1.4, OURO);
-      }
-    }
-    // gola de pontas
-    const gola = s.col[0] === "none" ? "#d8ccb0" : tom(s.col[1], -0.08);
-    for (const camada of [1, 0]) { const pts = [], m = 11; for (let i = 0; i <= m; i++) { const a = Math.PI * (i / m), R2 = (i % 2 ? 14 : 22) * K - camada * 2 + (i % 2 ? 0 : camada * 3); pts.push([cx + Math.cos(a) * R2, ombro - 2 + Math.sin(a) * R2 * 0.55 - camada * 3]); } pts.push([cx - 12, ombro - 6], [cx + 12, ombro - 6]); forma(pts, camada ? tom(gola, -0.3) : gola); }
-    for (const d of [-1, 0, 1]) guizo(cx + d * 16, ombro + 9 + (d ? -3 : 3), 1.9);
-    // arma ou relíquia na mão direita, depois o braço
-    const mx = cx + aR[0] + 2, my = ombro + aR[1] + 4, p = s.prop;
-    const haste = (alt, baixo, cor = "#5c3824") => linha([[mx - 1, my + baixo], [mx + 1, my - alt]], 2.6, cor);
-    const chama = (x, y, cor) => { const gr = g.createRadialGradient(x, y, 0, x, y, 13); gr.addColorStop(0, cor); gr.addColorStop(1, "rgba(0,0,0,0)"); g.save(); g.globalAlpha = 0.6; g.fillStyle = gr; g.fillRect(x - 13, y - 13, 26, 26); g.restore(); forma([[x - 5, y + 3], [x - 3, y - 4], [x - 1, y - 2], [x + onda * 2, y - 12], [x + 3, y - 3], [x + 5, y - 6], [x + 5, y + 3], [x, y + 6]], cor); };
-    if (p === "scythe") { haste(56, Math.min(36, base - my), "#4c3428"); forma([[mx + 1, my - 58], [mx - 14, my - 66], [mx - 34, my - 56], [mx - 38, my - 46], [mx - 24, my - 55], [mx - 10, my - 56], [mx + 2, my - 50]], "#b8c8dc"); }
-    else if (p === "sword" || p === "knives" || p === "needle" || p === "needles") { const L = p === "sword" ? 44 : 27; forma([[mx - 3, my - 5], [mx - 3, my - L], [mx, my - L - 8], [mx + 3, my - L], [mx + 3, my - 5]], "#c4d0e0"); linha([[mx, my - L + 2], [mx, my - 8]], 0.8, "#f4f8ff"); linha([[mx - 8, my - 4], [mx + 8, my - 4]], 2.4, OURO); haste(0, 8, "#5c1c18"); bola(mx - 1, my + 9, 2.4, 2.4, "#c81828"); g.fillStyle = "#a80c18"; g.fillRect(mx - 2, my - L - 3, 3, 9); }
-    else if (p === "balloon") { g.strokeStyle = "#d8d0e0"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx + 10, my - 22, mx + 3 + onda * 3, my - 40); g.stroke(); bola(mx + 3 + onda * 3, my - 52, 10, 12, "#a81830"); }
-    else if (p === "torch" || p === "lantern") { haste(24, 14); if (p === "lantern") { forma([[mx - 5, my - 38], [mx + 7, my - 38], [mx + 9, my - 24], [mx - 7, my - 24]], "#4c5430"); chama(mx + 1, my - 30, "#a8ff40"); } else chama(mx + 1, my - 30, "#ff7018"); }
-    else if (p === "fireball") chama(mx, my - 10, "#ff5818");
-    else if (p && p !== "rope") {
-      haste(32, Math.min(30, base - my)); const x = mx + 1, y = my - 36;
-      if (p === "mirror") { bola(x, y, 8, 10, OURO); bola(x, y, 5, 7, "#88d8c0"); }
-      else if (p === "mask") { bola(x, y, 8, 10, "#ece8e0"); g.fillStyle = INK; g.fillRect(x - 5, y - 3, 3, 3); g.fillRect(x + 2, y - 3, 3, 3); g.fillRect(x - 3, y + 4, 6, 2); }
-      else if (p === "cards") for (const r of [-0.5, 0, 0.5]) { g.save(); g.translate(x, y + 6); g.rotate(r); forma([[-4, -16], [4, -16], [4, -3], [-4, -3]], "#ece0c4"); g.fillStyle = r ? INK : "#c81828"; g.fillRect(-1.5, -11, 3, 3); g.restore(); }
-      else if (p === "hourglass") { forma([[x - 6, y - 8], [x + 6, y - 8], [x + 1, y], [x + 6, y + 8], [x - 6, y + 8], [x - 1, y]], "#90e0c0"); linha([[x - 7, y - 9], [x + 7, y - 9]], 2, OURO); linha([[x - 7, y + 9], [x + 7, y + 9]], 2, OURO); }
-      else if (p === "rose") { for (const [a, b] of [[-3, 0], [3, 1], [0, -4], [0, 2]]) bola(x + a, y + b, 4, 4, "#c01838"); linha([[x - 2, y + 10], [x - 8, y + 6]], 2, "#2c6c38"); }
-      else if (p === "bell") { forma([[x - 7, y + 7], [x - 5, y - 4], [x, y - 8], [x + 5, y - 4], [x + 7, y + 7]], OURO); bola(x, y + 9, 2.4, 2.4, "#6c4c10"); }
-      else if (p === "coins" || p === "scales") { linha([[x - 12, y], [x + 12, y]], 2, OURO); for (const d of [-1, 1]) { linha([[x + d * 12, y], [x + d * 12, y + 9]], 0.8, OURO); bola(x + d * 12, y + 11, 5, 3, OURO); } bola(x, y - 4, 3, 3, "#c81828"); }
-      else if (p === "popcorn") { for (const [a, b] of [[-4, -4], [3, -5], [0, -8], [5, -2]]) bola(x + a, y + b, 4, 4, "#f0e0a8"); forma([[x - 8, y - 2], [x + 8, y - 2], [x + 5, y + 13], [x - 5, y + 13]], "#c82830"); }
-      else if (p === "pillow") forma([[x - 12, y - 7], [x, y - 3], [x + 12, y - 7], [x + 9, y + 2], [x + 12, y + 10], [x, y + 6], [x - 12, y + 10], [x - 9, y + 2]], "#d8c8f0");
-      else { bola(x, y, 5.5, 5.5, p === "bone" ? OSSO : p === "key" ? OURO : p === "baton" ? "#b8ffa0" : p === "net" ? "#b8a0e8" : p === "brush" ? "#3870d8" : p === "flute" ? "#c89858" : p === "leg" ? "#a85030" : "#b878f0"); if (p === "bone" || p === "cane" || p === "puppet") { g.fillStyle = INK; g.fillRect(x - 3, y - 1, 2, 2); g.fillRect(x + 1, y - 1, 2, 2); g.fillRect(x - 2, y + 3, 4, 1); } for (const d of [-1, 1]) { linha([[x, y + 4], [x + d * 7, y + 11 + onda * d]], 1, OURO); guizo(x + d * 7, y + 12 + onda * d, 1.6); } }
-    }
-    braco(aR, 1, s.sleeve[1]);
-    // cabeça
-    g.save(); g.translate(hcx, hcy + 13); g.rotate(cab); g.scale(1.22, 1.22); g.translate(-hcx, -hcy - 12); // cabeça grande o bastante para ler no celular
-    const x = hcx, y = hcy, olhos = s.eye[1] === "#fff" || s.eye[1] === "#3c2c30" || s.eye[1] === "#2c1c18" ? "#ff4030" : s.eye[1], fechado = pisca || anim === "sleep";
-    // chapéu por trás
-    if (ck === "jester" || ck === "cone" || ck === "nightcap") {
-      const pontas = ck === "jester" ? [[-1, cc], [1, capuz], [0, tom(cc, 0.12)]] : [[1, cc]];
-      for (const [d, cor] of pontas) {
-        const fim = d ? [x + d * 30, y + 2 + onda * d * 2] : [x + 11 + onda * 2, y - 30];
-        const meio = d ? [x + d * 22, y - 22] : [x + 2, y - 34];
-        const pth = new Path2D(); pth.moveTo(x - (d ? -d * 1 : 7), y - 8); pth.quadraticCurveTo(meio[0], meio[1], fim[0], fim[1]); pth.quadraticCurveTo(meio[0] - d * 8, meio[1] + 12, x + d * 9 + (d ? 0 : 7), y - (d ? 3 : 9)); pth.closePath(); enche(pth, grad(x - 20, y - 30, x + 25, y, sombrio(cor))); guizo(fim[0], fim[1] + 3, 3);
-      }
-    }
-    if (demonio || ck === "horns") for (const d of [-1, 1]) { forma([[x + d * 6, y - 9], [x + d * 18, y - 16], [x + d * 22, y - 30], [x + d * 16, y - 40], [x + d * 28, y - 29], [x + d * 25, y - 13], [x + d * 11, y - 2]], demonio ? "#8c1420" : tom(cc, -0.1)); for (let i = 0; i < 3; i++) linha([[x + d * (16 + i * 2), y - 16 - i * 6], [x + d * (23 + i), y - 18 - i * 6]], 0.9, "#1a0a14"); }
-    if (ck === "plague" || s.nose === "beak") { // doutor da peste
-      bola(x, y, 13, 14, "#d8ccb0"); forma([[x - 6, y + 1], [x + 7, y + 1], [x + 8, y + 12], [x + 2, y + 26], [x - 3, y + 24], [x - 1, y + 14]], "#c4b488");
-      for (const d of [-1, 1]) { bola(x + d * 6, y - 3, 4.6, 4.6, OURO); bola(x + d * 6, y - 3, 3, 3, "#1a0810", false); g.fillStyle = olhos; g.fillRect(x + d * 6 - 1, y - 4, 2, 2); }
-      linha([[x - 2, y + 8], [x + 3, y + 8]], 0.8, "#4c3c28"); linha([[x - 1, y + 13], [x + 3, y + 13]], 0.8, "#4c3c28");
-    } else if (mulher && !demonio) { // máscara de porcelana rachada
-      const pth = P(`M${x - 11} ${y - 4} Q${x - 11} ${y - 14} ${x} ${y - 14} Q${x + 11} ${y - 14} ${x + 11} ${y - 4} Q${x + 10} ${y + 7} ${x} ${y + 14} Q${x - 10} ${y + 7} ${x - 11} ${y - 4} Z`); enche(pth, grad(x - 11, y - 14, x + 16, y + 20, "#ece4e0"));
-      for (const d of [-1, 1]) { g.fillStyle = "#1c0814"; if (fechado) g.fillRect(x + d * 5 - 3, y - 2, 7, 1.6); else { g.beginPath(); g.ellipse(x + d * 5, y - 2, 3.6, 2.8, d * 0.35, 0, TAU); g.fill(); g.fillStyle = olhos; g.fillRect(x + d * 5 - 1, y - 3, 2, 2); } linha([[x + d * 2, y - 7], [x + d * 9, y - 9]], 0.8, "#2c1420"); g.fillStyle = "#4c1038"; g.fillRect(x + d * 5 - 0.5, y + 1, 1.4, d > 0 ? 8 : 4); }
-      forma([[x - 4, y + 7], [x - 1, y + 6], [x, y + 7], [x + 1, y + 6], [x + 4, y + 7], [x, y + 10]], "#8c0c28", false);
-      g.strokeStyle = "#5c4450"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x + 4, y - 14); g.lineTo(x + 2, y - 8); g.lineTo(x + 6, y - 6); g.lineTo(x + 5, y - 3); g.stroke();
-      for (let i = -3; i <= 3; i++) linha([[x + i * 2, y - 14 + Math.abs(i) * 0.5], [x + i * 4.2, y - 10 + Math.abs(i) * 2]], 3, i % 2 ? hc : tom(hc, -0.2));
-    } else { // caveira sorridente
-      const osso = demonio ? "#b8342c" : s.mk[0] === "stitchline" ? "#c8b088" : OSSO;
-      const cr = P(`M${x - 13} ${y - 2} Q${x - 14} ${y - 16} ${x} ${y - 16} Q${x + 14} ${y - 16} ${x + 13} ${y - 2} Q${x + 13} ${y + 4} ${x + 8} ${y + 6} L${x + 7} ${y + 12} Q${x} ${y + 16} ${x - 7} ${y + 12} L${x - 8} ${y + 6} Q${x - 13} ${y + 4} ${x - 13} ${y - 2} Z`); enche(cr, grad(x - 13, y - 16, x + 17, y + 22, osso));
-      for (const d of [-1, 1]) { forma([[x + d * 2, y - 4], [x + d * 5, y - 7], [x + d * 10, y - 7], [x + d * 10, y - 1], [x + d * 6, y + 2], [x + d * 2, y]], "#1a060e", false); if (!fechado) { g.fillStyle = olhos; g.fillRect(x + d * 6 - 1.5, y - 4, 3, 3); g.fillStyle = "#fff"; g.fillRect(x + d * 6 - 1, y - 4, 1, 1); } linha([[x + d * 2, y - 7], [x + d * 11, y - 10]], 1.4, tom(osso, -0.35)); }
-      forma([[x, y + 1], [x - 2.4, y + 5], [x, y + 4], [x + 2.4, y + 5]], "#1a060e", false);
-      const abre = anim === "cheer" || anim === "attack" || anim === "cast" ? 3 : 0;
-      forma([[x - 8, y + 6], [x, y + 8], [x + 8, y + 6], [x + 6, y + 11 + abre], [x, y + 13 + abre], [x - 6, y + 11 + abre]], "#2c0810", false);
-      g.fillStyle = "#f4ecd4"; for (let i = -3; i <= 2; i++) { g.fillRect(x + i * 2.4 + 0.3, y + 7.2 + (i === 0 || i === -1 ? 0.8 : 0), 1.7, 2.4); g.fillRect(x + i * 2.4 + 0.3, y + 9.8 + abre, 1.7, 1.8); }
-      g.strokeStyle = tom(osso, -0.5); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x - 5, y - 16); g.lineTo(x - 3, y - 12); g.lineTo(x - 6, y - 10); g.stroke();
-      if (s.nose && s.nose !== "skull") { bola(x, y + 3, 3, 3, s.nose === "point" ? "#b81c28" : s.nose); }
-      if (s.mk[0] !== "none") { const m = s.mk[1]; g.fillStyle = m; for (const d of [-1, 1]) { g.fillRect(x + d * 6 - 0.8, y - 13, 1.8, 4); g.fillRect(x + d * 6 - 0.8, y + 3, 1.8, 3.4); } }
-      if (hk !== "none" && hk !== "flame") for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { if (hk === "puffs") bola(x + d * (14 + (i % 2) * 3), y - 6 + i * 4, 4.4, 4.4, hc); else linha([[x + d * 12, y - 8 + i * 3], [x + d * (18 + (i % 2) * 3), y - 4 + i * 5 + onda]], 2.2, i % 2 ? hc : tom(hc, -0.25)); }
-    }
-    // chapéu pela frente
-    const c2 = cc2 || OURO;
-    if (ck === "jester" || ck === "cone") { forma([[x - 13, y - 8], [x - 8, y - 16], [x, y - 18], [x + 8, y - 16], [x + 13, y - 8], [x + 7, y - 11], [x, y - 9], [x - 7, y - 11]], sombrio(cc)); linha([[x - 12, y - 9], [x - 6, y - 12], [x, y - 10], [x + 6, y - 12], [x + 12, y - 9]], 1.2, OURO); bola(x, y - 14, 2.4, 2.4, olhos); }
-    else if (ck === "top") { forma([[x - 10, y - 13], [x - 12, y - 33], [x + 2, y - 36], [x + 13, y - 32], [x + 10, y - 13]], sombrio(cc)); forma([[x - 10, y - 19], [x + 11, y - 19], [x + 10, y - 13], [x - 10, y - 13]], sombrio(c2)); forma([[x - 21, y - 13], [x - 8, y - 16], [x + 8, y - 16], [x + 21, y - 13], [x + 8, y - 9], [x - 8, y - 9]], sombrio(cc)); bola(x, y - 16, 2.6, 2.6, "#e8e0d0"); }
-    else if (ck === "mini") { forma([[x + 3, y - 14], [x + 5, y - 30], [x + 15, y - 27], [x + 13, y - 12]], sombrio(cc)); linha([[x + 1, y - 14], [x + 17, y - 11]], 3, sombrio(cc)); linha([[x + 5, y - 18], [x + 14, y - 16]], 1.6, OURO); }
-    else if (ck === "helm") { forma([[x - 15, y + 6], [x - 14, y - 13], [x - 6, y - 19], [x + 6, y - 19], [x + 14, y - 13], [x + 15, y + 6], [x + 10, y + 4], [x + 9, y - 9], [x - 9, y - 9], [x - 10, y + 4]], "#8c94a8"); forma([[x - 2, y - 19], [x + 3, y - 34], [x + 22, y - 30], [x + 12, y - 26], [x + 24, y - 20], [x + 4, y - 18]], sombrio(c2)); linha([[x, y - 18], [x, y + 2]], 2.4, "#a8b0c4"); }
-    else if (ck === "plague") { forma([[x - 11, y - 10], [x - 10, y - 27], [x + 10, y - 27], [x + 11, y - 10]], sombrio(cc)); forma([[x - 24, y - 9], [x - 8, y - 14], [x + 8, y - 14], [x + 24, y - 9], [x + 6, y - 7], [x - 6, y - 7]], sombrio(cc)); linha([[x - 10, y - 16], [x + 10, y - 16]], 2, sombrio(c2)); }
-    else if (ck === "beret") { forma([[x - 16, y - 10], [x - 13, y - 20], [x + 4, y - 24], [x + 19, y - 17], [x + 12, y - 10]], sombrio(cc)); linha([[x + 2, y - 23], [x + 4, y - 28]], 2.2, sombrio(cc)); }
-    else if (ck === "none" && hk === "spikes") for (let i = -3; i <= 3; i++) forma([[x + i * 3 - 2.5, y - 12], [x + i * 5.5, y - 28 + Math.abs(i) * 2], [x + i * 3 + 2.5, y - 13]], i % 2 ? hc : tom(hc, -0.2));
-    else if (ck === "none" && hk === "tuft") { linha([[x, y - 15], [x - 5, y - 26], [x + 4, y - 30]], 3.4, hc); }
-    g.restore(); g.restore();
-    pixeliza(c, { passo: 26, borda: [16, 6, 16] });
-    return guardar(cBoss, key, c);
-  }
+  /* o desenho realista mora em 10g_abismo.js */
+  const chefe = (id, anim, q, pisca) => Abismo.chefe(ficha(id), id, anim, q, QB[anim] || 4, pisca);
 
   /* ---------- 3. MALVADINHOS: desenho vetorial cabeçudo, contorno grosso e sorriso torto ---------- */
   function travesso(g, id, anim, t) { // unidades: pés em (0,0), altura ~100
@@ -3486,7 +3298,7 @@ const Tres = (() => {
         const n = QB[anim] || 4;
         const q = anim === "attack" ? Math.min(n - 1, Math.floor((t % 0.6) / 0.6 * n)) : anim === "hurt" ? Math.min(n - 1, Math.floor(t * 8)) : anim === "cast" ? Math.min(n - 1, Math.floor(Math.min(1, t / 0.65) * n)) : Math.floor(anim === "walk" ? t * 11 : anim === "cheer" ? t * 12 : fase * 5) % n;
         const c = chefe(id, anim, q, anim === "sleep" ? 0 : pisca), k = H / 128;
-        ctx.drawImage(c, -BCX * k, -BPE * k, BW * k, BH * k);
+        const liso = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, -BCX * k, -BPE * k, BW * k, BH * k); ctx.imageSmoothingEnabled = liso;
         const s = ficha(id); // brasas e almas em volta
         for (let i = 0; i < 4; i++) { const u = (t * 0.35 + i / 4 + id * 0.17) % 1; ctx.globalAlpha = (1 - u) * 0.7; ctx.fillStyle = s.eye[1].length > 4 ? s.eye[1] : "#ff6040"; const px = Math.round(Math.sin(i * 2.4 + t) * 30) * k, py = Math.round(-10 - u * 80) * k; ctx.fillRect(px, py, 1.4 * k, 1.4 * k); }
         ctx.globalAlpha = 1;
@@ -3519,6 +3331,356 @@ const Tres = (() => {
   return { on, height, desenha, cabeca, criatura, criaturaPix };
 })();
 
+
+/* ===== CHEFÕES SOMBRIOS, versão realista: anatomia de cadáver, ossos, pano podre e luz dura ===== */
+const Abismo = (() => {
+  const TAU = Math.PI * 2, E = 1.5, W = 132, H = 178, CX = 64, PE = 170, cache = new Map();
+  const hex = c => { c = c || "#8a7890"; if (c.length === 4) c = "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; const n = parseInt(c.slice(1, 7), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const rgb = v => "#" + v.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("");
+  const mix = (a, b, k) => { const x = hex(a), y = hex(b); return rgb(x.map((v, i) => v + (y[i] - v) * k)); };
+  const sombra = (c, k) => mix(c, "#0a0410", k), luz = (c, k) => mix(c, "#f4e8d0", k);
+  const velho = (c, k = 0.42) => { const [r, g, b] = hex(c), m = r * 0.3 + g * 0.55 + b * 0.15; return sombra(mix(c, rgb([m * 1.02, m * 0.94, m * 0.9]), k), 0.14); }; // cor de coisa guardada há cem anos
+  const OSSO = "#c9b995", OURO = "#9c7c38", ACO = "#7c808c", TINTA = "#12070e";
+  const ruido = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  function desenha(s, id, anim, q, n, pisca) {
+    const c = document.createElement("canvas"); c.width = W * E; c.height = H * E;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.scale(E, E); g.lineJoin = g.lineCap = "round";
+    const f = q / n, onda = Math.sin(f * TAU), demonio = id === 37, mont = !!s.mount;
+    const [hk, hc0] = s.hair, [ck, cc0, cc20] = s.hat, tk = s.top[0];
+    const pano = velho(s.top[1]), pano2 = velho(s.top[2] || "#a89878"), calca = velho(s.pants[0]), calca2 = velho(s.pants[1]), manga = velho(s.sleeve[0]), chapeu = velho(cc0 || "#2c2830", 0.3), chapeu2 = velho(cc20 || s.top[2] || "#8c7048", 0.3), cabelo = velho(hc0 || "#5c4c50", 0.35);
+    const olho = /^#(fff|f7|3c2c30|2c1c18|dfe8ff)/i.test(s.eye[1]) ? "#ff3828" : s.eye[1];
+    const mulher = ["long", "bob", "twin", "bun"].includes(hk) && !demonio;
+    const traje = mont ? "gibao" : s.skirt || mulher && id % 3 === 0 ? "vestido" : tk === "armor" || ck === "helm" ? "armadura" : s.fat ? "pança" : tk === "coat" ? "casaca" : tk === "diamonds" || id === 4 ? "ossada" : "gibao";
+    const cabeca = ck === "plague" || s.nose === "beak" ? "bico" : demonio ? "demonio" : mulher ? (traje === "vestido" ? "veu" : "porcelana") : s.eye[0] === "buttons" ? "saco" : s.nose === "skull" || id === 4 || id % 5 === 0 ? "caveira" : "cadaver";
+    const carne = cabeca === "caveira" ? OSSO : demonio ? "#7c1c1c" : s.skin === "#f7f3ee" ? ["#a8a69a", "#9ca394", "#ab9c92", "#969ca4"][id % 4] : velho(s.skin, 0.35);
+
+    /* ---- pinceladas ---- */
+    const caminho = pts => { const p = new Path2D(); pts.forEach((v, i) => i ? p.lineTo(v[0], v[1]) : p.moveTo(v[0], v[1])); p.closePath(); return p; };
+    const caixa = pts => { const xs = pts.map(v => v[0]), ys = pts.map(v => v[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    // massa com luz de cima à esquerda, miolo na sombra e um fio de luz fria atrás
+    function massa(p, cor, [x0, y0, x1, y1], { borda = true, frio = true } = {}) {
+      const gr = g.createLinearGradient(x0, y0, x1, y1 * 0.4 + y0 * 0.6 + (x1 - x0) * 0.4);
+      gr.addColorStop(0, luz(cor, 0.22)); gr.addColorStop(0.32, cor); gr.addColorStop(0.72, sombra(cor, 0.5)); gr.addColorStop(1, sombra(cor, 0.72));
+      g.fillStyle = gr; g.fill(p);
+      if (frio) { g.save(); g.clip(p); g.translate(-1.5, -0.4); g.strokeStyle = "rgba(120,150,210,.4)"; g.lineWidth = 2; g.stroke(p); g.restore(); }
+      if (borda) { g.strokeStyle = TINTA; g.lineWidth = 0.9; g.stroke(p); }
+      return p;
+    }
+    const forma = (pts, cor, o) => massa(caminho(pts), cor, caixa(pts), o);
+    const oval = (x, y, rx, ry, cor, o, rot = 0) => { const p = new Path2D(); p.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, TAU); return massa(p, cor, [x - rx, y - ry, x + rx, y + ry], o); };
+    const risco = (pts, w, cor) => { g.strokeStyle = cor; g.lineWidth = w; g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.stroke(); };
+    // membro afilado entre duas juntas, com volume de cilindro
+    function membro(a, b, r0, r1, cor) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], barriga = (r0 + r1) * 0.62;
+      const p = new Path2D(); p.moveTo(a[0] + nx * r0, a[1] + ny * r0); p.quadraticCurveTo(m[0] + nx * barriga, m[1] + ny * barriga, b[0] + nx * r1, b[1] + ny * r1); p.arc(b[0], b[1], r1, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true); p.quadraticCurveTo(m[0] - nx * barriga, m[1] - ny * barriga, a[0] - nx * r0, a[1] - ny * r0); p.arc(a[0], a[1], r0, Math.atan2(-ny, -nx), Math.atan2(ny, nx), true); p.closePath();
+      const s2 = nx + ny < 0 ? 1 : -1, r = Math.max(r0, r1), gr = g.createLinearGradient(m[0] + nx * r * s2, m[1] + ny * r * s2, m[0] - nx * r * s2, m[1] - ny * r * s2);
+      gr.addColorStop(0, luz(cor, 0.2)); gr.addColorStop(0.4, cor); gr.addColorStop(1, sombra(cor, 0.68)); g.fillStyle = gr; g.fill(p); g.strokeStyle = "rgba(16,5,12,.6)"; g.lineWidth = 0.5; g.stroke(p);
+      if (d > 9) { g.save(); g.clip(p); for (let i = 0; i < d / 3; i++) { const k = ruido(a[0] + i, b[1]), j = (ruido(b[0], i) - 0.5) * r * 1.8, px = a[0] + dx * k + nx * j, py = a[1] + dy * k + ny * j; g.fillStyle = i % 3 ? "rgba(30,10,24,.3)" : "rgba(110,40,36,.28)"; g.beginPath(); g.ellipse(px, py, 0.8 + ruido(i, k) * 1.6, 1 + ruido(k, i) * 2, 0, 0, TAU); g.fill(); } risco([[a[0] + dx * 0.1, a[1] + dy * 0.1], [m[0] + nx * s2 * r * 0.25, m[1] + ny * s2 * r * 0.25], [b[0] - dx * 0.12, b[1] - dy * 0.12]], 0.45, "rgba(12,2,8,.45)"); g.restore(); }
+    }
+    // dois ossos lado a lado, como num antebraço de verdade
+    const ossos = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d * r * 1.15, ny = dx / d * r * 1.15; for (const k of [-1, 1]) membro([a[0] + nx * k, a[1] + ny * k], [b[0] + nx * k * 0.35, b[1] + ny * k * 0.35], r * 0.95, r * 0.7, k < 0 ? OSSO : sombra(OSSO, 0.22)); oval(a[0], a[1], r * 1.6, r * 1.3, sombra(OSSO, 0.1), { borda: false, frio: false }); };
+    // manga comprida e esfarrapada que cai do ombro e passa do cotovelo
+    const manga_ = (ombro, k, b, r, cor) => { const fim = [k[0] + (b[0] - k[0]) * 0.38, k[1] + (b[1] - k[1]) * 0.38]; membro(ombro, k, r, r * 0.72, cor); membro(k, fim, r * 0.72, r * 0.6, cor); forma([[k[0] - r * 0.8, k[1] - 1], [fim[0] - r, fim[1]], [fim[0] - r * 1.1, fim[1] + 10], [fim[0] - r * 0.3, fim[1] + 3], [fim[0], fim[1] + 15], [fim[0] + r * 0.4, fim[1] + 2], [fim[0] + r * 1.2, fim[1] + 7], [fim[0] + r, fim[1] - 2], [k[0] + r * 0.8, k[1] - 1]], sombra(cor, 0.2), { frio: false }); };
+    // cotovelo/joelho por dois ossos
+    const junta = (a, b, l1, l2, lado) => { let dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; const dm = Math.min(d, l1 + l2 - 0.1); const k = (l1 * l1 - l2 * l2 + dm * dm) / (2 * dm), h = Math.sqrt(Math.max(0, l1 * l1 - k * k)); return [a[0] + dx / d * k - dy / d * h * lado, a[1] + dy / d * k + dx / d * h * lado]; };
+    // pano rasgado: barra em dentes irregulares e vincos
+    function trapo(topo, y1, larg0, larg1, cor, seed, balanco = 0) {
+      const [x, y0] = topo, pts = [[x - larg0, y0], [x + larg0, y0]], dentes = 9;
+      for (let i = 0; i <= dentes; i++) { const k = i / dentes, px = x + larg1 - 2 * larg1 * k + balanco * (1 - Math.abs(k - 0.5)), py = y1 - (i % 2 ? 7 + ruido(seed, i) * 9 : ruido(i, seed) * 4); pts.push([px, py]); }
+      const p = forma(pts, cor);
+      g.save(); g.clip(p);
+      for (let i = 0; i < 7; i++) { const k = (i + 0.5) / 7, a = [x - larg0 + 2 * larg0 * k, y0], b = [x - larg1 + 2 * larg1 * k + balanco, y1]; risco([a, [(a[0] + b[0]) / 2 + (ruido(seed + i, 3) - 0.5) * 6, (y0 + y1) / 2], b], 2.6, "rgba(6,0,10,.5)"); risco([[a[0] + 2, a[1]], [b[0] + 3, b[1]]], 0.8, "rgba(255,235,200,.13)"); }
+      for (let i = 0; i < 9; i++) { g.fillStyle = i % 3 ? "rgba(20,8,6,.35)" : "rgba(90,18,20,.4)"; g.beginPath(); g.ellipse(x + (ruido(seed, i + 20) - 0.5) * larg1 * 2, y0 + ruido(i + 5, seed) * (y1 - y0), 2 + ruido(i, i + seed) * 4, 3 + ruido(seed, i) * 5, 0, 0, TAU); g.fill(); }
+      g.restore(); return p;
+    }
+
+    /* ---- pose ---- */
+    let dx = 0, dy = 0, curva = 0, cabRot = 0.08, boca = 1.2, peE = [-11, 0], peD = [11, 0], maoE = [-25, 44], maoD = [25, 44], garra = 0;
+    const resp = onda * 0.8;
+    if (anim === "idle") { dy = -resp; cabRot = 0.08 + (q === 5 ? 0.22 : q === 6 ? 0.16 : 0); maoE = [-24 - resp, 44 + resp]; maoD = [25 + resp, 43]; garra = q > 4 ? 1 : 0; }
+    else if (anim === "walk") { dy = -Math.abs(Math.cos(f * TAU)) * 3; peE = [-9 + onda * 9, -Math.max(0, Math.cos(f * TAU)) * 9]; peD = [9 - onda * 9, -Math.max(0, -Math.cos(f * TAU)) * 9]; maoE = [-23 - onda * 9, 42 - Math.abs(onda) * 3]; maoD = [23 - onda * 9, 42]; curva = 2.5; cabRot = 0.12 + onda * 0.05; }
+    else if (anim === "attack") { dx = [-4, -8, 5, 14, 10, 3][q]; curva = [-2, -4, 5, 9, 7, 3][q]; maoD = [[24, 20], [12, -26], [38, -10], [44, 22], [36, 32], [27, 40]][q]; maoE = [[-26, 34], [-34, 20], [-18, 26], [-30, 30], [-28, 36], [-25, 42]][q]; boca = [2, 4, 8, 9, 5, 2][q]; peD = [15, 0]; peE = [-15, 0]; garra = 1; }
+    else if (anim === "cast") { const u = Math.sin(f * Math.PI); dy = -u * 7; curva = -u * 4; maoE = [-26 - u * 10, 44 - u * 70]; maoD = [26 + u * 10, 44 - u * 70]; boca = 1 + u * 8; cabRot = -u * 0.18; peE = [-11, -u * 5]; peD = [11, -u * 3]; garra = 1; }
+    else if (anim === "cheer") { const u = Math.abs(onda); dy = -u * 9; maoE = [-30, -12 - onda * 8]; maoD = [30, -12 + onda * 8]; boca = 3 + u * 6; cabRot = onda * 0.2; peE = [-13, -u * 3]; peD = [13, -u * 3]; garra = 1; }
+    else if (anim === "hurt") { dx = -6 - q; curva = -7; cabRot = -0.35; boca = 8; maoE = [-30, 12]; maoD = [16, 10]; garra = 1; }
+    else { dy = 24 + resp; curva = 7; cabRot = anim === "sleep" ? 0.5 : 0.28; peE = [-20, 0]; peD = [20, 0]; maoE = [-18, 38]; maoD = [19, 38]; boca = anim === "sleep" ? 3 : 1; }
+    const fechado = anim === "sleep" || pisca;
+
+    const cx = CX + dx, base = PE - (mont ? 30 : 0), quadril = [cx - curva * 0.3, base - (mont ? 40 : 62) + dy], peito = [cx + curva * 0.5, quadril[1] - 30], om = peito[1] - 7;
+    const gordo = s.fat ? 1.35 : 1, ombroE = [peito[0] - 16 * gordo, om + 2], ombroD = [peito[0] + 16 * gordo, om + 2];
+    const cab = [peito[0] + curva * 0.9 + 1, om - 11 + (dy > 10 ? 5 : 0)];
+
+    /* chão */
+    g.fillStyle = "rgba(0,0,0,.5)"; g.beginPath(); g.ellipse(CX + dx * 0.6, PE + 1, mont ? 44 : 24, 5, 0, 0, TAU); g.fill();
+
+    /* ---- montaria: cavalo morto ---- */
+    if (mont) {
+      const pc = velho(s.mount[0], 0.3), crina = velho(s.mount[1], 0.3), passo = anim === "walk" || anim === "attack";
+      const pata = (x, fase, escuro) => { const t = passo ? Math.sin(f * TAU + fase) : 0, sobe = passo ? Math.max(0, Math.cos(f * TAU + fase)) * 9 : 0, a = [CX + x, PE - 42 + dy * 0.3], b = [CX + x + t * 9, PE - 3 - sobe], k = junta(a, b, 22, 22, x < 0 ? 1 : -1); const cor = escuro ? sombra(pc, 0.35) : pc; membro(a, k, 6.5, 2.4, cor); membro(k, b, 2.4, 1.5, sombra(cor, 0.12)); forma([[k[0] - 2.4, k[1] - 2], [k[0] + 2.6, k[1] - 1], [k[0] + 3.4, k[1] + 3], [k[0] - 2, k[1] + 3]], sombra(cor, 0.1), { frio: false, borda: false }); for (let i = 0; i < 3; i++) risco([[b[0] - 2, b[1] - 3], [b[0] - 4 + i * 4, b[1] + 1]], 0.6, sombra(cor, 0.2)); forma([[b[0] - 3, b[1] - 1], [b[0] + 3, b[1] - 1], [b[0] + 5, b[1] + 4], [b[0] - 4, b[1] + 4]], "#241a20"); };
+      pata(-22, 2, true); pata(30, 5, true);
+      for (let i = 0; i < 9; i++) risco([[CX - 33, PE - 50], [CX - 44 - i, PE - 38 + i * 2], [CX - 40 - (i % 3) * 5 + onda * 3, PE - 8 - i * 2]], 1.1, i % 2 ? crina : sombra(crina, 0.4));
+      const corpo = massa(new Path2D(`M${CX - 36} ${PE - 52} Q${CX - 20} ${PE - 62} ${CX} ${PE - 52} Q${CX + 20} ${PE - 60} ${CX + 38} ${PE - 50} Q${CX + 44} ${PE - 36} ${CX + 28} ${PE - 30} Q${CX + 4} ${PE - 24} ${CX - 18} ${PE - 32} Q${CX - 40} ${PE - 30} ${CX - 36} ${PE - 52} Z`), pc, [CX - 38, PE - 62, CX + 42, PE - 26]);
+      g.save(); g.clip(corpo); for (let i = 0; i < 7; i++) { const x0 = CX - 17 + i * 5.6, y0 = PE - 52 + (i % 3), arco = (w, c, o) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0 + o, y0); g.quadraticCurveTo(x0 + 10 + o, y0 + 9, x0 + 1 + o + ruido(i, 2) * 3, y0 + 22 - Math.abs(i - 3)); g.stroke(); }; arco(3.6, "rgba(14,3,8,.85)", 0); arco(1.1, i % 2 ? sombra(OSSO, 0.3) : sombra(OSSO, 0.15), 2); } g.restore();
+      pata(-30, 0, false); pata(22, 3, false);
+      for (let i = 0; i < 8; i++) { g.fillStyle = "rgba(90,10,18,.45)"; g.beginPath(); g.ellipse(CX - 30 + ruido(id, i) * 66, PE - 54 + ruido(i, id) * 24, 1 + ruido(i, 3) * 4, 2 + ruido(3, i) * 5, 0.4, 0, TAU); g.fill(); }
+      trapo([CX - 19, PE - 56], PE - 30, 7, 10, sombra(pano, 0.15), id + 51, onda * 2); // manta podre
+      forma([[CX + 24, PE - 54], [CX + 34, PE - 82], [CX + 46, PE - 84], [CX + 48, PE - 72], [CX + 38, PE - 42]], pc);
+      const osso = mix(pc, OSSO, 0.6);
+      massa(new Path2D(`M${CX + 37} ${PE - 84} Q${CX + 44} ${PE - 92} ${CX + 51} ${PE - 85} Q${CX + 55} ${PE - 76} ${CX + 62} ${PE - 70} Q${CX + 66} ${PE - 63} ${CX + 60} ${PE - 61} L${CX + 52} ${PE - 65} Q${CX + 44} ${PE - 66} ${CX + 39} ${PE - 74} Z`), osso, [CX + 37, PE - 92, CX + 66, PE - 61]); // caveira de cavalo
+      massa(new Path2D(`M${CX + 40} ${PE - 70} Q${CX + 46} ${PE - 59} ${CX + 58} ${PE - 55} L${CX + 59} ${PE - 58} Q${CX + 50} ${PE - 61} ${CX + 47} ${PE - 69} Z`), sombra(osso, 0.2), [CX + 40, PE - 70, CX + 59, PE - 55]);
+      risco([[CX + 49, PE - 84], [CX + 52, PE - 76], [CX + 58, PE - 70]], 0.5, sombra(osso, 0.6)); oval(CX + 61, PE - 65.5, 1.3, 2, "#140608", { frio: false, borda: false }, -0.6);
+      for (let i = 0; i < 6; i++) risco([[CX + 49 + i * 2.1, PE - 65.4 + i * 0.5], [CX + 48.4 + i * 2.1, PE - 62 + i * 0.6]], 0.8, "#d8cca4");
+      oval(CX + 47, PE - 78, 3.6, 3, "#0c0408", { frio: false }); g.fillStyle = s.mount[2] || "#ff3020"; g.fillRect(CX + 46, PE - 79, 2.4, 2.2);
+      for (let i = 0; i < 8; i++) risco([[CX + 36 - i * 1.6, PE - 86 + i * 5], [CX + 25 - i * 2, PE - 80 + i * 6 + onda * 2]], 1.3, crina);
+      peE = [-18, -30]; peD = [20, -30];
+    }
+
+    /* ---- capa por trás ---- */
+    if (s.cape || (traje === "casaca") || cabeca === "bico" || demonio) {
+      const cor = s.cape ? velho(s.cape, 0.25) : demonio ? "#4c0a10" : sombra(pano, 0.35);
+      trapo([peito[0], om], mont ? PE - 40 : PE - 4 + dy * 0.1, 17 * gordo, mont ? 28 : 34, cor, id + 3, -curva * 1.5 + onda * 3);
+    }
+    if (demonio) for (const d of [-1, 1]) { // asas rasgadas
+      const r = [peito[0] + d * 8, om + 8], bate = onda * 4;
+      const ponta = [r[0] + d * 52, om - 40 + bate], pts = [r, [r[0] + d * 24, om - 36 + bate], ponta, [r[0] + d * 47, om - 4], [r[0] + d * 38, om - 14], [r[0] + d * 35, om + 20], [r[0] + d * 26, om + 4], [r[0] + d * 17, om + 30]];
+      forma(pts, "#4c0c14"); for (const i of [2, 3, 5]) risco([r, pts[1], pts[i]], 1.4, "#1c0408"); forma([pts[1], [pts[1][0] + d * 3, pts[1][1] - 9], [pts[1][0] + d * 5, pts[1][1] + 1]], OSSO);
+    }
+    /* cabelo atrás */
+    if ((hk !== "none" && cabeca !== "veu" && cabeca !== "caveira") || demonio) for (let i = 0; i < 26; i++) { const d = i % 2 ? 1 : -1, x = cab[0] + d * (4 + ruido(id, i) * 6), comp = hk === "spikes" || hk === "tuft" ? 10 : 26 + ruido(i, id) * 22; risco([[x, cab[1] - 7], [x + d * (4 + ruido(i, 2) * 5), cab[1] + comp * 0.35], [x + d * ruido(i, 5) * 9 + onda * (i % 3), cab[1] + comp]], 0.5 + ruido(i, 9), i % 3 ? sombra(cabelo, 0.35) : cabelo); }
+
+    const coxa = mont ? 24 : 33, canela = mont ? 24 : 34;
+    const perna = (d, pe, cor) => {
+      const a = [quadril[0] + d * 6 * gordo, quadril[1] + 1], b = [CX + pe[0] + dx * 0.4, PE + pe[1] - 5], k = junta(a, b, coxa, canela, d * (anim === "sit" || anim === "sleep" ? 1 : 0.6) * -1);
+      const nu = traje === "ossada" && d > 0 || traje === "ossada";
+      if (nu) { membro(a, k, 3, 2, OSSO); ossos(k, b, 1.35); forma([[a[0] - 5, a[1]], [a[0] + 5, a[1]], [a[0] + d * 3, a[1] + 14], [a[0] - d * 2, a[1] + 8], [a[0] - 4, a[1] + 15]], sombra(cor, 0.2)); }
+      else { membro(a, k, 6.2 * gordo, 3.8, cor); membro(k, b, 4, 2.3, cor); const p = [(a[0] + k[0]) / 2, (a[1] + k[1]) / 2]; risco([[p[0] - 3, p[1]], [p[0] + 3, p[1] + 2]], 1, "rgba(0,0,0,.5)"); forma([[k[0] - 4.5, k[1] - 2], [k[0] + 4, k[1] - 3], [k[0] + 2, k[1] + 6], [k[0] - 1, k[1] + 2], [k[0] - 3, k[1] + 7]], sombra(cor, 0.3)); }
+      // perneira rasgada e sapato comprido de bico torcido
+      const sap = velho(s.shoe[1], 0.35);
+      forma([[b[0] - 3.4, b[1] - 6], [b[0] + 3.4, b[1] - 6], [b[0] + 4, b[1] + 2], [b[0] + d * 12, b[1] + 2], [b[0] + d * 17, b[1] - 4], [b[0] + d * 16, b[1] + 4], [b[0] + d * 9, b[1] + 6], [b[0] - 4, b[1] + 6]], sap);
+      risco([[b[0] - 3, b[1] - 5], [b[0] + 3, b[1] - 3]], 1.2, OURO);
+    };
+
+    /* ---- braço com mão de dedos longos ---- */
+    const braco = (ombro, alvo, d, cor, item) => {
+      const b = [peito[0] + alvo[0], om + alvo[1]], k = junta(ombro, b, 27, 27, d * (alvo[1] < 0 ? -1 : 1));
+      const osso = traje === "ossada" || cabeca === "caveira" && d > 0;
+      if (traje === "armadura") { membro(ombro, k, 5.4, 3.8, ACO); membro(k, b, 4.6, 2.8, sombra(ACO, 0.15)); oval(k[0], k[1], 4.4, 4.4, ACO); forma([[k[0], k[1] - 3], [k[0] + d * 9, k[1] - 1], [k[0], k[1] + 3]], ACO); }
+      else if (osso) { membro(ombro, k, 2.6, 1.9, OSSO); ossos(k, b, 1.3); forma([[ombro[0] - 5, ombro[1] - 2], [ombro[0] + 5, ombro[1] - 2], [k[0] + 5, k[1] - 6], [k[0] + 2, k[1] + 3], [k[0], k[1] - 5], [k[0] - 3, k[1] + 5], [k[0] - 6, k[1] - 3]], cor); }
+      else { membro(k, b, 2.7, 1.5, sombra(carne, 0.12)); manga_(ombro, k, b, 5.2 * gordo, cor); for (let i = 0; i < 3; i++) { const t = 0.72 + i * 0.07, px = k[0] + (b[0] - k[0]) * t, py = k[1] + (b[1] - k[1]) * t; risco([[px - 2.2, py - 0.6], [px + 2.2, py + 1]], 1.1, i % 2 ? "#6c5c48" : "#8c7c60"); } }
+      if (item) item(b);
+      const pele = traje === "armadura" ? ACO : osso ? OSSO : carne, dir = Math.atan2(b[1] - k[1], b[0] - k[0]);
+      oval(b[0], b[1], 3.1, 3.6, pele);
+      for (let i = 0; i < 4; i++) {
+        const a = dir + (i - 1.5) * (garra ? 0.42 : 0.2), m = [b[0] + Math.cos(a) * 6.5, b[1] + Math.sin(a) * 6.5], a2 = a + d * (garra ? 0.65 : 0.4), t = [m[0] + Math.cos(a2) * 5.5, m[1] + Math.sin(a2) * 5.5];
+        membro(b, m, 1.35, 0.95, pele); membro(m, t, 0.95, 0.6, pele); risco([t, [t[0] + Math.cos(a2 + d * 0.5) * 3, t[1] + Math.sin(a2 + d * 0.5) * 3]], 0.8, "#1c0c10");
+      }
+    };
+
+    /* ---- relíquia na mão direita ---- */
+    const fogo = (x, y, cor) => { const gr = g.createRadialGradient(x, y, 0, x, y, 17); gr.addColorStop(0, mix(cor, "#ffffff", 0.3)); gr.addColorStop(0.3, cor); gr.addColorStop(1, "rgba(0,0,0,0)"); g.save(); g.globalAlpha = 0.55; g.fillStyle = gr; g.fillRect(x - 17, y - 17, 34, 34); g.restore(); forma([[x - 4, y + 3], [x - 3, y - 4], [x - 1, y - 2], [x + onda * 2, y - 13], [x + 2, y - 4], [x + 5, y - 7], [x + 4, y + 3], [x, y + 5]], cor, { borda: false, frio: false }); };
+    const p = s.prop;
+    const item = ([mx, my]) => {
+      const cabo = (cima, baixo, cor = "#4c3024") => { membro([mx - 0.6, my + baixo], [mx + 0.6, my - cima], 1.6, 1.4, cor); for (let i = 0; i < 4; i++) risco([[mx - 2, my + 3 - i * 2], [mx + 2, my + 2 - i * 2]], 0.6, "#a89070"); };
+      if (p === "scythe") { cabo(70, Math.min(34, PE - my)); forma([[mx + 2, my - 72], [mx - 14, my - 80], [mx - 36, my - 74], [mx - 52, my - 56], [mx - 34, my - 66], [mx - 14, my - 68], [mx + 2, my - 62]], ACO); risco([[mx - 50, my - 57], [mx - 33, my - 67], [mx - 12, my - 69]], 0.9, "#dce4f4"); oval(mx, my - 68, 4, 4, OSSO); }
+      else if (p === "sword" || p === "knives" || p === "needle" || p === "needles") { const L = p === "sword" ? 52 : 32; forma([[mx - 3.4, my - 6], [mx - 3.4, my - L + 8], [mx - 5, my - L + 4], [mx - 2, my - L], [mx, my - L - 8], [mx + 3.4, my - L], [mx + 3.4, my - 6]], ACO); risco([[mx, my - L], [mx, my - 9]], 0.8, "#dce4f4"); for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(110,16,16,.7)"; g.fillRect(mx - 3 + ruido(id, i) * 5, my - L + ruido(i, id) * L * 0.5, 1.6, 3); } forma([[mx - 11, my - 8], [mx + 11, my - 8], [mx + 7, my - 3], [mx - 7, my - 3]], OURO); cabo(0, 9); }
+      else if (p === "balloon") { risco([[mx, my], [mx + 11, my - 24], [mx + 3 + onda * 3, my - 44]], 0.6, "#b8b0b8"); const bx = mx + 3 + onda * 3, by = my - 57; oval(bx, by, 11, 13.5, "#6c0c1c"); g.fillStyle = TINTA; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(bx + d * 4, by - 2, 2, 3, d * 0.3, 0, TAU); g.fill(); } risco([[bx - 6, by + 5], [bx - 3, by + 7], [bx, by + 5.5], [bx + 3, by + 7], [bx + 6, by + 5]], 0.9, TINTA); }
+      else if (p === "torch" || p === "lantern" || p === "fireball") { if (p !== "fireball") cabo(24, 14); if (p === "lantern") { forma([[mx - 6, my - 40], [mx + 7, my - 40], [mx + 9, my - 24], [mx - 8, my - 24]], "#34382c"); fogo(mx, my - 31, "#88e830"); risco([[mx, my - 40], [mx, my - 24]], 0.8, TINTA); } else fogo(mx, my - (p === "torch" ? 30 : 12), "#ff6018"); }
+      else if (p && p !== "rope") {
+        cabo(30, Math.min(30, PE - my)); const x = mx, y = my - 36;
+        if (p === "mirror") { oval(x, y, 9, 11, OURO); oval(x, y, 6, 8, "#4c7c74"); risco([[x - 4, y - 6], [x + 2, y + 1], [x - 1, y + 7]], 0.8, "#dcf4f0"); }
+        else if (p === "mask") { oval(x, y, 8, 10.5, "#b8b0a4"); g.fillStyle = TINTA; for (const d of [-1, 1]) g.fillRect(x + d * 4 - 2, y - 3, 4, 2.6); risco([[x - 4, y + 4], [x, y + 6], [x + 4, y + 4]], 1, TINTA); risco([[x + 2, y - 10], [x - 1, y - 4], [x + 3, y]], 0.6, TINTA); }
+        else if (p === "cards") for (const r of [-0.55, 0, 0.55]) { g.save(); g.translate(x, y + 8); g.rotate(r); forma([[-4.5, -19], [4.5, -19], [4.5, -4], [-4.5, -4]], "#b8a888"); g.fillStyle = r ? TINTA : "#7c0c14"; g.fillRect(-1.6, -13, 3.2, 4); g.restore(); }
+        else if (p === "hourglass") { forma([[x - 6, y - 9], [x + 6, y - 9], [x + 1, y], [x + 6, y + 9], [x - 6, y + 9], [x - 1, y]], "#6c9488"); for (const d of [-10, 10]) forma([[x - 8, y + d - 1.5], [x + 8, y + d - 1.5], [x + 8, y + d + 1.5], [x - 8, y + d + 1.5]], OURO); }
+        else if (p === "rose") { for (const [a, b] of [[-3, 0], [3, 1], [0, -4], [0, 2]]) oval(x + a, y + b, 4, 3.6, "#6c0c20"); risco([[x, y + 5], [x - 7, y + 9], [x - 10, y + 5]], 1.2, "#2c4424"); }
+        else if (p === "bell") { forma([[x - 8, y + 8], [x - 5, y - 5], [x, y - 9], [x + 5, y - 5], [x + 8, y + 8]], OURO); oval(x, y + 10, 2.4, 2.4, sombra(OURO, 0.4)); }
+        else if (p === "coins" || p === "scales") { risco([[x - 13, y], [x + 13, y]], 1.6, OURO); for (const d of [-1, 1]) { risco([[x + d * 13, y], [x + d * 13, y + 11]], 0.6, OURO); oval(x + d * 13, y + 13, 5.5, 2.8, OURO); } oval(x, y - 4, 3, 3, "#7c0c18"); }
+        else if (p === "popcorn") { for (const [a, b] of [[-4, -4], [3, -5], [0, -8], [5, -2]]) oval(x + a, y + b, 3.6, 3.6, "#c8b478"); forma([[x - 8, y - 2], [x + 8, y - 2], [x + 5, y + 13], [x - 5, y + 13]], "#6c141c"); }
+        else if (p === "pillow") forma([[x - 12, y - 7], [x, y - 3], [x + 12, y - 7], [x + 9, y + 2], [x + 12, y + 10], [x, y + 6], [x - 12, y + 10], [x - 9, y + 2]], "#8c84a4");
+        else { oval(x, y, 6, 6.6, OSSO); g.fillStyle = TINTA; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(x + d * 2.4, y - 1, 1.6, 2, 0, 0, TAU); g.fill(); } g.fillRect(x - 2.6, y + 3, 5.2, 1.4); for (let i = 0; i < 3; i++) risco([[x - 3 + i * 3, y + 7], [x - 5 + i * 5 + onda, y + 19]], 0.8, i % 2 ? "#6c1420" : "#b09858"); }
+      }
+    };
+
+    /* ---- monta o corpo de trás para a frente ---- */
+    const braçoCor = traje === "vestido" ? sombra(pano, 0.1) : manga;
+    braco(ombroE, maoE, -1, braçoCor);
+    if (!mont && traje !== "vestido") { perna(-1, peE, sombra(calca2, 0.15)); perna(1, peD, calca); }
+    if (traje === "vestido") { // hábito fechado até o chão, com contas
+      trapo([quadril[0], quadril[1] - 8], PE + 2, 9, 27, sombra(pano, 0.18), id + 11, onda * 3 - curva);
+      trapo([quadril[0], quadril[1] - 6], PE - 20, 6, 12, sombra(calca, 0.1), id + 12, onda * 2);
+      for (const d of [-1, 1]) { for (let i = 0; i < 9; i++) oval(quadril[0] + d * (5 + Math.sin(i / 8 * Math.PI) * 9), quadril[1] - 2 + i * 4.6, 1.3, 1.3, sombra(OSSO, 0.2), { borda: false, frio: false }); const y = quadril[1] + 40; risco([[quadril[0] + d * 5, y - 4], [quadril[0] + d * 5, y + 6]], 1.4, OURO); risco([[quadril[0] + d * 5 - 3, y - 1], [quadril[0] + d * 5 + 3, y - 1]], 1.4, OURO); }
+    }
+
+    /* tronco: primeiro o que há por dentro */
+    const pcx = peito[0], pcy = peito[1], qx = quadril[0], qy = quadril[1];
+    const aberto = traje === "ossada" || traje === "casaca" || traje === "gibao";
+    if (aberto) {
+      forma([[pcx - 13, om], [pcx + 13, om], [pcx + 11, pcy + 14], [qx + 7, qy], [qx - 7, qy], [pcx - 11, pcy + 14]], "#24090e", { frio: false });
+      for (let i = 0; i < 7; i++) oval(pcx + (qx - pcx) * i / 6, om + 4 + (qy - om - 4) * i / 6, 2.8, 2.1, OSSO, { frio: false }); // espinha
+      for (let i = 0; i < 6; i++) { const y = om + 6 + i * 3.9 + resp * 0.3, w = 14 - Math.abs(i - 1.5) * 1.5; for (const d of [-1, 1]) { const pts = [[pcx + d * 1.5, y + 1.5], [pcx + d * w * 0.65, y - 2], [pcx + d * w, y + 2], [pcx + d * w * 0.8, y + 6]]; g.strokeStyle = TINTA; g.lineWidth = 3; g.beginPath(); g.moveTo(...pts[0]); g.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]); g.stroke(); g.strokeStyle = i > 3 ? sombra(OSSO, 0.3) : OSSO; g.lineWidth = 1.7; g.stroke(); } }
+      forma([[pcx - 2, om + 2], [pcx + 2, om + 2], [pcx + 1, om + 20], [pcx - 1, om + 20]], OSSO);
+      forma([[qx - 10, qy - 7], [qx - 2, qy - 2], [qx + 2, qy - 2], [qx + 10, qy - 7], [qx + 8, qy + 4], [qx, qy + 7], [qx - 8, qy + 4]], sombra(OSSO, 0.15)); // bacia
+      if (anim === "cast" || id === 37) fogo(pcx, pcy + 2, demonio ? "#ff2818" : olho);
+    }
+    const borda = (x0, y0, x1, y1, d, cor) => { const pts = [[x0, y0]]; for (let i = 1; i < 7; i++) pts.push([x0 + (x1 - x0) * i / 7 + d * (i % 2 ? 3 : -0.5) * ruido(id, i + d), y0 + (y1 - y0) * i / 7]); pts.push([x1, y1]); return pts; };
+    if (traje === "gibao" || traje === "casaca") { // pano aberto no peito, deixando as costelas à mostra
+      for (const d of [-1, 1]) {
+        const lado = forma([[pcx + d * 6, om - 1], [pcx + d * 16, om + 1], [pcx + d * 13, pcy + 12], [qx + d * 9, qy - 2], [qx + d * 11, qy + 8], [qx + d * 2.5, qy + 3], ...borda(qx + d * 3, qy - 5, pcx + d * 6, om + 3, d).slice(0, -1)], d < 0 ? pano : sombra(pano, 0.18));
+        g.save(); g.clip(lado);
+        if (tk === "diamonds" || tk === "patch" || tk === "leotard") { g.fillStyle = "rgba(0,0,0,.38)"; for (let y = om, r = 0; y < qy + 10; y += 5, r++) for (let x = pcx - 20 + (r % 2) * 5; x < pcx + 22; x += 10) { g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 4, y); g.lineTo(x, y + 5); g.lineTo(x - 4, y); g.fill(); } }
+        else if (tk === "stripes") for (let x = pcx - 22; x < pcx + 24; x += 6) risco([[x, om - 2], [x + curva * 0.5, qy + 10]], 2.4, "rgba(0,0,0,.4)");
+        else if (tk === "dots") for (let i = 0; i < 22; i++) { g.fillStyle = "rgba(0,0,0,.4)"; g.beginPath(); g.arc(pcx - 16 + ruido(i, id) * 32, om + ruido(id, i) * 36, 1.7, 0, TAU); g.fill(); }
+        for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(80,12,14,.45)"; g.beginPath(); g.ellipse(pcx + (ruido(id + d, i) - 0.5) * 30, om + ruido(i, id + d) * 38, 1.5 + ruido(i, 1) * 3, 2 + ruido(1, i) * 4, 0, 0, TAU); g.fill(); }
+        g.restore();
+        risco(borda(qx + d * 3, qy - 5, pcx + d * 6, om + 3, d), 0.9, pano2);
+        for (let i = 0; i < 3; i++) oval(pcx + d * 8.5, om + 9 + i * 7, 1.3, 1.3, OURO);
+      }
+      forma([[qx - 10, qy - 6], [qx + 10, qy - 6], [qx + 10.5, qy], [qx - 10.5, qy]], "#2c1c18"); oval(qx, qy - 3, 3, 3, OURO);
+      if (traje === "casaca") for (const d of [-1, 1]) trapo([qx + d * 10, qy - 2], Math.min(PE - 8, qy + 44), 4, 9, sombra(pano, 0.12), id + d * 7, onda * 2 - curva);
+      else { trapo([qx, qy - 1], qy + 17, 10, 14, sombra(calca, 0.25), id + 31, onda * 2); }
+    } else if (traje === "ossada") {
+      forma([[qx - 10, qy - 5], [qx + 10, qy - 5], [qx + 11, qy + 2], [qx - 11, qy + 2]], sombra(pano, 0.2));
+      trapo([qx, qy], qy + 26, 9, 14, sombra(pano, 0.25), id + 41, onda * 2);
+      for (const d of [-1, 1]) risco([[pcx + d * 11, om], [pcx - d * 4, pcy + 8], [qx - d * 9, qy - 5]], 2.6, sombra(pano2, 0.25));
+    } else if (traje === "pança") {
+      const inch = resp * 0.8;
+      forma([[pcx - 20, om], [pcx + 20, om], [pcx + 19, pcy + 8], [pcx - 19, pcy + 8]], pano);
+      const barriga = oval(qx, qy - 10, 25 + inch, 22 + inch * 0.5, carne);
+      g.save(); g.clip(barriga); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? "rgba(60,80,40,.3)" : "rgba(90,30,60,.28)"; g.beginPath(); g.arc(qx - 22 + ruido(id, i) * 44, qy - 28 + ruido(i, id) * 36, 2 + ruido(i, 4) * 5, 0, TAU); g.fill(); } g.restore();
+      risco([[qx - 2, qy - 30], [qx + 4, qy - 18], [qx - 1, qy - 6], [qx + 3, qy + 8]], 1.4, "#3c080c"); for (let i = 0; i < 7; i++) risco([[qx - 4, qy - 27 + i * 5.4], [qx + 6, qy - 25 + i * 5.4]], 0.8, "#c8bca0"); // costura
+      for (const d of [-1, 1]) forma([[pcx + d * 8, om], [pcx + d * 22, om + 3], [qx + d * 27, qy - 8], [qx + d * 22, qy + 5], [qx + d * 15, qy - 2], [pcx + d * 11, pcy + 4]], pano);
+      trapo([qx, qy + 6], qy + 22, 22, 24, sombra(calca, 0.2), id + 17, onda * 2);
+    } else if (traje === "armadura") {
+      forma([[pcx - 17, om], [pcx + 17, om], [pcx + 13, pcy + 10], [qx + 7, qy - 8], [qx - 7, qy - 8], [pcx - 13, pcy + 10]], ACO);
+      risco([[pcx, om + 2], [qx, qy - 9]], 1.4, "#c8ccd8"); for (const d of [-1, 1]) { risco([[pcx + d * 2, om + 14], [pcx + d * 13, om + 7]], 1, sombra(ACO, 0.6)); for (let i = 0; i < 4; i++) oval(pcx + d * 13, om + 4 + i * 7, 0.9, 0.9, "#b8bcc8", { borda: false }); }
+      for (let i = 0; i < 3; i++) forma([[qx - 9 - i * 2, qy - 8 + i * 6], [qx + 9 + i * 2, qy - 8 + i * 6], [qx + 10 + i * 2, qy - 2 + i * 6], [qx, qy + 1 + i * 6], [qx - 10 - i * 2, qy - 2 + i * 6]], sombra(ACO, i * 0.14));
+      trapo([qx, qy], qy + 38, 5, 8, velho(s.sleeve[0], 0.2), id + 23, onda * 3);
+      fogo(pcx, om + 12, olho);
+      for (const d of [-1, 1]) { oval(pcx + d * 18, om + 1, 10, 7.5, ACO, {}, d * 0.35); forma([[pcx + d * 16, om - 5], [pcx + d * 30, om - 17], [pcx + d * 25, om]], sombra(ACO, 0.1)); forma([[pcx + d * 23, om - 2], [pcx + d * 36, om - 5], [pcx + d * 26, om + 5]], sombra(ACO, 0.2)); }
+    } else forma([[pcx - 14, om - 1], [pcx + 14, om - 1], [pcx + 8, pcy + 12], [qx + 8, qy], [qx - 8, qy], [pcx - 8, pcy + 12]], pano);
+    if (mont) { perna(-1, peE, sombra(calca2, 0.15)); perna(1, peD, calca); }
+    // ombros: farrapos ou gola
+    if (traje !== "armadura") for (const d of [-1, 1]) forma([[pcx + d * 5, om - 4], [pcx + d * 19 * gordo, om - 1], [pcx + d * 22 * gordo, om + 9], [pcx + d * 17, om + 5], [pcx + d * 15, om + 12], [pcx + d * 11, om + 4]], sombra(manga, 0.1));
+    // corrente enrolada
+    if (id % 3 === 0 || demonio) for (let i = 0; i < 13; i++) { const k = i / 12, x = pcx - 16 + 30 * k, y = om + 2 + (qy - om) * k + Math.sin(k * Math.PI) * 5; g.strokeStyle = TINTA; g.lineWidth = 2.4; g.beginPath(); g.ellipse(x, y, i % 2 ? 2.6 : 1.4, i % 2 ? 1.6 : 2.6, 0.6, 0, TAU); g.stroke(); g.strokeStyle = "#8c8890"; g.lineWidth = 1.1; g.stroke(); }
+
+    /* pescoço */
+    membro([pcx, om + 2], [cab[0], cab[1] + 7], 3.4, 2.8, traje === "ossada" || cabeca === "caveira" ? OSSO : carne);
+    for (let i = 0; i < 3; i++) risco([[cab[0] - 3, om - 5 + i * 2.6], [cab[0] + 3, om - 4.4 + i * 2.6]], 0.7, TINTA);
+    // gola de palhaço, encardida e murcha
+    if (traje !== "armadura" && cabeca !== "veu") {
+      const gola = velho(s.col[0] === "none" ? "#c8bca0" : s.col[1] || "#c8bca0", 0.35);
+      for (const camada of [1, 0]) { const pts = [[cab[0] - 7, om - 5]], m = 14; for (let i = 0; i <= m; i++) { const a = Math.PI * (1 - i / m), R = (i % 2 ? 12 : 17 + ruido(id, i + camada) * 4) - camada * 1.5; pts.push([pcx + Math.cos(a) * R * gordo, om - 2 + Math.sin(a) * R * 0.55 + camada * -2.6 + (camada ? 0 : 1)]); } pts.push([cab[0] + 7, om - 5]); const p2 = forma(pts, camada ? sombra(gola, 0.3) : gola); g.save(); g.clip(p2); for (let i = 0; i < 7; i++) risco([[cab[0], om - 7], [pcx - 20 + i * 6.6, om + 12]], 0.9, "rgba(20,4,8,.4)"); g.restore(); }
+    }
+
+    braco(ombroD, maoD, 1, braçoCor, item);
+
+    /* ---- cabeça ---- */
+    g.save(); g.translate(cab[0], cab[1] + 8); g.rotate(cabRot); g.scale(1.13, 1.13); g.translate(-cab[0], -cab[1] - 8);
+    const x = cab[0], y = cab[1] - 3;
+    const brasa = (ex, ey, r = 1.4) => { if (fechado) return risco([[ex - 2.4, ey], [ex + 2.4, ey + 0.4]], 1, TINTA); const gr = g.createRadialGradient(ex, ey, 0, ex, ey, r * 4.5); gr.addColorStop(0, olho); gr.addColorStop(1, "rgba(0,0,0,0)"); g.save(); g.globalAlpha = 0.6; g.fillStyle = gr; g.fillRect(ex - r * 5, ey - r * 5, r * 10, r * 10); g.restore(); g.fillStyle = olho; g.beginPath(); g.arc(ex, ey, r, 0, TAU); g.fill(); g.fillStyle = "#fff4d8"; g.fillRect(ex - 0.5, ey - 0.7, 0.9, 0.9); };
+    const buraco = (ex, ey, rx, ry, rot) => { g.fillStyle = "#0a0206"; g.beginPath(); g.ellipse(ex, ey, rx, ry, rot, 0, TAU); g.fill(); };
+    const dentes = (y0, larg, n, sentido, cor) => { for (let i = 0; i < n; i++) { const tx = x - larg + (i + 0.15) * larg * 2 / n, w = larg * 2 / n * 0.75, h = 2.2 + ruido(id + sentido, i) * 2.2 + (i === 1 || i === n - 2 ? 1.6 : 0); if (ruido(id, i * 3 + sentido) < 0.1) continue; g.fillStyle = cor; g.beginPath(); g.moveTo(tx, y0); g.lineTo(tx + w, y0); g.lineTo(tx + w * 0.55, y0 + h * sentido); g.lineTo(tx + w * 0.25, y0 + h * sentido * 0.8); g.fill(); } };
+    const mandibula = (cor, abre) => {
+      buraco(x, y + 8.5 + abre * 0.5, 6.4, 2.4 + abre * 0.6, 0);
+      forma([[x - 8, y + 4], [x - 6, y + 9 + abre], [x - 3, y + 13 + abre], [x + 3, y + 13 + abre], [x + 6, y + 9 + abre], [x + 8, y + 4], [x + 5.5, y + 9 + abre], [x, y + 10.5 + abre], [x - 5.5, y + 9 + abre]], sombra(cor, 0.15));
+      dentes(y + 6.6, 6.2, 8, 1, "#d8cca4"); dentes(y + 10.4 + abre, 5.2, 7, -1, "#b8a880");
+    };
+    if (cabeca === "bico") {
+      oval(x, y - 1, 10, 11.5, sombra("#8c7c64", 0.1));
+      forma([[x - 6, y + 1], [x + 6, y], [x + 7, y + 9], [x + 3, y + 22], [x - 2, y + 30], [x - 1, y + 19], [x - 6, y + 9]], "#a8987c");
+      risco([[x, y + 2], [x + 2, y + 14], [x - 1.5, y + 27]], 0.8, TINTA); for (let i = 0; i < 5; i++) risco([[x - 4 + i * 0.4, y + 6 + i * 4], [x + 5 - i, y + 5 + i * 4]], 0.7, "#3c2818");
+      for (const d of [-1, 1]) { oval(x + d * 4.8, y - 2, 4.4, 4.4, OURO); buraco(x + d * 4.8, y - 2, 3, 3, 0); brasa(x + d * 4.8, y - 2, 1.1); risco([[x + d * 3.6, y - 4.4], [x + d * 6, y - 3]], 0.6, "#dce4f4"); }
+    } else if (cabeca === "veu" || cabeca === "porcelana") {
+      const capuz = sombra(pano, 0.1);
+      if (cabeca === "veu") forma([[x - 12, y - 7], [x - 6, y - 15], [x + 6, y - 15], [x + 12, y - 7], [x + 15, y + 14], [x + 21, y + 32], [x + 11, y + 24], [x + 8, y + 6], [x - 8, y + 6], [x - 11, y + 24], [x - 21, y + 32], [x - 15, y + 14]], capuz);
+      const rosto = massa(new Path2D(`M${x - 7.5} ${y - 6} Q${x} ${y - 12} ${x + 7.5} ${y - 6} Q${x + 8.5} ${y + 4} ${x + 4} ${y + 10} Q${x} ${y + 13.5} ${x - 4} ${y + 10} Q${x - 8.5} ${y + 4} ${x - 7.5} ${y - 6} Z`), "#c4bcb4", [x - 8, y - 12, x + 10, y + 16]);
+      for (const d of [-1, 1]) { buraco(x + d * 3.6, y - 1, 2.9, 2.2, d * 0.25); brasa(x + d * 3.6, y - 0.8, 0.9); risco([[x + d * 3.6, y + 1.4], [x + d * 4, y + 5], [x + d * 3.4, y + 9]], 0.8, "#2c0c14"); risco([[x + d * 1.4, y - 5], [x + d * 6.5, y - 6]], 0.7, "#4c3438"); }
+      risco([[x - 0.6, y + 1], [x - 1, y + 4.4], [x + 0.8, y + 4.6]], 0.7, "#6c5458");
+      forma([[x - 3.4, y + 7.2], [x - 1, y + 6.4], [x, y + 7], [x + 1, y + 6.4], [x + 3.4, y + 7.2], [x, y + 8.6 + boca * 0.4]], "#4c0814", { frio: false });
+      g.save(); g.clip(rosto); risco([[x + 3, y - 12], [x + 1, y - 6], [x + 5, y - 3], [x + 4, y + 2]], 0.6, "#3c282c"); risco([[x + 5, y - 3], [x + 9, y - 1]], 0.5, "#3c282c"); g.restore();
+      for (const i of [-4, -3, 3, 4]) risco([[x + i * 1.4, y - 11], [x + i * 2.4, y - 6 + Math.abs(i) * 1.6], [x + i * 2.6, y + 2 + Math.abs(i) * 4]], 1.6, cabelo);
+      if (cabeca === "veu") forma([[x - 12, y - 5], [x - 7, y - 13], [x, y - 16], [x + 7, y - 13], [x + 12, y - 5], [x + 9, y + 3], [x + 7.5, y - 7], [x, y - 10.5], [x - 7.5, y - 7], [x - 9, y + 3]], capuz);
+    } else if (cabeca === "saco") {
+      const juta = "#8c7450";
+      const saco = forma([[x - 10, y - 8], [x - 5, y - 13], [x + 4, y - 12], [x + 11, y - 7], [x + 10, y + 7], [x + 6, y + 13], [x + 2, y + 10], [x - 4, y + 14], [x - 10, y + 7]], juta);
+      g.save(); g.clip(saco); for (let i = -14; i < 16; i += 2.4) { risco([[x + i, y - 15], [x + i + 2, y + 15]], 0.5, "rgba(30,16,4,.4)"); risco([[x - 14, y + i], [x + 14, y + i + 1]], 0.5, "rgba(30,16,4,.35)"); } g.restore();
+      for (const [d, r] of [[-1, 3.4], [1, 2.6]]) { buraco(x + d * 4.4, y - 1, r + 1, r + 1.2, 0); oval(x + d * 4.4, y - 1, r, r, "#241418"); risco([[x + d * 4.4 - 1.6, y - 2.6], [x + d * 4.4 + 1.6, y + 0.6]], 0.6, "#a89878"); risco([[x + d * 4.4 + 1.6, y - 2.6], [x + d * 4.4 - 1.6, y + 0.6]], 0.6, "#a89878"); }
+      brasa(x - 4.4, y - 1, 0.8);
+      buraco(x, y + 7, 7, 1.6 + boca * 0.35, 0.05); for (let i = -3; i <= 3; i++) risco([[x + i * 2.1, y + 4.6 - (i % 2) * 0.6], [x + i * 2.1 + (ruido(id, i) - 0.5), y + 9.6 + boca * 0.4]], 0.9, "#1c0c08");
+    } else {
+      const cor = cabeca === "caveira" ? OSSO : carne;
+      const cranio = massa(new Path2D(`M${x - 9.5} ${y - 3} Q${x - 11} ${y - 14} ${x} ${y - 14} Q${x + 11} ${y - 14} ${x + 9.5} ${y - 3} Q${x + 10.5} ${y + 1} ${x + 7.5} ${y + 2.5} Q${x + 7} ${y + 7} ${x + 4.5} ${y + 7.5} L${x - 4.5} ${y + 7.5} Q${x - 7} ${y + 7} ${x - 7.5} ${y + 2.5} Q${x - 10.5} ${y + 1} ${x - 9.5} ${y - 3} Z`), cor, [x - 11, y - 14, x + 13, y + 9]);
+      g.save(); g.clip(cranio);
+      for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? "rgba(40,50,20,.28)" : "rgba(80,20,40,.24)"; g.beginPath(); g.arc(x - 10 + ruido(id, i) * 20, y - 14 + ruido(i, id) * 22, 1 + ruido(i, 7) * 2.6, 0, TAU); g.fill(); }
+      for (const d of [-1, 1]) { g.fillStyle = "rgba(12,2,8,.55)"; g.beginPath(); g.ellipse(x + d * 7.4, y + 4, 2.6, 4, d * 0.4, 0, TAU); g.fill(); } // bochecha funda
+      risco([[x - 3, y - 14], [x - 1.5, y - 10], [x - 4, y - 8], [x - 3, y - 6]], 0.6, sombra(cor, 0.65));
+      g.restore();
+      for (const d of [-1, 1]) {
+        buraco(x + d * 4.4, y - 2.6, 3.7, 3.2, d * 0.28);
+        risco([[x + d * 0.8, y - 5], [x + d * 4.5, y - 7], [x + d * 8.6, y - 5]], 1.5, sombra(cor, 0.45)); risco([[x + d * 1.4, y - 6.4], [x + d * 6, y - 7.8]], 0.6, luz(cor, 0.35));
+        brasa(x + d * 4.2, y - 2.4, d > 0 && id % 2 ? 0.8 : 1.25);
+        if (cabeca === "cadaver" && s.mk[0] !== "none") { const m = velho(s.mk[1] || "#7c1c24", 0.15); forma([[x + d * 4.4 - 1, y - 11], [x + d * 4.4 + 1, y - 11], [x + d * 4.4, y - 7.4]], m, { borda: false, frio: false }); risco([[x + d * 4.4, y + 0.8], [x + d * 4.8, y + 5.6]], 1.3, m); }
+      }
+      if (cabeca === "caveira") { buraco(x - 1.1, y + 2.4, 0.95, 1.9, 0.45); buraco(x + 1.1, y + 2.4, 0.95, 1.9, -0.45); }
+      else if (s.nose && s.nose !== "skull") { oval(x + 0.2, y + 2, 2.6, 2.4, velho(s.nose === "point" ? "#a81820" : s.nose, 0.2)); risco([[x - 1, y + 1], [x + 1.6, y + 3]], 0.6, TINTA); }
+      mandibula(cor, boca);
+      if (cabeca === "cadaver") { risco([[x - 7.5, y + 6], [x - 10, y + 1], [x - 9, y - 2]], 0.7, "#3c0a10"); risco([[x + 7.5, y + 6], [x + 10, y + 1]], 0.7, "#3c0a10"); for (let i = 0; i < 3; i++) risco([[x - 10.5 + i, y + 4 - i * 2], [x - 7.5 + i, y + 5 - i * 2]], 0.6, TINTA); g.fillStyle = "rgba(100,10,14,.75)"; g.fillRect(x + 3.5, y + 11 + boca, 1, 3 + (q % 3)); }
+      if (demonio) { for (const d of [-1, 1]) { forma([[x + d * 5, y - 11], [x + d * 13, y - 15], [x + d * 18, y - 24], [x + d * 14, y - 35], [x + d * 24, y - 26], [x + d * 22, y - 13], [x + d * 9, y - 5]], "#3c1014"); for (let i = 0; i < 4; i++) risco([[x + d * (12 + i * 2), y - 13 - i * 5], [x + d * (19 + i), y - 15 - i * 5]], 0.8, TINTA); } brasa(x, y - 10, 1); }
+    }
+    /* chapéus, gastos e tortos */
+    if (cabeca !== "veu") {
+      if (ck === "jester" || ck === "nightcap" || ck === "cone") {
+        const pontas = ck === "jester" ? [[-1, chapeu], [1, chapeu2]] : [[1, chapeu]];
+        for (const [d, cor] of pontas) { const fim = [x + d * (ck === "cone" ? 9 : 24) + onda * d, y + (ck === "cone" ? -34 : 5 + onda * d * 2)]; const p3 = new Path2D(); p3.moveTo(x - d, y - 12); p3.quadraticCurveTo(x + d * 16, y - (ck === "cone" ? 22 : 28), fim[0], fim[1]); p3.quadraticCurveTo(x + d * 14, y - 13, x + d * 10, y - 5); p3.closePath(); massa(p3, cor, [x - 26, y - 30, x + 26, y + 4]); risco([[x + d * 3, y - 14], [x + d * 13, y - 19], [fim[0] - d, fim[1] - 5]], 0.6, "rgba(255,230,200,.25)"); oval(fim[0], fim[1] + 2.6, 3, 3, OURO); risco([[fim[0] - 2, fim[1] + 3.4], [fim[0] + 2, fim[1] + 3.4]], 0.8, TINTA); }
+        forma([[x - 10.5, y - 7], [x - 7, y - 13], [x, y - 15], [x + 7, y - 13], [x + 10.5, y - 7], [x + 5, y - 10.5], [x, y - 8.5], [x - 5, y - 10.5]], sombra(chapeu, 0.15));
+      } else if (ck === "top" || ck === "plague") {
+        const alto = ck === "top" ? 27 : 17;
+        forma([[x - 8, y - 11], [x - 9.5, y - 11 - alto], [x - 2, y - 13 - alto], [x + 10, y - 9 - alto], [x + 8.5, y - 11]], chapeu);
+        forma([[x - 8.4, y - 16], [x + 9, y - 16], [x + 8.6, y - 11.5], [x - 8, y - 11.5]], sombra(chapeu2, 0.15));
+        forma([[x - (ck === "top" ? 17 : 22), y - 9], [x - 7, y - 13], [x + 7, y - 13], [x + (ck === "top" ? 18 : 23), y - 10], [x + 7, y - 8], [x - 6, y - 8]], sombra(chapeu, 0.1));
+        risco([[x - 5, y - 12 - alto], [x - 2, y - 4 - alto], [x - 6, y - alto]], 0.7, TINTA);
+      } else if (ck === "helm") {
+        forma([[x - 12, y + 8], [x - 11, y - 11], [x - 5, y - 17], [x + 5, y - 17], [x + 11, y - 11], [x + 12, y + 8], [x + 6, y + 12], [x, y + 9], [x - 6, y + 12]], sombra(ACO, 0.1));
+        buraco(x, y - 2.4, 8.6, 2, 0); risco([[x, y - 1], [x, y + 8]], 1.6, TINTA); brasa(x - 4, y - 2.4, 1.1); brasa(x + 4, y - 2.4, 1.1);
+        for (const d of [-1, 1]) forma([[x + d * 8, y - 12], [x + d * 17, y - 20], [x + d * 17, y - 31], [x + d * 21, y - 19], [x + d * 12, y - 7]], sombra(OSSO, 0.2));
+        forma([[x - 1.5, y - 17], [x, y - 31], [x + 1.5, y - 17]], ACO); for (let i = 0; i < 4; i++) risco([[x + 5 + i * 1.4, y + 2], [x + 5 + i * 1.4, y + 7]], 0.6, TINTA);
+      } else if (ck === "mini") { forma([[x + 2, y - 13], [x + 5, y - 28], [x + 14, y - 26], [x + 12, y - 11]], chapeu); forma([[x - 1, y - 13], [x + 16, y - 10], [x + 15, y - 8], [x - 1, y - 11]], sombra(chapeu, 0.2)); }
+      else if (ck === "beret") { forma([[x - 13, y - 9], [x - 11, y - 16], [x + 3, y - 19], [x + 15, y - 14], [x + 10, y - 9]], chapeu); risco([[x + 2, y - 19], [x + 3, y - 23]], 1.6, chapeu); }
+      // mechas soltas por cima da testa
+      if (hk !== "none" && ck !== "helm" && cabeca !== "caveira") for (let i = 0; i < 9; i++) { const d = i % 2 ? 1 : -1, bx = x + d * (5 + ruido(i, id) * 5); risco([[bx, y - 11], [bx + d * (2 + ruido(id, i) * 4), y - 3], [bx + d * ruido(i, 3) * 5, y + 5 + ruido(i, 8) * 9 + onda]], 0.6, i % 3 ? sombra(cabelo, 0.2) : luz(cabelo, 0.15)); }
+    }
+    g.restore();
+
+    acabamento(c, g);
+    return c;
+  }
+
+  /* grão de pintura, pés no escuro e um contorno fino: o que tira o ar de desenho */
+  function acabamento(c, g) {
+    const w = c.width, h = c.height, d = g.getImageData(0, 0, w, h), o = d.data, cheio = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) cheio[i] = o[i * 4 + 3] > 120 ? 1 : 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, p = i * 4;
+      if (cheio[i]) {
+        const r = ruido(x >> 1, y >> 1), s = ruido(x * 3 + 1, y), grao = (r - 0.5) * 22 + (s > 0.965 ? -34 : s < 0.012 ? 22 : 0), chao = y > h * 0.62 ? 1 - (y / h - 0.62) * 0.8 : 1;
+        for (let k = 0; k < 3; k++) { const v = (o[p + k] * 1.12 - 8 + grao) * chao; o[p + k] = Math.round(v / 9) * 9; }
+      } else if (x > 0 && cheio[i - 1] || x < w - 1 && cheio[i + 1] || y > 0 && cheio[i - w] || y < h - 1 && cheio[i + w]) { o[p] = 10; o[p + 1] = 2; o[p + 2] = 10; o[p + 3] = 235; }
+    }
+    g.putImageData(d, 0, 0);
+  }
+
+  return {
+    chefe(s, id, anim, q, n, pisca) {
+      const key = `${id}:${anim}:${q}:${pisca}`; let c = cache.get(key);
+      if (c) { cache.delete(key); cache.set(key, c); return c; }
+      c = desenha(s, id, anim, q, n, pisca); cache.set(key, c);
+      if (cache.size > 420) cache.delete(cache.keys().next().value); // guarda só o que foi usado há pouco
+      return c;
+    }
+  };
+})();
 
 /* ===== criaturas e moradores (traço gótico) ===== */
 const Mobs = (() => {
