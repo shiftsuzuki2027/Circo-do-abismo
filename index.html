@@ -163,6 +163,12 @@ header h1{font-weight:400;font-size:15px;color:#d8b878;text-shadow:0 2px 0 #4c0c
 #fullbtn{position:absolute;right:8px;top:8px;z-index:3;width:38px;height:38px;border-radius:10px;border:1px solid #8c6c38;background:rgba(20,6,18,.7);color:#f0d090;font:20px/1 system-ui;display:none}
 @media not all and (orientation:landscape) and (max-height:600px){[data-scene=atr] #panel{max-height:63%}}
 [data-scene=atr] .hub{gap:7px}[data-scene=atr] .hub .tile{padding:6px 5px;min-height:0;gap:0}[data-scene=atr] .hub .tile em{font-size:21px}[data-scene=atr] .hub .tile span{font-size:11px}[data-scene=atr] .hub .tile:last-child{grid-column:span 2}
+[data-scene=hell] #panel{padding:8px}[data-scene=hell] #panel .row{margin-top:0;margin-bottom:6px}
+@media not all and (orientation:landscape) and (max-height:600px){[data-scene=hell] #panel{max-height:46%}}
+.ifala{background:#f2e6cc;color:#1c0c14;border-radius:10px;padding:8px 10px;border:2px solid #8c6c38}.ifala p{margin:6px 0 0;font-size:14px;line-height:1.35}.icab{display:flex;gap:8px;align-items:center}.icab canvas{width:34px;height:40px;flex:none}.icab b{display:block;font-size:13px}.icab small{display:block;font-size:11px;opacity:.75}
+.iopts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}.iopts button{min-height:34px;padding:4px 6px;font-size:13px}
+#modal .btn.wide+.row{margin-top:10px}
+.ipag{text-align:left;border-bottom:1px solid #5c4424;padding:6px 0}.ipag b{color:#ffd978}.ipag p{margin:3px 0 0;font-size:13px;line-height:1.35}
 [data-scene=stage] #fullbtn{display:block}
 [data-scene=stage] #panel{max-height:31%;padding:6px 10px}
 [data-scene=stage] #panel .hint{display:none}
@@ -4487,6 +4493,25 @@ const Sound = (() => {
     guincho: () => { tone(900, 0.09, { type: "square", vol: 0.04, to: 1700, cut: 3000 }); tone(1700, 0.16, { type: "square", vol: 0.04, to: 500, at: 0.09, cut: 3000 }); },
     almofada: () => { tone(110, 0.3, { type: "sawtooth", vol: 0.08, to: 70, vib: 0.25, cut: 500, rev: 0.1 }); },
     ronco: () => { tone(85, 0.6, { type: "sawtooth", vol: 0.04, to: 120, cut: 350, attack: 0.3 }); tone(900, 0.35, { type: "sine", vol: 0.012, to: 600, at: 0.7 }); },
+    /* resmungo de diabrete: sílabas agudinhas passando por dois "formantes", como uma boca minúscula */
+    imp: o => {
+      const { tom = 1, humor = "fala", vol = 1, n = 1 } = o || {};
+      let s = (n % 233280) + 1; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      const VOGAIS = [[900, 1500], [500, 2200], [350, 2700], [600, 1000], [400, 800]];
+      const conf = { fala: [3 + (n % 4), 0.085, 520, 0], riso: [6, 0.075, 640, 0], grito: [2, 0.17, 760, 0], choro: [4, 0.16, 600, 0.06], canto: [5, 0.14, 480, 0.02], come: [5, 0.07, 300, 0], ronco: [2, 0.35, 150, 0.05], arroto: [1, 0.28, 170, 0.1] }[humor] || [3, 0.09, 520, 0];
+      const [qtd, dur, base, vib] = conf, NOTAS = [1, 1.125, 1.25, 1.5, 1.333];
+      for (let i = 0; i < qtd; i++) {
+        const t = ac.currentTime + i * dur * 0.95, vg = humor === "riso" ? VOGAIS[i % 2 ? 1 : 0] : VOGAIS[Math.floor(r() * 5)];
+        const f = base * tom * (humor === "canto" ? NOTAS[Math.floor(r() * 5)] : humor === "choro" ? 1.2 - i * 0.08 : humor === "riso" ? 1.15 - i * 0.04 + (i % 2) * 0.12 : 0.82 + r() * 0.42);
+        const osc = ac.createOscillator(), g = ac.createGain(); osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(f * (r() < 0.5 ? 0.86 : 1.16), t); osc.frequency.exponentialRampToValueAtTime(f, t + dur * 0.35); osc.frequency.exponentialRampToValueAtTime(f * (humor === "grito" ? 1.45 : humor === "choro" ? 0.72 : i === qtd - 1 ? 1.25 : 0.92), t + dur);
+        if (vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 9; lg.gain.value = f * vib; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur); }
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.085 * vol, t + 0.012); g.gain.setValueAtTime(0.085 * vol, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.93);
+        for (const [fr, q] of [[vg[0] * tom, 5], [vg[1] * tom, 8]]) { const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fr; bp.Q.value = q / 2; osc.connect(bp); bp.connect(g); }
+        g.connect(sfxBus); osc.start(t); osc.stop(t + dur);
+        if (r() < 0.45 && humor !== "ronco") hiss(0.025, { vol: 0.03 * vol, freq: 2200 + r() * 2600, at: i * dur * 0.95 }); // consoante
+      }
+    },
     voz: n => { const base = 250 + (n % 11) * 38, qtd = 3 + (n % 3); for (let i = 0; i < qtd; i++) { const f = base * (1 + ((n >> i) % 5 - 2) * 0.09); tone(f, 0.065, { type: "square", vol: 0.022, at: i * 0.075, to: f * (i % 2 ? 1.25 : 0.82), cut: 1900, rev: 0.15 }); } },
     prato: () => { hiss(1.4, { vol: 0.13, freq: 6500, type: "highpass" }); tone(90, 0.3, { type: "sine", vol: 0.2, to: 40 }); },
     rufo: () => { for (let i = 0; i < 34; i++) hiss(0.05, { vol: 0.025 + i * 0.0026, freq: 1100, at: i * 0.033 }); },
@@ -4514,6 +4539,9 @@ const Sound = (() => {
     rpg: { bpm: 172, bar: 8, inst: "calliope", drum: "drive",
       mel: [76, _, 75, 76, 79, _, 76, _, 71, _, 74, 73, 72, _, 71, _, 72, _, 76, _, 79, 78, 77, 76, 75, _, 71, _, 66, _, _, _, 76, _, 79, _, 83, _, 82, 81, 79, _, 76, _, 72, _, 76, _, 78, 79, 78, 76, 75, 76, 75, 71, 76, _, _, _, 64, _, _, _],
       bass: [40, 40, 36, 35, 40, 36, 35, 40], chord: [[55, 59], [55, 59], [55, 60], [54, 57], [55, 59], [55, 60], [54, 59], [55, 59]] },
+    inferno: { bpm: 132, bar: 6, inst: "calliope", drum: "waltz", sinistro: true, // valsa do inferno: lá menor torta, caixinha de música e órgão
+      mel: [69, _, 72, _, 76, _, 75, _, 76, _, 72, _, 69, _, 68, _, 69, _, 65, _, _, _, _, _, 71, _, 74, _, 77, _, 76, _, 74, _, 71, _, 72, 71, 70, 69, 68, _, 69, _, _, _, _, _, 81, _, 80, _, 79, _, 78, _, 77, _, 76, _, 77, _, 74, _, 70, _, 69, _, _, _, _, _, 76, _, 77, _, 76, _, 75, _, 76, _, 80, _, 81, _, 76, _, 72, _, 69, _, _, _, 57, _],
+      bass: [45, 45, 45, 50, 50, 50, 40, 45, 45, 44, 50, 46, 45, 40, 45, 45], chord: [[57, 60], [57, 60], [57, 60], [57, 62], [56, 62], [56, 62], [56, 59], [57, 60], [57, 60], [56, 60], [57, 62], [58, 62], [57, 60], [56, 59], [57, 60], [57, 60]] },
     sneak: { bpm: 104, bar: 8, inst: "pluck", drum: "tick",
       mel: [62, _, _, 65, _, _, 68, 67, _, _, 65, _, 62, _, _, _, 62, _, _, 65, _, _, 69, 68, _, _, 65, _, 61, _, _, _, 74, _, _, 73, _, _, 72, 71, _, _, 68, _, 65, _, _, _, 69, 68, 67, _, 65, _, 63, _, 62, _, _, _, _, _, _, _],
       bass: [38, 38, 43, 37, 38, 41, 43, 38], chord: [[_, _]] }
@@ -4533,6 +4561,11 @@ const Sound = (() => {
           hiss(0.035, { vol: 0.01, freq: 6000, abs: nextAt, bus: musBus });
         } else tone(N(m), d * 1.5, w({ type: "triangle", vol: 0.1, rev: 0.7 }));
       }
+      if (s.sinistro) { // caixinha de música desafinada por cima, e um bordão grave por baixo
+        if (m !== null && bar % 4 >= 2) tone(N(m + 12) * 1.012, d * 2.2, w({ type: "sine", vol: 0.028, attack: 0.004, rev: 0.9, at: d * 0.5 }));
+        if (i % 24 === 0) tone(N(s.bass[bar % s.bass.length] - 12), d * 20, w({ type: "sawtooth", vol: 0.018, cut: 320, attack: 0.4, vib: 0.02, rev: 0.5 }));
+        if (i % 48 === 44) tone(N(88), d * 5, w({ type: "sine", vol: 0.04, to: N(76), vib: 0.06, rev: 0.9 })); // risada distante
+      }
       const root = s.bass[bar % s.bass.length], half = s.bar / 2;
       const boom = s.drum === "waltz" ? beat === 0 : s.drum === "tick" ? beat % 4 === 0 : beat % half === 0;
       const chick = s.drum === "waltz" ? beat === 2 || beat === 4 : s.drum === "tick" ? false : beat % 4 === 2;
@@ -4547,7 +4580,7 @@ const Sound = (() => {
     }
   }
 
-  const ultimo = {}, MIN = { passo: 0.17, voz: 0.35, apito: 0.5, zum: 0.22, brilho: 0.4, guincho: 0.25, almofada: 1.5, ronco: 1.8, pop: 0.08, click: 0.06 };
+  const ultimo = {}, MIN = { imp: 0.22, passo: 0.17, voz: 0.35, apito: 0.5, zum: 0.22, brilho: 0.4, guincho: 0.25, almofada: 1.5, ronco: 1.8, pop: 0.08, click: 0.06 };
   return {
     init,
     play(name) { pedida = name; if (travada && name !== "abertura") return; if (song === name) return; song = name; step = 0; nextAt = 0; },
@@ -5529,6 +5562,7 @@ function sanitize(raw) {
   if (!Array.isArray(s.ring)) s.ring = [];
   s.ring = s.ring.map(Number).filter(id => owned[id]).slice(0, 7);
   if (typeof s.pet !== "string" || !s.pets[s.pet]) s.pet = "";
+  { const v = s.inferno && typeof s.inferno === "object" ? s.inferno : {}, lista = x => Array.isArray(x) ? x : []; s.inferno = { pag: [...new Set(lista(v.pag).filter(n => Number.isInteger(n) && n >= 0 && n < 15))], seg: [...new Set(lista(v.seg).filter(k => typeof k === "string"))].slice(0, 9), andar: int(v.andar, 0), visto: v.visto ? 1 : 0, roda: typeof v.roda === "string" ? v.roda : "", ouro: v.ouro && typeof v.ouro === "object" ? v.ouro : {}, ouviu: v.ouviu && typeof v.ouviu === "object" ? v.ouviu : {} }; }
   if (!s.atr || typeof s.atr !== "object") s.atr = {};
   for (const k in s.atr) s.atr[k] = int(s.atr[k], 0);
   if (!s.cenarios || typeof s.cenarios !== "object") s.cenarios = {};
@@ -5620,8 +5654,8 @@ function tagarela(text) {
   ditos.set(text, t);
   if (ditos.size > 60) ditos.delete(ditos.keys().next().value);
 }
-function bubble(g, text, x, y, w, bg = "#f2e6cc", top = 6) {
-  tagarela(String(text));
+function bubble(g, text, x, y, w, bg = "#f2e6cc", top = 6, mudo) {
+  if (!mudo) tagarela(String(text)); // os diabretes têm voz própria
   const p = screenPoint(g, x, y), t = screenPoint(g, x, top);
   bubbles.push({ text: String(text), x: p.x, y: p.y, bg, top: Math.max(6, t.y) });
 }
@@ -5684,7 +5718,7 @@ function resize() {
   canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
   if (scene && scene.resize) scene.resize();
 }
-const GAMES = ["atr", "camp", "battle", "rpg", "inv", "march", "poker", "bj"];
+const GAMES = ["hell", "atr", "camp", "battle", "rpg", "inv", "march", "poker", "bj"];
 function go(name) {
   if (name === sceneName) return;
   if (Guia.falta(name) > 0) return void UI.toast(`🔒 Vença mais ${Guia.falta(name)} fase(s) ou onda(s) para abrir`);
@@ -7944,9 +7978,10 @@ scenes.book = (() => {
 const curtain = (g, w, h, t) => { Scenery.tent(g, w, h, t, 0); g.fillStyle = "rgba(10,2,24,.5)"; g.fillRect(0, 0, w, h); };
 
 scenes.games = (() => {
-  const LIST = [["atr", "👁️", "Atrações em 1ª Pessoa", "Trem-fantasma, vigia e mais"], ["camp", "🎪", "A Caravana do Abismo", "Campanha: 10 capítulos e 10 chefes"], ["battle", "⚔️", "Batalha", "Ondas de monstros"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
+  const LIST = [["hell", "🔥", "Inferno de Lona", "Visite o submundo dos seus palhaços"], ["atr", "👁️", "Atrações em 1ª Pessoa", "Trem-fantasma, vigia e mais"], ["camp", "🎪", "A Caravana do Abismo", "Campanha: 10 capítulos e 10 chefes"], ["battle", "⚔️", "Batalha", "Ondas de monstros"], ["rpg", "🗺️", "RPG", "Uma noite no abismo"], ["inv", "😈", "Invasão", "Saque para móveis"], ["march", "🥁", "Marcha", "O desfile contra o exército"], ["poker", "♠️", "Pôquer", "Mesa dos palhaços"], ["bj", "🃏", "Vinte e Um", "Blackjack com plateia"]];
   /* cada mesa de jogo com sua cor, o seu recorde e o selo de quem roda a noite toda */
   const EXTRA = {
+    hell: ["#b8341c", () => state.inferno.visto ? `📜 ${state.inferno.pag.length}/15` : "NOVO"],
     atr: ["#8c2c8c", () => Object.keys(state.atr).length ? "5 atrações" : "NOVO"],
     camp: ["#b8902c", () => { const n = Object.keys(state.camp?.feito || {}).length; return n ? `História ${Math.round(n / 60 * 100)}%` : "NOVO"; }],
     battle: ["#a8304c", () => `Onda ${state.wave || 1}`], rpg: ["#6c3cb0", () => state.rpgBest ? `Recorde ${Math.floor(state.rpgBest / 60)}min` : "Novo: armas e baús", true],
@@ -7959,7 +7994,7 @@ scenes.games = (() => {
       if (!scenes[id]) continue;
       const [cor, info, noite] = EXTRA[id] || ["#6c3cb0", () => ""];
       const b = UI.button("", () => go(id), "tile"); b.style.setProperty("--cor", cor); b.append(el("em", "", icon), el("b", "", name), el("span", "", sub), el("small", "", info()));
-      if (id === "camp" || id === "atr") b.classList.add("destaque");
+      if (id === "camp" || id === "atr" || id === "hell") b.classList.add("destaque");
       if (noite) b.append(el("i", "selo", "🌙 noite toda"));
       if (Guia.falta(id)) { b.classList.add("trancado"); b.querySelector("small").textContent = `🔒 faltam ${Guia.falta(id)} vitórias`; }
       grid.append(b);
@@ -12054,6 +12089,887 @@ scenes.atr = (() => {
   };
 })();
 
+/* ===== INFERNO DE LONA: andares, salas, ofícios de cada palhaço e o Livro do Abismo ===== */
+const INFERNO = (() => {
+  /* cada andar tem quatro salas: noroeste, nordeste, sudoeste, sudeste */
+  const ANDARES = [
+    { nome: "Saguão das Almas", icon: "🎟️", parede: "listras", cores: ["#6e1426", "#c8b48c"], chao: ["#2a1016", "#46202a"], teto: ["#0c0206", "#3c0c18"],
+      salas: [["Bilheteria", ["guiche", "relogio", "fila", "sino"]], ["Dormitório", ["cama", "cama", "vela", "urso"]], ["Sala dos Lampiões", ["lampiao", "lampiao", "gaiola", "vela"]], ["Cofre", ["bau", "moedas", "moedas", "cofre"]]] },
+    { nome: "Cozinha do Caldeirão", icon: "🍲", parede: "tijolo", cores: ["#6c3020", "#2c100c"], chao: ["#2c1a10", "#4c3020"], teto: ["#100402", "#3c1808"],
+      salas: [["Cozinha", ["caldeirao", "pipoqueira", "panelas", "bolo"]], ["Refeitório", ["mesa", "mesa", "bolo", "candelabro"]], ["Fornalha", ["fornalha", "carvao", "chamine", "carvao"]], ["Câmara Fria", ["gelo", "gelo", "boneco", "gelo"]]] },
+    { nome: "Oficinas do Abismo", icon: "🔧", parede: "madeira", cores: ["#4c3424", "#241408"], chao: ["#1c1614", "#342a24"], teto: ["#080604", "#241a10"],
+      salas: [["Ateliê", ["maquina", "manequim", "tina", "carretel"]], ["Oficina de Gente", ["engrenagem", "bancada", "relogio", "bota"]], ["Enfermaria", ["maca", "frascos", "esqueleto", "frascos"]], ["Teatro de Marionetes", ["teatrinho", "marionete", "ampulheta", "marionete"]]] },
+    { nome: "O Grande Teatro", icon: "🎭", parede: "damasco", cores: ["#3c1450", "#8c5cb0"], chao: ["#1a0c24", "#30183c"], teto: ["#06020c", "#24083c"],
+      salas: [["Palco", ["cortina", "microfone", "holofote", "rosas"]], ["Camarim dos Espelhos", ["espelho", "espelho", "cabide", "penteadeira"]], ["Salão do Trapézio", ["trapezio", "rede", "ossos", "corda"]], ["Sala de Música", ["orgao", "caixa", "harpa", "disco"]]] },
+    { nome: "A Cratera", icon: "🔥", parede: "rocha", cores: ["#2c1410", "#ff5418"], chao: ["#180808", "#30100c"], teto: ["#140000", "#5c1000"],
+      salas: [["Sala do Trono", ["trono", "candelabro", "pena", "telefone"]], ["Quartel", ["tambor", "canhao", "alvo", "estandarte"]], ["Jardim de Ossos", ["lapide", "lapide", "arvore", "foice"]], ["Lago de Breu", ["lago", "barco", "cartas", "ancora"]]] },
+  ];
+  /* id: [andar, sala, cargo, ícone, o que faz, falas de serviço, segredo] */
+  const J = {};
+  const P = (id, a, s, cargo, ic, faz, falas, seg) => (J[id] = { a, s, cargo, ic, faz, falas: falas.split("|"), seg });
+  P(1, 0, -1, "Distribuidor de Balões Tristes", "🎈", "Entrego um balão pra cada alma que chega. O balão já vem murcho, pra ninguém se sentir diferente.", "Próximo! ...Não tem próximo. Aguardo.|Um balão por alma. Dois se a alma chorar bonito.|Soprei um balão sorrindo. Estourou de susto.|Bem-vindo ao Inferno. Não repara a bagunça, é permanente.", "Os balões que sobem não somem. Vão parar no teto do mundo de cima. Tem um anjo que coleciona.");
+  P(2, 2, 0, "Alfaiate de Sorrisos", "🪡", "Remendo quem chega descosturado. Sorriso torto eu faço de graça, sorriso reto tem taxa.", "Ponto cruz, ponto atrás, ponto final.|Quem mexeu na minha linha vermelha?|Fica parado. A alma sempre se mexe na prova.|Essa bainha é de fantasma. Não tem onde segurar.", "A lona do circo é toda remendada. Cada remendo é a roupa de alguém que decidiu ficar.");
+  P(3, 3, 2, "Professora de Quedas", "🪢", "Ensino os recém-chegados a cair. Aqui embaixo é a única matéria que reprova.", "Cai com elegância! De novo!|Quarenta e oito quedas esta semana. Recorde pessoal.|A corda tá podre. Ótimo, treina o susto.|Rede? Rede é pra peixe.", "O chão do Inferno é macio em três lugares. Só conto pra quem cair nos outros antes.");
+  P(4, 3, 2, "Arrumadora de Esqueletos", "🦴", "Equilibro os ossos que ninguém veio buscar. Se empilhar direito, eles param de reclamar.", "Fêmur com fêmur, tíbia com... eu.|Não espirra! Levei a manhã toda.|Sobrou uma costela. De quem é?|Esse crânio piscou. Vou fingir que não vi.", "O esqueleto do antigo dono do circo está aqui. Aplaude quando pensa que não tem ninguém.");
+  P(5, 1, 2, "Foguista de Cinzas", "🔥", "Era pra eu acender a fornalha. Eu só produzo cinza, então tempero a fumaça.", "Fuuu... é, só cinza de novo.|A fornalha apagou? Não, sou eu chegando.|Cinza sabor churrasco, servida à vontade.|Tossir é aplaudir pra dentro.", "A fornalha não queima almas. Queima as piadas ruins. Por isso nunca falta lenha.");
+  P(6, 1, 1, "Sineiro do Almoço", "🔔", "Toco os chocalhos na hora da comida. Também fora dela, pra confundir.", "Tá na mesa! Não tá. Hehe.|Chac-chac! Quem não vier come o ar do Gaspar.|Toquei um ritmo tão bom que a sopa dançou.|Três cemitérios me expulsaram. O Inferno me contratou.", "Um dos meus chocalhos responde quando eu toco. Não fui eu que pus nada dentro.");
+  P(7, 2, 2, "Agulha de Plantão", "📌", "Aplico injeção na enfermaria. Não preciso de seringa, é só eu tossir.", "Próximo! Relaxa o braço. E a perna. E a alma.|Engoli a receita junto. Vou lembrar de cabeça.|Vem cá que o ímã me pegou de novo.|Só uma picadinha. Ou quarenta.", "O Doutor Bico nunca tira a máscara. Eu já vi o que tem embaixo: outra máscara, menor.");
+  P(8, 0, 0, "Bilheteiro do Fim", "🎫", "Confiro o ingresso de quem morre. Sem ingresso, a alma volta pra fila do mundo.", "Ingresso, por favor. Obrigado. Isso é um dente.|Meia-entrada só pra quem morreu pela metade.|Não vejo nada. Passa. Passa todo mundo.|Perdi meu rosto numa aposta. O ingresso eu não perco.", "Todo mundo que desce tem um ingresso no bolso. Ninguém lembra de ter comprado.");
+  P(9, 0, 1, "Zelador do Sono", "🧹", "Varro os sonhos que caem da cama. Junto tudo e devolvo, às vezes trocado.", "Shhh. Tem gente morta dormindo.|Quem trouxe vela? Apaga! Sou de serragem!|Varri um pesadelo. Ele mordeu a vassoura.|Soneca roncou e levou metade de mim.", "Os sonhos daqui têm cheiro. Saudade cheira a bolo. Culpa cheira a meia.");
+  P(10, 3, 2, "Acrobata de Mala", "🧳", "Mostro que dá pra caber em qualquer lugar. Útil em dia de superlotação.", "Dobra, vira, encaixa. Pronto, sumi.|Alguém viu minha coluna? Era comprida.|Três mortais e nenhum voltar.|Não desdobro sem café.", "Dentro da minha mala tem um corredor. Nunca cheguei no fim.");
+  P(11, 3, 3, "Flautista dos Boatos", "🎶", "Toco baixinho no ouvido das paredes. Elas respondem com fofoca.", "Fiiiu... a parede disse que você tem meia furada.|Segredo novo! Ninguém pode saber. Vou tocar alto.|Essa nota fez o vizinho confessar.|Psiu. O chão tá te ouvindo.", "Tem uma parede falsa em cada andar. Elas riem quando alguém encosta.");
+  P(12, 1, 0, "Pipoqueiro do Abismo", "🍿", "Faço a pipoca oficial. O sal é de lágrima colhida na hora.", "Estoura, estoura! Essa gritou. Normal.|Pipoca quentinha, cinza no ponto!|Manteiga extra? É suor de fantasma.|O grão que não estoura a gente chama de filósofo.", "Cada grão que estoura é uma risada que alguém segurou em vida.");
+  P(13, 0, 0, "Fiscal do Silêncio", "🤫", "...", "...|(empurra uma porta que não existe)|(aponta para você, depois para o relógio)|(está preso de novo, e gostando)", "(ele escreve no ar, ao contrário): O DONO ESCUTA QUANDO NINGUÉM RI.");
+  P(14, 2, 0, "Tintureiro de Lágrimas", "💧", "Tinjo as cortinas do teatro. Roxo é lágrima velha, azul é lágrima de hoje.", "Chora aqui no balde, por favor.|Hoje tá todo mundo feliz. Péssimo pro negócio.|Olha que lavanda linda! Era um luto.|Conto uma piada ruim e encho três tinas.", "Quando você chora no circo, vira moeda. Por isso aqui se chama lágrima o dinheiro.");
+  P(15, 2, 1, "Mecânico de Corda", "⚙️", "Dou manutenção em quem funciona a corda. Menos em mim, que não alcanço.", "Crek, crek... alguém me gira?|Aperta aqui, solta ali, sobrou mola.|Parei no meio da frase, então não me|Isso é parafuso ou dente?", "O circo inteiro funciona a corda. A chave está com alguém que esqueceu que a tem.");
+  P(16, 2, 3, "Diretor de Marionetes", "🧵", "Ensaio as bonecas para o espetáculo dos condenados. Elas aceitam sugestões. Poucas.", "Mais drama, menos porcelana quebrada!|A boneca pediu aumento. Dei.|Quem está puxando o MEU fio?|Ensaio geral em cinco minutos ou nunca.", "Olhe bem os fios sobre a sua cabeça. Brincadeira. Não olhe.");
+  P(17, 0, 2, "Domadora de Mariposas", "🦋", "Cuido das mariposas que comem a luz velha, pra sobrar escuro fresco.", "Senta! Gira! ...Ela foi pra lâmpada.|Quem comeu meu suéter? Foi a Rosana.|Apaga um instante, elas estão tímidas.|Essa aqui tem cara de gente.", "As mariposas são cartas que nunca foram entregues. À noite elas tentam.");
+  P(18, 3, 1, "Conselheiro de Imagem", "🪞", "Mostro pras almas como elas estão. Depois peço desculpa.", "Olha que linda! Não você. O reflexo.|Hoje você tá com cara de sexta-feira.|O espelho três mente. Use o dois.|Eu refleti muito. Dói as costas.", "O último espelho não reflete. Quem para na frente vê a própria casa.");
+  P(19, 1, 2, "Limpador de Chaminés", "🌫", "Passo por dentro dos canos do Inferno. Sei de tudo que se fala na cozinha.", "Entrei no bule. Não conta.|Essa chaminé vai até o mundo de cima. Quase.|Fuligem é maquiagem de pobre e de rico.|Lavar louça? Estou entalado, que pena.", "Por um cano dá pra ouvir o mundo de cima. Ultimamente ninguém ri lá.");
+  P(20, 3, 3, "Maestrina do Além", "🎼", "Rejo o coro das almas. Desafinados ganham solo, pra aprender.", "E um, e dois, e... quem morreu no tempo errado?|Mais alto! Mais torto! Perfeito!|A caixa de música abriu sozinha. Dancem.|Fá sustenido, alma sem jeito.", "A música do circo nunca começou. A gente só entrou no meio dela.");
+  P(21, 2, -1, "Segurança de Facas Cegas", "🔪", "Faço a ronda. Atiro faca em intruso e acerto o que der.", "Quem vem lá? Não responde, eu erro igual.|Essa faca é cega de propósito. Juro.|Achei que era um invasor. Era o cabide.|Fica parado! Agora um pouco pra esquerda.", "Uma vez acertei o alvo. Ninguém viu. Nunca mais tentei, pra não estragar.");
+  P(22, 4, 3, "Cartomante do Embarque", "🃏", "Leio a sorte de quem chega pelo lago. Como já morreram, a sorte costuma melhorar.", "Vejo... água. Muita. Ah, é o lago.|Rasguei o rei de novo.|Seu futuro é uma cadeira. Aceite.|A carta caiu de cabeça pra baixo. Igual seu tio.", "Existe uma carta sem desenho. Quando ela sai, o circo muda de cidade.");
+  P(23, 2, 1, "Engraxate Infernal", "🥾", "Lustro as botas de quem vai pisar no palco. Chumbo brilha que é uma beleza.", "CLONK. CLONK. Que música.|Brilha tanto que a bota se assusta.|Próximo pé! Pode ser o de qualquer um.|Essa bota não tem dono. Anda sozinha.", "Botas de chumbo servem pra não subir. Tem gente aqui que flutua de saudade.");
+  P(24, 3, 0, "Soprano da Lona", "🎤", "Canto na abertura e no encerramento. O encerramento dura mais que a eternidade.", "LÁÁÁÁÁ! Ops, outra taça.|Pagaram pra eu parar? É pedido de bis!|Quem desafinou? Não fui eu, foi o universo.|Mi-mi-mi-miau.", "Existe uma nota que abre a porta de cima. Ainda não acertei. Por pouco.");
+  P(25, 2, 3, "Porteiro do Tempo", "⏳", "Viro a ampulheta do Inferno. Quando esqueço, a terça-feira dura um século.", "Que horas são? Depende de quando.|Caiu areia no meu sapato. Era ontem.|Já vi você aqui amanhã.|Seu tempo acabou! Brincadeira. Será?", "O Inferno não tem relógio certo. Tem um que está menos errado, e ele sorri.");
+  P(26, 4, 1, "Instrutor de Fúria", "☄️", "Treino as bolas de fogo. Elas não obedecem, então eu grito.", "QUEM SOLTOU ESSA BOLA NO MEU CHAPÉU?!|DE NOVO! COM MAIS ÓDIO E MENOS QUEDA!|Eu tô CALMO. Essa é minha cara calma.|GRAVIDADE, EU VOU TE PROCESSAR!", "A lava da cratera é a raiva guardada de quem foi educado demais em vida.");
+  P(27, 4, 0, "Autoproclamado Vice-Diabo", "👑", "Sento perto do trono para o trono se sentir importante.", "Curvem-se. Pode ser só com o pescoço.|Aplaudi minha sombra. Ela mereceu.|O trono é dele. Por enquanto.|Precisam de mim na reunião. Eu marquei.", "Lúcifer deixa a cadeira vazia às terças. Sentei uma vez. A cadeira riu de mim.");
+  P(28, 0, 3, "Tesoureiro das Lágrimas", "🪙", "Conto cada lágrima do cofre. Se faltar uma, eu choro e reponho, com juros.", "Um milhão e um... um milhão e um... quem respirou?|Não encoste. Nem com os olhos.|Empresto a piada. Cobro o riso.|Confete usado também é patrimônio.", "O cofre tem fundo falso. Embaixo tem a primeira lágrima. Vale o circo inteiro.");
+  P(29, 1, 0, "Provador Oficial", "🍖", "Provo a comida antes dos outros. Depois durante. Depois em vez dos outros.", "Faltou sal. E faltou o prato, comi.|Isso é sopa ou posso morder a panela?|Provei o caldeirão inteiro. Bom o ferro.|Dieta? Já comi uma.", "O caldeirão nunca esvazia. Eu sei porque é uma questão pessoal.");
+  P(30, 3, 1, "Sombra de Aluguel", "👤", "Faço sombra pra quem perdeu a sua. Escolho sempre a melhor e não devolvo.", "Que capa linda. Onde você guarda?|Hoje sou você. Não ficou bom em mim.|Copiei o andar dele. Ele tropeça muito.|Me empresta sua cara um instante?", "Você também tem uma sombra aqui. Ela chegou antes de você.");
+  P(31, 3, 0, "Estrela do Cabaré", "💋", "Danço até a plateia esquecer que morreu. Dura o tempo de uma música.", "Olhem pra mim. Sem piscar.|Essa luz não está me favorecendo.|Um, dois, e morram de amores. De novo.|Quem dormiu na primeira fila?", "O aplauso aqui esquenta o chão. Se parar, o Inferno esfria.");
+  P(32, 0, 1, "Testador de Camas", "💤", "Testo as camas. Todas. Várias vezes. É puxado.", "Zzz... tá aprovada... zzz.|Me acorda depois do Juízo.|Dormi em pé. Economia de movimento.|Hoje eu ia... esquece.", "Quem dorme no Inferno sonha que está vivo. Por isso eu levo o trabalho a sério.");
+  P(33, 4, 2, "Jardineiro do Último Ato", "⚰️", "Podo as lápides e rego as que ainda têm esperança.", "Calma, hoje eu só vim regar.|Cortei o bolo com a foice. Sobrou alma no glacê.|Essa lápide floresceu. Que atrevimento.|Sua hora? Não é agora. Relaxa.", "Eu busco todo mundo, menos palhaço. Palhaço vem sozinho, quando alguém esquece de rir dele.");
+  P(34, 4, 1, "General da Torta", "⚔️", "Comando o arsenal de tortas para o dia em que o mundo de cima revidar.", "SENTIDO! Você também, cadeira!|Estoque de chantilly: estável.|Recruta, isso não é jeito de segurar uma torta.|Avançar! ...até a cozinha. Buscar mais.", "A última guerra daqui foi contra o silêncio. Perdemos uma batalha. Ele ainda está no andar de baixo.");
+  P(35, 1, 1, "Mestre de Cerimônias do Banquete", "⚖️", "Sirvo banquetes de comida invisível. A gorjeta é visível.", "Sirvam-se! O vazio está no ponto.|Quer repetir? É o mesmo nada, mais quente.|Bocão, o prato não!|À mesa, às almas, ao apetite.", "Numa cadeira nunca sentou ninguém. É a de quem vocês estão esperando voltar.");
+  P(36, 2, 2, "Médico sem Alta", "🧪", "Trato os mortos. Nenhum reclamou de piora.", "Xarope verde, três vezes ao dia, ou nunca mais.|Diga áááá. Não precisa fugir junto.|Seu pulso não existe. Excelente.|Diagnóstico: palhaçada aguda.", "A Peste aqui é o riso: pega pelo ar, e quem tem não quer cura.");
+  P(37, 4, 0, "Dono da Casa", "🔱", "Administro o Inferno. Assino folga, ouço piada e finjo que não sou sentimental.", "Próximo relatório. Quem riu hoje?|Não fui expulso. Fui promovido pra baixo.|Essa papelada é o verdadeiro castigo.|Apaguem essa luz. Não, deixem. Gosto.", "O Inferno não é castigo. É o camarim de quem ainda não terminou o número.");
+  P(38, 0, 2, "Acendedor dos Corredores", "🏮", "Acendo as luzes daqui. Apago nunca: alguém pode estar voltando.", "Mais uma acesa. Faltam todas.|Essa chama era da rua da padaria.|Não sopre. Essa tem nome.|Boa noite, poste. Boa noite, sombra.", "Quando um lampião pisca, alguém lá em cima lembrou de um palhaço.");
+  P(39, 3, 0, "Vitral Cantante", "🔷", "Canto em quatro vozes, uma para cada pedaço principal.", "Não toque, estou colada com opinião.|Um agudo e o lustre vira confete.|Perdi um caco no segundo ato.|Eu brilho de dentro. Às vezes corta.", "Cada cor do meu vidro é uma ária. O vermelho eu não canto desde que o teatro fechou.");
+  P(40, 4, 3, "Barqueiro Alegre", "⚓", "Trago as almas pelo lago de breu. O barco afunda sempre; a gente vai andando.", "Todos a bordo! Todos ao fundo!|Ploc, ploc, peixinho, aplaude.|Naufrágio número mil. Esse foi bonito.|Terra à vista! Não, é o Bocão.", "No fundo do lago tem um circo inteiro, tocando. Ninguém quer ser o primeiro a desligar.");
+  P(41, 2, 1, "Relojoeira de Almas", "🕰️", "Conserto quem chegou adiantado. Quem chegou atrasado eu elogio.", "Gira, gira... pronto, um minuto a mais de bom humor.|Seu coração atrasa. Charmoso.|Não mexa nessa: é uma quinta inteira.|Tic. Tic. Cadê o tac?", "Dá pra voltar um dia. Um só. Ninguém que eu consertei quis.");
+  P(42, 1, 3, "Guardiã do Gelo", "❄️", "Guardo o frio que sobrou, para os pratos e para as lembranças que estragam fácil.", "Feche a porta, as lembranças derretem.|Sorvete de saudade, uma bola só.|Aqui o tempo espera.|Bafo no vidro: prova de que você ri.", "Congelei uma risada de criança. Só descongelo quando precisarem muito.");
+
+  /* ---- o Livro do Abismo: [título, texto, onde] — onde = andar, sala (-1 corredor, -2 atrás da parede falsa) ---- */
+  const LIVRO = [
+    ["A piada que derrubou um anjo", "Antes do circo havia um lugar muito limpo onde ninguém podia rir sem autorização. O bobo de lá contou uma piada sobre o Dono. Caiu por nove noites. Levantou pedindo desculpa ao chão.", 0, -1],
+    ["A primeira lona", "A lona foi erguida em cima da própria cratera. Não havia plateia. Ele se apresentou para o buraco durante um ano, até o buraco rir.", 4, 0],
+    ["Por que lágrimas valem dinheiro", "Aqui embaixo ouro não serve: pesa e não diz nada. Lágrima pesa pouco e prova que alguém sentiu. Toda troca no Abismo se paga com uma.", 2, 0],
+    ["O ingresso no bolso", "Quem desce encontra um ingresso no bolso. Ele só aparece para quem passou a vida fazendo outro alguém rir quando não estava com vontade.", 0, 0],
+    ["Os sete que não couberam", "Ira, Soberba, Avareza, Gula, Inveja, Luxúria e Preguiça foram demitidos de lugares sérios. Vieram pedir emprego juntos. Brigaram na fila.", 4, -2],
+    ["Os quatro da mesa", "Morte, Guerra, Fome e Peste pararam o fim do mundo no meio para assistir a um número. Perderam o horário. Ficaram.", 4, 2],
+    ["A cozinha que não fecha", "O caldeirão ferve desde a primeira noite. A receita diz apenas: 'mexa até alguém reclamar'. Ninguém nunca terminou de reclamar.", 1, 0],
+    ["A cadeira da terceira fila", "Há uma cadeira que ninguém ocupa. Já teve dona, uma menina que não ria. O circo inteiro ensaiou para ela. Ensaia até hoje.", 3, -2],
+    ["O Silêncio", "O único inimigo do circo não tem dentes nem cara. Chega quando uma plateia para de achar graça em qualquer coisa. Os fiscais, os alvarás e os caçadores são só a sombra dele.", 3, 1],
+    ["Por que invadimos vilas", "Não é maldade, diz o regulamento. Uma vila sem susto nenhum adormece de olhos abertos. O bando entra, assusta, e leva os mais apagados para verem o espetáculo.", 2, -1],
+    ["O mundo de cima", "Dizem que lá em cima ainda há um lugar guardado para a Estrela Caída. Perguntaram se ele quer voltar. Ele perguntou se lá tem picadeiro.", 0, -2],
+    ["As mariposas", "Toda carta que não foi enviada cria asas aqui. As mais pesadas são as que começam com 'desculpa'.", 0, 2],
+    ["O regulamento do Inferno", "Artigo 1: ninguém é obrigado a ser engraçado. Artigo 2: mas ajuda. Artigo 3: torta é considerada diálogo.", 1, -2],
+    ["Quem é você aqui", "Há um cargo vago desde sempre: Plateia. É quem anda pelos andares, pergunta e escuta. Sem plateia, nada disso acontece. O crachá está no seu bolso.", 2, -2],
+    ["A última página", "O circo não termina. Quando o último palhaço chegar, a lona sobe um andar. Ninguém sabe o que há acima. Todos ensaiam.", 4, -1],
+  ];
+  /* ---- o que cada objeto diz quando você mexe: [som, falas] ---- */
+  const OBJ = {
+    guiche: ["coin", "O guichê cospe um ingresso. A data é a de hoje, do ano que vem.|Atrás do vidro, um recado: VOLTO LOGO (1894)."], relogio: ["apito", "O relógio marca 25 horas e parece orgulhoso.|Os ponteiros fogem do seu dedo."], fila: ["pop", "A fila anda um passo. Não há ninguém nela.|Senha 4.000.001. O painel mostra 3."], sino: ["brilho", "Dlim! Em algum lugar alguém grita 'JÁ VOU!'.|Dlim! Um esqueleto espia e volta."],
+    cama: ["boing", "A cama ronca de volta.|Embaixo da cama, dois olhos pedem silêncio."], vela: ["pop", "A vela se apaga, pensa, e acende de novo.|A cera escreve 'oi'."], urso: ["giggle", "O urso diz 'eu te amo' com voz de caixa de banco.|O urso vira a cabeça. Devagar demais."], lampiao: ["brilho", "A chama se inclina para você, curiosa.|Dentro do vidro, uma rua pequena e chuvosa."], gaiola: ["guincho", "A gaiola está vazia e trancada por dentro.|Alguma coisa invisível bica o seu dedo."],
+    bau: ["coin", "O baú tosse confete e fecha, ofendido.|Dentro: outro baú. Dentro dele: um bilhete, 'quase'."], moedas: ["coin", "Você pega uma moeda. Ela é de chocolate. E está olhando.|Tilim. De longe: 'EU OUVI!'"], cofre: ["thud", "Clic, clac. O cofre pede a senha em forma de risada.|O cofre está suando."],
+    caldeirao: ["splat", "Uma bolha estoura e diz 'socorro'. Era brincadeira dela.|Cheira a bolo, meia e saudade."], pipoqueira: ["pop", "Pop! Pop! Uma pipoca escapa correndo.|O grão filósofo se recusa a estourar."], panelas: ["prato", "BLÉM! As panelas reclamam em coro.|Uma colher foge com um garfo."], bolo: ["splat", "Você enfia o dedo no glacê. O bolo faz 'ai'.|Feliz desaniversário de morte."], mesa: ["prato", "A toalha puxa de volta.|Há um prato com o seu nome. Ainda sem comida."], candelabro: ["brilho", "As chamas fazem uma ola.|Uma gota de cera cai para cima."],
+    fornalha: ["boom", "FUUUM! Sua sobrancelha pede demissão.|Lá dentro, uma piada ruim arde e geme."], carvao: ["thud", "Um carvão pisca. É melhor devolver.|Sua mão fica preta. Combina."], chamine: ["zum", "Pelo cano vem uma voz: 'quem apagou a luz lá de cima?'|Eco: oi... oi... tchau."], gelo: ["brilho", "Dentro do gelo há uma risada esperando.|Sua língua quase gruda. Quase."], boneco: ["boing", "O boneco de neve pede o nariz de volta.|Ele derrete de vergonha e se refaz."],
+    maquina: ["zum", "A máquina costura sozinha o seu nome.|Tac-tac-tac. Ela quer uma bainha."], manequim: ["pop", "O manequim ajeita a própria gola.|Ele tem as suas medidas. Como?"], tina: ["splat", "A água roxa suspira.|No reflexo, você está chapéu e nariz."], carretel: ["pop", "O fio vermelho não acaba. Você desiste antes.|Puxa um, e alguém ri três salas adiante."], engrenagem: ["ronco", "A engrenagem trava. O Inferno inteiro pausa um segundo.|Clanc. Agora vai ao contrário."], bancada: ["thud", "Sobre a bancada: um coração de relógio, ainda batendo.|Uma etiqueta: 'NÃO É SUA PEÇA'."], bota: ["thud", "CLONK. A bota dá um passo sozinha.|Seu reflexo no bico da bota acena."],
+    maca: ["boing", "A maca range: 'próximo'.|Há um lençol. Ele espirra."], frascos: ["pop", "Um frasco rotulado 'coragem' está vazio.|O xarope verde borbulha o seu nome."], esqueleto: ["guincho", "O esqueleto aperta sua mão e fica com ela um pouco.|Ele conta uma piada sem língua. Boa."], teatrinho: ["giggle", "As cortinas abrem: um boneco igual a você. Fecham.|Aplausos minúsculos."], marionete: ["boing", "A marionete aponta atrás de você.|Os fios sobem até o escuro. O escuro puxa."], ampulheta: ["zum", "A areia cai para cima por um instante.|Você envelhece e rejuvenesce antes de notar."],
+    cortina: ["cortina", "Atrás da cortina, mais cortina. E um sapato que se mexe.|A cortina faz uma reverência."], microfone: ["honk", "Você sussurra. O Inferno inteiro ouve: 'psiu'.|Microfonia em dó maior."], holofote: ["brilho", "A luz te acha. Por um segundo, você é o número.|O holofote vira sozinho para a cadeira vazia."], rosas: ["pop", "As rosas são de guardanapo e espetam assim mesmo.|Um cartão: 'para quem ficou até o fim'."], espelho: ["prato", "Seu reflexo pisca um segundo depois.|No espelho há alguém atrás de você. Não há."], cabide: ["thud", "Uma fantasia vazia te cumprimenta.|Há um crachá: PLATEIA. Parece o seu número."], penteadeira: ["pop", "O pó de arroz espirra.|Um batom escreve sozinho: 'linda'."], trapezio: ["zum", "O trapézio balança com o peso de ninguém.|Lá do alto cai um sapato. Depois um 'desculpa'."], rede: ["boing", "A rede tem um buraco do tamanho exato de um palhaço.|Boing! Devolveu o seu dedo."], ossos: ["thud", "A pilha resmunga e se reorganiza.|Um osso aponta para a parede do corredor."], corda: ["guincho", "A corda range uma valsa.|Alguém lá em cima puxa de volta."],
+    orgao: ["fanfarra", "O órgão toca três notas e começa a chorar.|As teclas descem sem dedos."], caixa: ["brilho", "A caixinha toca a sua canção de ninar, errada.|A bailarina da caixa pede intervalo."], harpa: ["brilho", "Plim. Uma alma ronrona.|Uma corda diz 'ai'."], disco: ["zum", "Ao contrário, o disco diz: 'compre pipoca'.|Arranha sempre no mesmo riso."],
+    trono: ["boo", "O trono é quentinho. Você se levanta depressa.|Uma voz nas costas do trono: 'terça que vem é sua'."], pena: ["pop", "Uma pena branca, grande demais para pássaro. Ela é morna.|A pena tenta voar para cima e não consegue."], telefone: ["apito", "O telefone vermelho toca. Do outro lado: silêncio. Depois, muito baixo, uma tentativa de riso.|Você disca. Atende a sua própria voz: 'ainda não'."], tambor: ["drum", "BUM! Quatro cadeiras batem continência.|O tambor devolve outra batida, de dentro."], canhao: ["boom", "O canhão dispara uma única pétala.|Dentro, um soldado de meia dorme."], alvo: ["slash", "Nenhum furo no centro. Dezenas na parede.|O alvo desvia."], estandarte: ["cortina", "O estandarte diz: 'AVANTE (com calma)'.|Ele tremula sem vento."],
+    lapide: ["thud", "Aqui jaz uma piada. Descanse em paz, ou tente.|Batem de volta: 'ocupado'."], arvore: ["guincho", "A árvore solta uma folha com o desenho de um nariz.|Um galho coça as suas costas."], foice: ["slash", "Afiada. Tem glacê.|Uma etiqueta: 'uso doméstico'."], lago: ["splat", "Um peixe sai, aplaude e mergulha.|Seu reflexo no breu está sorrindo mais que você."], barco: ["thud", "O barco afunda um pouco por educação.|No casco: 'Naufrágio nº 1.000'."], cartas: ["pop", "A carta que sai é você, de chapéu.|A carta em branco volta para o meio do baralho."], ancora: ["thud", "Pesada como domingo à noite.|A corrente vai para cima, não para baixo."],
+  };
+  return { ANDARES, J, LIVRO, OBJ };
+})();
+
+/* ===== Inferno de Lona: enfeites, brinquedos e os diabretes palhaços ===== */
+const INFERNO_VIDA = (() => {
+  const TAU = Math.PI * 2;
+  const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); g.strokeStyle = "#0c0408"; g.lineWidth = 1.5; g.strokeRect(x, y, w, h); };
+  const C = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.5; g.stroke(); };
+  const Tri = (g, pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.5; g.stroke(); };
+  const txt = (g, s, x, y, px, cor = "#fff") => { g.font = px + "px system-ui"; g.textAlign = "center"; g.fillStyle = cor; g.fillText(s, x, y); };
+  const chama = (g, x, y, k, t) => { Scenery.glow(g, x, y - 4, 24 * k, "rgba(255,170,60,.85)"); const s = Math.sin(t * 11 + x) * 2; Tri(g, [[x - 4 * k, y], [x + s, y - 14 * k], [x + 4 * k, y]], "#ffb030"); Tri(g, [[x - 2 * k, y], [x, y - 7 * k], [x + 2 * k, y]], "#fff0a0"); };
+
+  /* ---------- brinquedos e peças dos corredores ---------- */
+  const DECO = {
+    surpresa: (g, t, o) => { const s = o && o.aberto > 0; R(g, -22, -34, 44, 34, "#2c58c8"); txt(g, "★", 0, -10, 20, "#ffe860"); if (s) { const p = -52 - Math.abs(Math.sin(o.aberto * 9)) * 10; g.strokeStyle = "#c8c8d0"; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 8; i++) g.lineTo(i % 2 ? 8 : -8, -34 + (p + 34) * i / 8); g.stroke(); C(g, 0, p - 12, 15, "#f4ecdc"); C(g, -5, p - 15, 3, "#14060a"); C(g, 5, p - 15, 3, "#14060a"); C(g, 0, p - 9, 4, "#e82838"); Tri(g, [[-14, p - 22], [0, p - 44], [14, p - 22]], "#a81c30"); } else { R(g, -24, -40, 48, 7, "#e8b83c"); g.strokeStyle = "#e8b83c"; g.lineWidth = 3; g.beginPath(); g.moveTo(22, -18); g.lineTo(32, -18); g.stroke(); C(g, 33, -18 + Math.sin(t * 2) * 3, 4, "#e82838"); } },
+    roda: (g, t, o) => { R(g, -4, -50, 8, 50, "#6c4424"); g.save(); g.translate(0, -72); g.rotate(o && o.giro || 0); const c = ["#e82870", "#f8c838", "#40b8f0", "#60d890"]; for (let i = 0; i < 8; i++) { g.fillStyle = c[i % 4]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 34, i * TAU / 8, (i + 1) * TAU / 8); g.fill(); } C(g, 0, 0, 7, "#e8b83c"); g.strokeStyle = "#0c0408"; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 34, 0, TAU); g.stroke(); g.restore(); Tri(g, [[-8, -114], [8, -114], [0, -98]], "#f4ecdc"); },
+    chiclete: g => { R(g, -14, -34, 28, 34, "#c01c30"); g.fillStyle = "rgba(210,235,255,.35)"; g.beginPath(); g.arc(0, -56, 24, 0, TAU); g.fill(); for (let i = 0; i < 16; i++) C(g, ((i * 23) % 34) - 17, -44 - ((i * 7) % 24), 5, ["#e82870", "#f8c838", "#40b8f0", "#60d890"][i % 4]); g.strokeStyle = "#e8f4ff"; g.lineWidth = 2; g.beginPath(); g.arc(0, -56, 24, 0, TAU); g.stroke(); R(g, -10, -84, 20, 6, "#c01c30"); },
+    gongo: (g, t, o) => { R(g, -34, -92, 6, 92, "#6c1c24"); R(g, 28, -92, 6, 92, "#6c1c24"); R(g, -38, -96, 76, 7, "#c89830"); const s = o && o.bate > 0 ? Math.sin(o.bate * 40) * 5 : 0; C(g, s, -52, 27, "#c89030"); C(g, s, -52, 16, "#e8b850"); C(g, s, -52, 5, "#8c6020"); },
+    botao: (g, t, o) => { R(g, -18, -38, 36, 38, "#546070"); const d = o && o.bate > 0 ? 5 : 0; g.fillStyle = "#e82030"; g.beginPath(); g.ellipse(0, -40 + d, 15, 11 - d, 0, Math.PI, 0); g.fill(); g.strokeStyle = "#0c0408"; g.stroke(); R(g, -24, -76, 48, 18, "#f4ecdc"); txt(g, "NÃO APERTE", 0, -64, 8, "#a81018"); },
+    estatua: g => { R(g, -22, -22, 44, 22, "#6c7078"); R(g, -8, -60, 16, 38, "#9ca0a8"); C(g, 0, -70, 12, "#b0b4bc"); C(g, 0, -68, 4, "#e82838"); Tri(g, [[-14, -76], [-24, -98], [-4, -82]], "#9ca0a8"); Tri(g, [[14, -76], [24, -98], [4, -82]], "#9ca0a8"); g.strokeStyle = "#9ca0a8"; g.lineWidth = 6; g.beginPath(); g.moveTo(-8, -54); g.lineTo(-22, -72); g.moveTo(8, -54); g.lineTo(22, -40); g.stroke(); C(g, -23, -76, 5, "#b0b4bc"); txt(g, "SÓCIO FUNDADOR", 0, -8, 5, "#14060a"); },
+    carrinho: (g, t) => { R(g, -30, -36, 60, 24, "#c8202c"); for (let x = -26; x < 30; x += 14) R(g, x, -36, 6, 24, "#f4ecdc"); C(g, -18, -10, 10, "#2c1810"); C(g, 18, -10, 10, "#2c1810"); R(g, -2, -74, 4, 38, "#c89830"); Tri(g, [[-34, -72], [0, -94 + Math.sin(t * 2) * 2], [34, -72]], "#e82838"); txt(g, "🍭 🍬 🍫", 0, -40, 11); },
+    baloes: (g, t) => { R(g, -10, -8, 20, 8, "#4c4c58"); const c = ["#e82838", "#6c3cb0", "#f8c838", "#40b8f0", "#60d890"]; c.forEach((cor, i) => { const x = (i - 2) * 13 + Math.sin(t * 1.3 + i) * 4, y = -76 - (i % 2) * 18 + Math.sin(t * 1.7 + i * 2) * 3; g.strokeStyle = "#c8c0b0"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -8); g.lineTo(x, y + 13); g.stroke(); g.fillStyle = cor; g.beginPath(); g.ellipse(x, y, 11, 14, 0, 0, TAU); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.2; g.stroke(); txt(g, i === 2 ? "☠" : "☺", x, y + 4, 10, "rgba(0,0,0,.55)"); }); },
+    barril: g => { R(g, -17, -40, 34, 40, "#7c4c24"); R(g, -19, -32, 38, 5, "#3c3c48"); R(g, -19, -12, 38, 5, "#3c3c48"); g.fillStyle = "#4c2c14"; g.beginPath(); g.ellipse(0, -40, 17, 5, 0, 0, TAU); g.fill(); txt(g, "XXX", 0, -17, 10, "#f4ecdc"); },
+    vaso: (g, t) => { Tri(g, [[-14, 0], [-20, -28], [20, -28], [14, 0]], "#6c3ca0"); g.strokeStyle = "#2c6830"; g.lineWidth = 4; for (const [x, y] of [[-16, -62], [0, -74], [17, -58]]) { g.beginPath(); g.moveTo(0, -28); g.quadraticCurveTo(x * 0.2, y + 20, x + Math.sin(t * 2 + x) * 3, y); g.stroke(); const m = Math.max(0, Math.sin(t * 3 + x)) * 5; C(g, x, y, 10, "#c82848"); Tri(g, [[x - 8, y], [x, y + m + 1], [x + 8, y]], "#f4ecdc"); } },
+    caixao: g => { Tri(g, [[-16, 0], [-22, -58], [-12, -76], [12, -76], [22, -58], [16, 0]], "#4c2414"); txt(g, "🤡", 0, -44, 18); R(g, -8, -30, 16, 3, "#e8b83c"); R(g, -2, -36, 4, 14, "#e8b83c"); },
+  };
+  const OBJ = {
+    surpresa: ["boing", "TCHARAM! O boneco pede desculpa pelo susto. Não é sincero.|BOING! Ele dá uma piscada e volta pra caixa.|O palhacinho pula e rouba o seu fôlego."],
+    roda: ["apito", "A roda gira, gira..."], chiclete: ["pop", "Sai um chiclete azul. Ele tem gosto de terça.|Sai um olho de vidro. Ah, não: chiclete. Acho.|Sai chiclete de pimenta. Você solta um FUUU.|A máquina engole a sua moeda imaginária e agradece."],
+    gongo: ["prato", "DOOOOOM! Todos os diabretes pulam.|DOOOOOM! Lá em cima alguém reclama do barulho."], botao: ["boo", "Você apertou. Claro que apertou.|Ele disse para não apertar. Agora é oficial."],
+    estatua: ["thud", "A estátua do Sócio Fundador troca de pose quando você pisca.|Na base: 'Aqui jaz a humildade de alguém'.|O nariz da estátua é o único polido. Todo mundo aperta."],
+    carrinho: ["coin", "Algodão-doce feito de nuvem triste. Delicioso.|O pirulito lambe você primeiro.|Placa: 'fiado só depois do Juízo'."], baloes: ["guincho", "Um balão sussurra: 'me solta'.|Você aperta um. Ele ri fino.|O do meio tem seu nome. Em letra bonita demais."],
+    barril: ["thud", "Dentro do barril alguém diz: 'ocupado!'.|Suco de tomate. Espero."], vaso: ["slash", "A planta tenta morder o seu dedo, com carinho.|Ela prefere elogios a água."], caixao: ["thud", "Toc toc. 'Quem é?' — responde o caixão.|Dentro, um despertador tocando há um século."],
+  };
+  /* peças encostadas nas paredes dos corredores: [casa x, casa y] */
+  const VAGAS = [[7, 1], [9, 1], [7, 5], [9, 5], [7, 11], [9, 11], [7, 15], [9, 15], [4, 7], [12, 7], [4, 9], [12, 9], [15, 7], [15, 9]];
+  const CORREDOR = [
+    ["baloes", "carrinho", "estatua", "surpresa", "roda", "barril", "vaso", "chiclete", "baloes", "botao", "gongo", "carrinho", "surpresa", "caixao"],
+    ["barril", "barril", "carrinho", "vaso", "chiclete", "surpresa", "gongo", "barril", "carrinho", "roda", "vaso", "botao", "barril", "estatua"],
+    ["surpresa", "barril", "botao", "chiclete", "gongo", "caixao", "estatua", "surpresa", "barril", "vaso", "roda", "surpresa", "caixao", "baloes"],
+    ["estatua", "vaso", "baloes", "gongo", "surpresa", "roda", "carrinho", "vaso", "estatua", "chiclete", "botao", "baloes", "vaso", "surpresa"],
+    ["caixao", "estatua", "gongo", "vaso", "botao", "barril", "surpresa", "caixao", "estatua", "roda", "barril", "vaso", "chiclete", "gongo"],
+  ];
+  /* mais duas peças por sala, no meio das paredes */
+  const EXTRAS = [
+    [["carrinho", "roda"], ["baloes", "surpresa"], ["vaso", "estatua"], ["barril", "chiclete"]],
+    [["barril", "carrinho"], ["vaso", "chiclete"], ["barril", "botao"], ["barril", "surpresa"]],
+    [["baloes", "surpresa"], ["barril", "botao"], ["vaso", "caixao"], ["surpresa", "baloes"]],
+    [["vaso", "gongo"], ["surpresa", "baloes"], ["baloes", "roda"], ["gongo", "estatua"]],
+    [["estatua", "vaso"], ["gongo", "barril"], ["caixao", "vaso"], ["barril", "surpresa"]],
+  ];
+  /* o que fica nas prateleiras de cada sala */
+  const PRATELEIRA = [["🎫🔔📮", "🧸🕯️⏰", "🏮🦋🔥", "💰🪙🔑"], ["🍲🔪🧂", "🍰🍷🍗", "🔥🪵🫖", "🍨🧊🐟"], ["🧵🪡✂️", "🔩⚙️🔧", "💊🧪🩺", "🎎🧶⌛"], ["🎭🎤🌹", "💄🪞🎩", "🤸🪢🦴", "🎻🎺🥁"], ["👑🔱📜", "⚔️🥧🎯", "💀⚰️🥀", "🐟⚓🃏"]];
+  const CORES_TAPETE = [["#6c1426", "#e8b83c"], ["#7c3c10", "#f4d8a0"], ["#2c4438", "#c89848"], ["#4c1c68", "#e898d8"], ["#5c0c00", "#ff8030"]];
+
+  /* quadros de parede: retrato da sala, janela para o Inferno e prateleira */
+  function paredes(g, andar, sala, tipo, nome, icon) {
+    const moldura = (x, y, w, h) => { g.fillStyle = "#c89830"; g.fillRect(x - 4, y - 4, w + 8, h + 8); g.fillStyle = "#12050c"; g.fillRect(x, y, w, h); };
+    if (tipo === 0) { moldura(36, 34, 56, 56); g.fillStyle = "#3c1830"; g.fillRect(40, 38, 48, 48); txt(g, [...PRATELEIRA[andar][sala]][0], 64, 72, 30); g.fillStyle = "#e8b83c"; g.fillRect(30, 97, 68, 11); g.font = "bold 8px Georgia"; g.textAlign = "center"; g.fillStyle = "#1c0a08"; const k = Math.min(1, 62 / g.measureText(nome).width); g.save(); g.translate(64, 105); g.scale(k, 1); g.fillText(nome.toUpperCase(), 0, 0); g.restore(); }
+    else if (tipo === 1) { moldura(32, 32, 64, 66); const c = g.createLinearGradient(0, 32, 0, 98); c.addColorStop(0, "#28041c"); c.addColorStop(0.65, "#c8381c"); c.addColorStop(1, "#ffb030"); g.fillStyle = c; g.fillRect(32, 32, 64, 66); g.fillStyle = "#14040c"; g.beginPath(); g.moveTo(32, 98); g.lineTo(32, 76); g.lineTo(44, 64); g.lineTo(54, 80); g.lineTo(66, 58); g.lineTo(80, 82); g.lineTo(96, 68); g.lineTo(96, 98); g.fill(); g.strokeStyle = "#14040c"; g.lineWidth = 2; g.beginPath(); g.arc(74, 58, 13, 0, TAU); g.stroke(); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(74, 58); g.lineTo(74 + Math.cos(i) * 13, 58 + Math.sin(i) * 13); g.stroke(); } g.fillStyle = "#fff0c0"; for (let i = 0; i < 12; i++) g.fillRect(34 + (i * 29) % 60, 34 + (i * 13) % 26, 1.5, 1.5); g.fillStyle = "#c89830"; g.fillRect(62, 32, 4, 66); g.fillRect(32, 62, 64, 3); }
+    else { const it = [...PRATELEIRA[andar][sala]].filter(c => c.codePointAt(0) > 0x2000 && c.codePointAt(0) !== 0xfe0f); for (const [y, off] of [[60, 0], [96, 1]]) { g.fillStyle = "#6c4424"; g.fillRect(16, y, 96, 7); g.fillStyle = "#2c1808"; g.fillRect(16, y + 7, 96, 3); [28, 52, 78, 102].forEach((x, i) => txt(g, it[(i + off) % it.length], x, y - 3, 17)); } }
+  }
+
+  /* ---------- diabretes: demoniozinhos palhaços, fofos e impossíveis ---------- */
+  const PELES = ["#f0505c", "#a858e0", "#38b890", "#ff8c3c", "#5088f0", "#f058a8"];
+  /* cada turma tem um jeito: nome, tom da voz, o que resmunga e o que diz quando você cutuca */
+  const JEITOS = {
+    chefe: { nomes: ["Pipoco", "Major Fubá"], tom: 1.0, falas: "Bora bora BORA!|Fila! Fila! Fila direito!|Ordem! ...O que é ordem?|Marchaaa!|Eu mando! Eu acho!", cutuca: "Mais respeito, eu tenho um chapéu!|Você está promovido a ajudante do ajudante." },
+    guloso: { nomes: ["Lambuza", "Bochecha", "Nhoque"], tom: 0.82, falas: "Nhac nhac nhac!|Bolooo!|Só um pedacinho... sumiu!|Barriguinha pede!|Tem mais? Tem mais?", cutuca: "Não tenho nada! (tem glacê na cara)|Brrrp! Perdão, foi o bolo falando." },
+    fofo: { nomes: ["Tiquinho", "Bilu", "Fofuxo"], tom: 1.35, falas: "Amiguinhooo!|Pra você! Uma florzinha!|Bi-bu? Bi-bu!|Abraçoooo!|Você é grandão!", cutuca: "Hihihi, cosquinha!|Colo? Colo!" },
+    zoeiro: { nomes: ["Faísca", "Peteleco", "Trambique"], tom: 1.18, falas: "TORTAAA!|Puf! Pegadinha!|Hihihi-há-há!|Não fui eu!|Olha atrás! Mentira!", cutuca: "Puxa meu dedo!|Rá! Você caiu! (não caiu)" },
+    chorao: { nomes: ["Melado", "Pingo"], tom: 1.25, falas: "Buááá!|Meu balão foi emboraaa!|Ninguém me dá torta...|Snif... tá tudo bem... BUÁÁ!", cutuca: "Ai! Buááááá!|...Você me notou? Snif, que lindo." },
+    musico: { nomes: ["Batuque", "Lalá", "Tamborim"], tom: 1.1, falas: "Lá lá laiá!|Pom pom popom!|Ba-na-nãã... não, TOR-TI-NHA!|Tchuru tchuru!|Um, dois, e GRITA!", cutuca: "Bis! Bis! Bis!|Autógrafo só com a língua." },
+    medroso: { nomes: ["Tremelique", "Susto"], tom: 1.45, falas: "Quem tá aí?!|Minha sombra mexeu!|Ai ai ai ai!|É um fantasma! ...É normal aqui.", cutuca: "AAAAH! Gente grande!|Não me leva, eu sou pequeno!" },
+    levado: { nomes: ["Pirralho", "Saci", "Ziguezague", "Pirueta"], tom: 1.05, falas: "Uhuuuu!|Meu! É meu!|Corre corre!|Upa lelê!|Ploc?|Achado não é roubado!|Rá-tá-tá!", cutuca: "Não pega, não pega!|Opa opa opa!" },
+    dorminhoco: { nomes: ["Cochilo", "Travesseiro"], tom: 0.75, falas: "Zzz... torta...|Só mais um século...|Mimimi... nhom...", cutuca: "TÔ ACORDADO!|Já é amanhã?" },
+  };
+  const QUEM = ["levado", "levado", "guloso", "guloso", "fofo", "fofo", "zoeiro", "zoeiro", "chorao", "musico", "musico", "musico", "medroso", "levado", "levado", "guloso", "fofo", "zoeiro", "dorminhoco", "dorminhoco", "levado", "levado"];
+  const COMIDA = ["bolo", "caldeirao", "carrinho", "chiclete", "pipoqueira", "mesa", "barril"];
+
+  /* desenha um diabrete em pé na origem (uns 40 px); t já vem com a fase de cada um somada */
+  function desenha(g, d, t) {
+    const pele = d.ouro ? "#f8c838" : PELES[d.cor], f = t * 11, anda = d.anda, come = d.modo === "come", chora = d.choro > 0;
+    const pula = anda ? Math.abs(Math.sin(f)) * 3.5 : Math.sin(t * 3.2) * 0.9;
+    g.save(); g.translate(0, -pula);
+    const s = anda ? Math.sin(f) * 6 : 0, amassa = anda ? 1 + Math.sin(f * 2) * 0.05 : 1; g.scale(1 / amassa, amassa);
+    const olho = (x, y, r) => { g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.2; g.stroke(); };
+    // rabinho de coração
+    const rx = -19 + Math.sin(t * 5) * 5; g.strokeStyle = pele; g.lineWidth = 2.8; g.lineCap = "round"; g.beginPath(); g.moveTo(-5, -8); g.quadraticCurveTo(-22, -4, rx, -20); g.stroke(); g.fillStyle = pele; g.beginPath(); g.arc(rx - 2.4, -23, 3, 0, TAU); g.arc(rx + 2.4, -23, 3, 0, TAU); g.fill(); g.beginPath(); g.moveTo(rx - 5, -22); g.lineTo(rx, -16); g.lineTo(rx + 5, -22); g.fill();
+    // perninhas e sapatões
+    g.strokeStyle = "#3c2048"; g.lineWidth = 4.4; g.beginPath(); g.moveTo(-4, -8); g.lineTo(-5 + s, -3); g.moveTo(4, -8); g.lineTo(5 - s, -3); g.stroke();
+    for (const x of [-6.5 + s, 6.5 - s]) { g.fillStyle = "#ffcc40"; g.beginPath(); g.ellipse(x, -2, 7, 3.8, 0, 0, TAU); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.2; g.stroke(); }
+    // barriguinha
+    g.fillStyle = pele; g.beginPath(); g.ellipse(0, -13, d.jeito === "guloso" ? 12 : 9.5, 8.5, 0, 0, TAU); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.ellipse(0, -11.5, 5.5, 4.5, 0, 0, TAU); g.fill();
+    // bracinhos
+    const alto = d.modo === "carrega" || d.modo === "danca" || d.modo === "torre" || d.acena > 0 || d.pulo > 0;
+    g.strokeStyle = pele; g.lineWidth = 3.6; const maos = [];
+    for (const l of [-1, 1]) { let mx = l * 14, my = -10 - l * s * 0.6; if (d.modo === "malabar") { mx = l * 15; my = -17 + Math.sin(t * 9 + l) * 4; } else if (alto) { mx = l * 15; my = -30 + Math.sin(t * 9 + l) * (d.acena > 0 ? 5 : 2); } else if (come) { mx = l * 5; my = -20 + Math.sin(t * 16) * 2; } else if (chora) { mx = l * 9; my = -27; } g.beginPath(); g.moveTo(l * 7, -17); g.lineTo(mx, my); g.stroke(); maos.push([mx, my]); }
+    for (const [x, y] of maos) { g.fillStyle = "#f8f4ec"; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 0.9; g.stroke(); }
+    // gola
+    g.fillStyle = "#f8f0e0"; g.beginPath(); for (let i = 0; i <= 8; i++) g.lineTo(-11 + i * 2.75, i % 2 ? -17 : -22); g.lineTo(11, -23); g.lineTo(-11, -23); g.closePath(); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 0.9; g.stroke();
+    // cabeção, orelhinhas e chifrinhos
+    const cy = -34;
+    for (const l of [-1, 1]) { Tri(g, [[l * 11, cy - 3], [l * 21, cy - 8 + Math.sin(t * 4) * 1.5], [l * 12, cy + 5]], pele); g.fillStyle = "#ffe8c0"; g.beginPath(); g.moveTo(l * 4, cy - 11); g.quadraticCurveTo(l * 8, cy - 22, l * 11, cy - 16); g.lineTo(l * 10, cy - 9); g.closePath(); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.1; g.stroke(); }
+    g.fillStyle = pele; g.beginPath(); g.ellipse(0, cy, 14, 13, 0, 0, TAU); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.4; g.stroke();
+    // olhões brilhantes
+    const pisca = d.modo === "dorme" || t % 3.7 < 0.14, ox = Math.sin(t * 1.3) * 1.3;
+    for (const l of [-1, 1]) {
+      const x = l * 5.6, y = cy - 2;
+      if (pisca || chora) { g.strokeStyle = "#14060a"; g.lineWidth = 1.7; g.beginPath(); if (chora) { g.moveTo(x - 3, y - 2); g.lineTo(x, y); g.lineTo(x + 3, y - 2); } else { g.arc(x, y - 1, 3.4, 0.2, Math.PI - 0.2); } g.stroke(); }
+      else { olho(x, y, d.jeito === "medroso" ? 6 : 5.4); g.fillStyle = "#200818"; g.beginPath(); g.arc(x + ox - l * 0.6, y + 0.8, d.jeito === "medroso" ? 2 : 3.2, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(x + ox - l * 0.6 - 1, y - 0.4, 1.2, 0, TAU); g.fill(); }
+    }
+    g.fillStyle = "rgba(255,120,150,.65)"; for (const l of [-1, 1]) { g.beginPath(); g.ellipse(l * 9.5, cy + 4.5, 2.8, 1.8, 0, 0, TAU); g.fill(); }
+    C(g, 0, cy + 3.5, 2.8, "#f02838");
+    // boca
+    const abre = come ? 2 + Math.abs(Math.sin(t * 16)) * 3 : d.sayT > 0 ? 2 + Math.abs(Math.sin(t * 22)) * 3.5 : chora ? 4.5 : 3.2;
+    g.fillStyle = "#480818"; g.beginPath(); g.ellipse(0, cy + 8, chora ? 4 : 5, abre * 0.75, 0, 0, TAU); g.fill();
+    g.fillStyle = "#fff"; g.fillRect(-2.6, cy + 8 - abre * 0.75, 2, 2.2); g.fillRect(0.8, cy + 8 - abre * 0.75, 2, 2.2);
+    if (chora) for (const l of [-1, 1]) for (let i = 0; i < 2; i++) { const k = (t * 2 + i / 2) % 1; g.fillStyle = "#88d8ff"; g.beginPath(); g.arc(l * (8 + k * 9), cy + k * k * 16, 2.2, 0, TAU); g.fill(); }
+    // chapéus
+    const h = cy - 11;
+    if (d.jeito === "chefe") { R(g, -8, h - 9, 16, 10, "#c81830"); R(g, -10, h, 20, 2.5, "#e8b83c"); C(g, 0, h - 11, 3, "#e8b83c"); }
+    else if (d.chapeu === 1) { Tri(g, [[-6, h], [1, h - 15], [7, h]], "#e82870"); C(g, 1, h - 16, 2.8, "#fff4b0"); }
+    else if (d.chapeu === 2) { R(g, -6, h - 8, 12, 8, "#14101c"); R(g, -9, h - 1, 18, 2.5, "#14101c"); }
+    else if (d.chapeu === 3) { for (const l of [-1, 0, 1]) C(g, l * 6, h - 1 - (l ? 0 : 3), 4, ["#40b8f0", "#f8c838", "#60d890"][l + 1]); }
+    else if (d.jeito === "fofo") { txt(g, "🌸", 7, h + 3, 11); }
+    // o que está aprontando
+    if (d.modo === "carrega") { R(g, -14, -68, 28, 16, "#8c5c30"); txt(g, d.carga, 0, -55, 11); }
+    if (d.modo === "malabar") for (let i = 0; i < 3; i++) { const a = t * 5 + i * TAU / 3; C(g, Math.cos(a) * 16, -40 - Math.abs(Math.sin(a)) * 20, 3.8, ["#e82838", "#40b8f0", "#f8c838"][i]); }
+    if (d.modo === "briga") txt(g, "🐔", 14, -14 + Math.sin(t * 14) * 3, 15);
+    if (come) txt(g, d.carga, 0, -17, 13);
+    if (d.torta) txt(g, "🥧", 16, -10, 14);
+    if (d.flor) txt(g, "🌼", 16, -12, 12);
+    if (d.modo === "danca") txt(g, "♪", 18, -44 - Math.sin(t * 4) * 4, 13, "#ffe860");
+    g.restore();
+  }
+  /* de longe, usa desenhos já prontos (muito mais leve no celular) */
+  const prontos = new Map();
+  function pinta(g, d, t, perto) {
+    const tf = t + d.fase;
+    const pulo = d.pulo > 0 ? Math.sin((0.7 - d.pulo) / 0.7 * Math.PI) * 26 : 0;
+    if (d.ouro) Scenery.glow(g, 0, -22, 38, "rgba(255,220,80,.85)");
+    g.save(); g.translate(0, -pulo);
+    if (d.tombo > 0) { g.translate(0, -10); g.rotate(-Math.PI / 2 * Math.min(1, (1.8 - d.tombo) * 5)); } else if (d.modo === "dorme") { g.translate(0, -9); g.rotate(-1.5); } else if (d.modo === "danca") g.rotate(Math.sin(tf * 8) * 0.25);
+    if (perto) desenha(g, d, tf);
+    else {
+      const q = ((Math.floor(tf * 11 / (TAU / 6)) % 6) + 6) % 6, falando = d.sayT > 0 ? 1 : 0;
+      const chave = [d.ouro ? 9 : d.cor, d.chapeu, d.jeito, d.modo, d.anda ? 1 : 0, q, falando, d.torta ? 1 : 0, d.flor ? 1 : 0, d.choro > 0 ? 1 : 0, d.acena > 0 ? 1 : 0, d.pulo > 0 ? 1 : 0, d.carga || ""].join();
+      let c = prontos.get(chave);
+      if (!c) { if (prontos.size > 420) prontos.delete(prontos.keys().next().value); c = document.createElement("canvas"); c.width = 112; c.height = 160; const k = c.getContext("2d"); k.translate(56, 152); k.scale(2, 2); desenha(k, { ...d, fase: 0 }, 0.4 + q * (TAU / 6) / 11); prontos.set(chave, c); }
+      g.drawImage(c, -28, -76, 56, 80);
+    }
+    g.restore();
+    if (d.modo === "dorme") txt(g, "z", 14 + Math.sin(t * 2) * 3, -30 - (tf * 10) % 18, 12, "#c8d8ff");
+    if (d.tombo > 0) for (let i = 0; i < 3; i++) { const a = t * 7 + i * TAU / 3; txt(g, "⭐", Math.cos(a) * 14, -34 + Math.sin(a) * 5, 9); }
+  }
+
+  /* o bando de um andar: api = { eu, livre, caminho, lugar, coisas, palhacos, festaSom } */
+  function bando(api) {
+    const { eu } = api; let lista = [], tortas = [], prox = 1.5, gongoCd = 8;
+    const ouve = d => Math.hypot(d.x - eu.x, d.y - eu.y);
+    const voz = (d, humor) => { const dist = ouve(d); if (dist < 6) Sound.sfx("imp", { tom: JEITOS[d.jeito].tom, humor, vol: clamp(1.15 - dist / 6, 0.15, 1), n: Math.floor(Math.random() * 1e6) }); };
+    const grita = (d, t, humor, dur = 1.8) => { d.say = t || pick(JEITOS[d.jeito].falas.split("|")); d.sayT = dur; voz(d, humor || (d.jeito === "chorao" ? "choro" : d.jeito === "musico" ? "canto" : d.jeito === "zoeiro" ? "riso" : "fala")); };
+    const novo = (jeito, modo, x, y, extra = {}) => { const d = Object.assign({ jeito, modo, x, y, casaX: x, casaY: y, nome: pick(JEITOS[jeito].nomes), cor: Math.floor(Math.random() * PELES.length), chapeu: Math.floor(Math.random() * 4), fase: Math.random() * 20, rota: [], anda: false, say: "", sayT: 0, pulo: 0, tombo: 0, acena: 0, choro: 0, espera: Math.random() * 3, carga: "" }, extra); lista.push(d); return d; };
+    const sala = () => Math.floor(Math.random() * 5) - 1;
+    function povoa() {
+      lista = []; tortas = [];
+      let lider = null; for (let i = 0; i < 6; i++) lider = novo(i ? "levado" : "chefe", "fila", 8.5, 6 + i * 0.36, { lider, trilha: [] });
+      for (let k = 0; k < 2; k++) { const [x, y] = api.lugar(k ? 3 : 1); novo("levado", "torre", x, y); }
+      const [bx, by] = api.lugar(Math.floor(Math.random() * 4)); novo("levado", "briga", bx, by); novo("guloso", "briga", bx + 0.36, by, { vira: true });
+      const [rx, ry] = api.lugar(-1); for (let i = 0; i < 5; i++) novo(i % 2 ? "musico" : "fofo", "roda", rx, ry, { ang: i * TAU / 5 });
+      for (const jeito of QUEM) {
+        const modo = { dorminhoco: "dorme", musico: "danca" }[jeito] || (Math.random() < 0.13 ? "carrega" : Math.random() < 0.09 ? "malabar" : "livre");
+        const [x, y] = api.lugar(sala()); novo(jeito, modo, x, y, { carga: modo === "carrega" ? pick(["🥧", "🎈", "🍿", "🦴", "🔔", "🧦"]) : "", torta: jeito === "zoeiro", flor: jeito === "fofo" && Math.random() < 0.5 });
+      }
+      const [ox, oy] = api.lugar(Math.floor(Math.random() * 4)); novo("medroso", "foge", ox, oy, { ouro: true, nome: "Pepita" });
+    }
+    const segueRota = (d, v) => { if (!d.rota.length) return false; const [x, y] = d.rota[0], q = Math.hypot(x - d.x, y - d.y); if (q <= v) { d.x = x; d.y = y; d.rota.shift(); } else { d.x += (x - d.x) / q * v; d.y += (y - d.y) / q * v; } return true; };
+    const vaiPara = (d, p) => { d.rota = api.caminho(d, p); return d.rota.length > 0; };
+    const passeia = (d, v, dt) => { if (!d.rota.length && (d.espera -= dt) <= 0) { vaiPara(d, api.lugar(sala())); d.espera = rand(0.4, 2.5); if (Math.random() < 0.18) d.pulo = 0.7; } d.anda = segueRota(d, v * dt); };
+    function coisaPerto(d, tipos) { const l = api.coisas().filter(o => (!tipos || tipos.includes(o.tipo)) && Math.hypot(o.x - d.x, o.y - d.y) < 4.5); return l.length ? pick(l) : null; }
+    const encosta = o => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = o.x + Math.cos(a) * 0.62, y = o.y + Math.sin(a) * 0.62; if (api.livre(x, y, 0.08)) return [x, y]; } return null; };
+    /* cada turma apronta do seu jeito */
+    function apronta(d, dt) {
+      const dist = Math.hypot(d.x - eu.x, d.y - eu.y);
+      if (d.jeito === "guloso" || d.jeito === "levado") {
+        if (!d.alvo && !d.rota.length && Math.random() < dt * (d.jeito === "guloso" ? 0.5 : 0.12)) { const o = coisaPerto(d, d.jeito === "guloso" ? COMIDA : null), p = o && encosta(o); if (p && vaiPara(d, p)) d.alvo = o; }
+        if (d.alvo && !d.rota.length) {
+          const o = d.alvo; d.alvo = null;
+          if (Math.hypot(o.x - d.x, o.y - d.y) < 1.4) { o.bate = 0.6; if (d.jeito === "guloso") { d.modo = "come"; d.carga = pick(["🍰", "🍭", "🍗", "🧁"]); d.vida = rand(2.5, 4); grita(d, "Nhac nhac nhac!", "come"); } else { if (o.tipo === "surpresa") o.aberto = 2.5; if (o.tipo === "roda") o.vel = o.vel || rand(6, 10); if (o.tipo === "gongo" && gongoCd <= 0) { gongoCd = 14; Sound.sfx("prato"); festa(); } if (ouve(d) < 4) Sound.sfx(pick(["boing", "thud", "click"])); d.pulo = 0.7; grita(d); } }
+        }
+        if (d.jeito === "levado" && dist > 1 && Math.random() < dt * 0.03) { const c = api.palhacos().find(c => Math.hypot(c.x - d.x, c.y - d.y) < 0.9); if (c) { d.modo = "carrega"; d.carga = pick(["🎩", "👞", "🎺", "🍗", "🔑"]); d.vida = 6; vaiPara(d, api.lugar(sala())); grita(d, "Achado não é roubado!", "riso"); api.reclama(c); } }
+      } else if (d.jeito === "zoeiro") {
+        if ((d.mira = (d.mira ?? rand(2, 8)) - dt) <= 0) { d.mira = rand(6, 13); const alvo = pick(lista.filter(o => o !== d && o.tombo <= 0 && o.modo !== "fila" && o.modo !== "torre" && Math.hypot(o.x - d.x, o.y - d.y) < 3)); if (alvo) { tortas.push({ x: d.x, y: d.y, de: [d.x, d.y], alvo, t: 0 }); grita(d, "TORTAAA!", "grito"); d.pulo = 0.5; } }
+      } else if (d.jeito === "chorao") { if (d.choro <= 0 && Math.random() < dt * 0.08) { d.choro = rand(2, 3.5); d.rota = []; grita(d, "Buááááá!", "choro"); } }
+      else if (d.jeito === "medroso") { if (dist < 1.5 && d.pulo <= 0 && !d.rota.length) { for (let i = 0; i < 8; i++) { const p = api.lugar(sala()); if (Math.hypot(p[0] - eu.x, p[1] - eu.y) > 3.5 && vaiPara(d, p)) break; } d.pulo = 0.7; grita(d, "AAAAH! Gente grande!", "grito"); } }
+      else if (d.jeito === "fofo") { if (dist < 2.6 && dist > 0.85 && !d.rota.length && Math.random() < dt * 0.5) { vaiPara(d, [eu.x, eu.y]); d.rota = d.rota.slice(0, Math.max(0, d.rota.length - 1)); if (Math.random() < 0.6) { d.acena = 2.5; grita(d); } } }
+    }
+    function atualiza(dt) {
+      gongoCd -= dt;
+      if ((prox -= dt) <= 0) { prox = rand(0.9, 2.4); const perto = lista.filter(d => ouve(d) < 4.5 && d.modo !== "torre"); if (perto.length && lista.filter(d => d.sayT > 0).length < 2) grita(pick(perto)); }
+      for (const p of tortas) { p.t += dt / 0.55; const a = p.alvo; p.x = p.de[0] + (a.x - p.de[0]) * p.t; p.y = p.de[1] + (a.y - p.de[1]) * p.t; if (p.t >= 1) { if (lista.includes(a)) { a.tombo = 1.8; a.rota = []; if (ouve(a) < 5) Sound.sfx("splat"); grita(a, "Pff! Hmm... morango.", "choro"); for (const o of lista) if (o !== a && o.jeito === "zoeiro" && Math.hypot(o.x - a.x, o.y - a.y) < 3) { o.acena = 1.5; } } } }
+      tortas = tortas.filter(p => p.t < 1);
+      for (const d of lista) {
+        d.sayT -= dt; d.pulo -= dt; d.tombo -= dt; d.acena -= dt; d.choro -= dt; d.anda = false;
+        if (d.tombo > 0 || d.choro > 0) continue;
+        const dist = Math.hypot(d.x - eu.x, d.y - eu.y);
+        if (d.modo === "fila") {
+          if (!d.lider) { if (!d.rota.length) { if ((d.espera -= dt) <= 0) { vaiPara(d, api.lugar(-1)); d.espera = 1.5; if (Math.random() < 0.5) grita(d, "Marchaaa!", "canto"); } } d.anda = segueRota(d, 0.9 * dt); }
+          else { const L = d.lider, q = Math.hypot(L.x - d.x, L.y - d.y); if (q > 0.38) { const u = d.trilha[d.trilha.length - 1]; if (!u || Math.hypot(u[0] - L.x, u[1] - L.y) > 0.1) d.trilha.push([L.x, L.y]); const alvo = d.trilha[0] || [L.x, L.y], r = Math.hypot(alvo[0] - d.x, alvo[1] - d.y), v = Math.min(q - 0.36, (q > 1 ? 1.7 : 0.95) * dt); if (r <= v) { d.x = alvo[0]; d.y = alvo[1]; d.trilha.shift(); } else { d.x += (alvo[0] - d.x) / r * v; d.y += (alvo[1] - d.y) / r * v; } d.anda = true; } }
+        } else if (d.modo === "roda") { d.ang += dt * 1.6; const x = d.casaX + Math.cos(d.ang) * 0.55, y = d.casaY + Math.sin(d.ang) * 0.55; if (api.livre(x, y, 0.05)) { d.x = x; d.y = y; } d.anda = true; }
+        else if (d.modo === "come") { if ((d.vida -= dt) <= 0) { d.modo = "livre"; d.carga = ""; grita(d, "Brrrrp!", "arroto"); } }
+        else if (d.modo === "carrega") { passeia(d, d.vida ? 1.6 : 0.75, dt); if (d.vida && (d.vida -= dt) <= 0) { d.modo = "livre"; d.vida = 0; d.carga = ""; } if (d.anda && Math.random() < dt * 0.02) { d.tombo = 1.8; grita(d, "Ai ai ai!", "grito"); if (dist < 4) Sound.sfx("splat"); } }
+        else if (d.modo === "segue") { if ((d.vida -= dt) <= 0) { d.modo = "livre"; grita(d, "Tchau chefinho!"); } else if (dist > 0.95) { if (!d.rota.length || (d.replan -= dt) <= 0) { d.replan = 0.6; vaiPara(d, [eu.x, eu.y]); } d.anda = segueRota(d, 1.9 * dt); } }
+        else if (d.modo === "foge") { if (dist < 2.2 && !d.rota.length) { for (let i = 0; i < 12; i++) { const p = api.lugar(sala()); if (Math.hypot(p[0] - eu.x, p[1] - eu.y) > 5 && vaiPara(d, p)) { grita(d, "Não me pega!", "riso"); break; } } } d.anda = segueRota(d, 1.7 * dt); }
+        else if (d.modo === "briga") { const x = d.casaX + Math.sin(performance.now() / 180 + (d.vira ? 2 : 0)) * 0.12; d.x = x; d.anda = true; if (d.sayT <= 0 && dist < 4 && Math.random() < dt * 0.3) grita(d, d.vira ? "É MEU!" : "Solta o frango!", "grito"); }
+        else if (d.modo === "torre") { if (dist < 0.8) derruba(d); }
+        else if (d.modo === "dorme") { if (dist < 0.65) { d.modo = "livre"; d.pulo = 0.7; grita(d, "TÔ ACORDADO!", "grito"); } else if (d.sayT <= 0 && dist < 3 && Math.random() < dt * 0.15) grita(d, undefined, "ronco"); }
+        else if (d.modo === "livre" || d.modo === "malabar") { passeia(d, d.jeito === "levado" ? 1.5 : d.jeito === "chorao" ? 0.6 : 1.05, dt); apronta(d, dt); }
+        else if (d.modo === "danca") { d.anda = true; if ((d.espera -= dt) <= 0) { d.espera = rand(3, 7); if (dist < 5) voz(d, "canto"); } }
+      }
+    }
+    function derruba(d) {
+      const i = lista.indexOf(d); if (i < 0) return; lista.splice(i, 1); Sound.sfx("boom");
+      for (let k = 0; k < 3; k++) { const x = d.x + (k - 1) * 0.35, q = novo(k === 2 ? "chorao" : "levado", "livre", api.livre(x, d.y, 0.1) ? x : d.x, d.y, { espera: 2.5 }); q.tombo = 1.8; if (k === 1) grita(q, "TIMBEEER!", "grito"); }
+    }
+    /* o jogador cutucou um diabrete; devolve { msg, ouro, torta } */
+    function cutuca(d) {
+      if (d.ouro) { lista.splice(lista.indexOf(d), 1); Sound.sfx("fanfarra"); return { msg: "Você pegou Pepita, o diabrete dourado! Ele paga o resgate e some numa nuvem de confete.", ouro: true }; }
+      if (d.modo === "torre") { derruba(d); return { msg: "A torre de diabretes desaba!" }; }
+      const meu = pick(JEITOS[d.jeito].cutuca.split("|")); d.choro = 0;
+      const r = Math.floor(Math.random() * 6);
+      if (d.jeito === "chorao") { d.choro = 3; d.rota = []; grita(d, meu, "choro"); return { msg: `${d.nome} abre o berreiro. Dá vontade de pedir desculpa.` }; }
+      if (r === 0) { d.pulo = 0.7; grita(d, meu, "grito"); return { msg: `${d.nome} pula de susto e finge que foi de propósito.` }; }
+      if (r === 1) { d.tombo = 1.8; d.rota = []; grita(d, meu, "choro"); return { msg: `Você apertou o nariz de ${d.nome}. Queda dramática.` }; }
+      if (r === 2 && d.modo !== "fila" && d.modo !== "roda") { d.modo = "segue"; d.vida = 25; d.rota = []; grita(d, "Chefinho!", "riso"); return { msg: `${d.nome} decidiu que você é o chefe. Por uns segundos.` }; }
+      if (r === 3 && lista.length < 52) { const q = novo(d.jeito, "livre", d.x, d.y, { cor: d.cor, espera: 1 }); q.pulo = 0.7; grita(q, "Surpresa!", "riso"); return { msg: `${d.nome} espirrou e agora são dois.` }; }
+      if (r === 4) { d.acena = 2.5; grita(d, meu, "riso"); for (const o of lista) if (o !== d && Math.hypot(o.x - d.x, o.y - d.y) < 2) o.acena = 2.5; return { msg: "Todos em volta dão tchauzinho ao mesmo tempo. Ensaiado." }; }
+      grita(d, meu, "riso"); return { msg: `${d.nome} saca uma torta do nada e olha bem para a sua cara.`, torta: true };
+    }
+    const festa = () => { let n = 0; for (const d of lista) { if (ouve(d) > 6) continue; d.pulo = 0.7; if (n++ < 4) setTimeout(() => voz(d, "grito"), n * 90); } };
+    return { povoa, atualiza, cutuca, festa, grita, get lista() { return lista; }, get tortas() { return tortas; } };
+  }
+  return { DECO, OBJ, EXTRAS, VAGAS, CORREDOR, CORES_TAPETE, paredes, pinta, bando };
+})();
+
+/* ===== INFERNO DE LONA: o circo no submundo, visto pelos seus olhos ===== */
+scenes.hell = (() => {
+  const TAU = Math.PI * 2, N = 17, ALTO = 1.3, OLHO = 0.62, PX = 0.0105, FX = makeFX();
+  const { ANDARES, J, LIVRO, OBJ } = INFERNO;
+  const ANG = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const SALA = [[1, 1, 6, 3, "NO"], [11, 1, 10, 3, "NE"], [1, 11, 6, 13, "SO"], [11, 11, 10, 13, "SE"]]; // x0,y0,porta x,porta y
+  const POSTOS = [[0.8, 0.8], [4.2, 0.8], [0.8, 4.2], [4.2, 4.2]]; // cantos de cada sala, onde ficam os objetos
+  const PAREDE_FALSA = [2, 8];
+  let W = 390, H = 400, F = 270, HZ = 200, andar = 0, mapa = [], portas = {}, gente = [], almas = [], coisas = [], paginas = [], pet = null;
+  let eu = { x: 8.5, y: 8.5, a: -Math.PI / 2, passo: 0 }, stick = null, zb = [], toques = [], t = 0, falando = null, segue = null;
+  let evento = null, proxEvento = 12, legenda = "", legT = 0, mapaGrande = false, cena = null, proxCena = 20, sinos = 0, visitas = new Set();
+  const TEX = {}, V = INFERNO_VIDA;
+  const imps = V.bando({ eu: { get x() { return eu.x; }, get y() { return eu.y; } }, livre: (x, y, r) => livre(x, y, r), caminho: (a, b) => caminho(a, b), lugar: s => lugar(s), coisas: () => coisas, palhacos: () => aqui().filter(c => !ocupado(c) && segue !== c), reclama: c => { fala(c, pick(["Ei! Devolve isso!", "Volta aqui, seu pestinha!", "De novo não!", "Quem educou esses bichos?", "Isso era meu almoço!"])); c.anim = "hurt"; c.at = 0; c.espera = 1.5; } });
+  let enfeites = [], cheias = new Set();
+  const S = () => state.inferno;
+  const tenho = id => !!state.owned[id];
+
+  /* ---------- mapa ---------- */
+  function fazMapa() {
+    const m = Array.from({ length: N }, () => Array(N).fill("#"));
+    const cava = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y][x] = "."; };
+    cava(7, 1, 9, 15); cava(3, 7, 15, 9); cava(1, 8, 1, 8);
+    for (const [x0, y0, dx, dy] of SALA) { cava(x0, y0, x0 + 4, y0 + 4); m[dy][dx] = "D"; }
+    m[PAREDE_FALSA[1]][PAREDE_FALSA[0]] = S().seg.includes("p" + andar) ? "." : "F";
+    m[0][8] = "L"; // elevador
+    for (const [x, y] of [[8, 16], [16, 8], [6, 6], [10, 6], [6, 10], [10, 10], [0, 3], [16, 13], [3, 0], [13, 16]]) m[y][x] = "P";
+    return m;
+  }
+  const casa = (x, y) => (mapa[y | 0] || [])[x | 0] ?? "#";
+  const aberta = (x, y) => { const c = casa(x, y); return c === "." || (c === "D" && (portas[`${x | 0},${y | 0}`] || 0) > 0.6); };
+  function livre(x, y, r = 0.22) {
+    if (![[r, r], [-r, r], [r, -r], [-r, -r]].every(([a, b]) => aberta(x + a, y + b))) return false;
+    return !coisas.some(o => Math.hypot(o.x - x, o.y - y) < 0.34 + r * 0.5);
+  }
+  const andavel = (x, y) => { const c = casa(x + 0.5, y + 0.5); return (c === "." || c === "D") && !cheias.has(x + y * N); };
+  function caminho(de, ate) { // busca em largura nas casas
+    const s = [de.x | 0, de.y | 0], f = [ate[0] | 0, ate[1] | 0], veio = new Map([[s + "", null]]), fila = [s];
+    for (let i = 0; i < fila.length; i++) {
+      const [x, y] = fila[i]; if (x === f[0] && y === f[1]) break;
+      for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (!veio.has(a + "," + b) && andavel(a, b)) { veio.set(a + "," + b, [x, y]); fila.push([a, b]); }
+    }
+    if (!veio.has(f + "")) return [];
+    const p = []; for (let c = f; c && c + "" !== s + ""; c = veio.get(c + "")) p.unshift([c[0] + 0.5, c[1] + 0.5]);
+    return p;
+  }
+  const lugar = (sala, dentro = true) => { // um ponto livre numa sala (-1: corredor)
+    for (let i = 0; i < 40; i++) {
+      let x, y; if (sala < 0) { if (Math.random() < 0.5) { x = 7.5 + rand(0, 2); y = rand(1.6, 15.4); } else { x = rand(3.6, 15.4); y = 7.5 + rand(0, 2); } }
+      else { x = SALA[sala][0] + rand(0.6, 4.4); y = SALA[sala][1] + rand(0.6, 4.4); }
+      if (livre(x, y, 0.25)) return [x, y];
+    }
+    return sala < 0 ? [8.5, 8.5] : [SALA[sala][0] + 2.5, SALA[sala][1] + 2.5];
+  };
+  const ondeEstou = (x = eu.x, y = eu.y) => SALA.findIndex(([a, b]) => x >= a && x < a + 5 && y >= b && y < b + 5);
+
+  /* ---------- texturas ---------- */
+  function tela(w, h, pinta) { const c = document.createElement("canvas"); c.width = w; c.height = h; pinta(c.getContext("2d")); return c; }
+  function textura(i) {
+    if (TEX[i]) return TEX[i];
+    const { parede, cores: [c1, c2], icon, nome } = ANDARES[i];
+    const base = g => {
+      g.fillStyle = c1; g.fillRect(0, 0, 128, 128);
+      if (parede === "listras") { g.fillStyle = c2; for (let x = 0; x < 128; x += 32) g.fillRect(x, 0, 15, 128); }
+      if (parede === "tijolo") { g.strokeStyle = c2; g.lineWidth = 3; for (let y = 0, k = 0; y < 128; y += 16, k++) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); for (let x = (k % 2) * 16; x < 128; x += 32) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); } } }
+      if (parede === "madeira") { g.strokeStyle = c2; g.lineWidth = 3; for (let x = 0; x < 128; x += 21) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); g.fillStyle = c2; g.fillRect(x + 9, 12 + (x % 40), 3, 3); g.fillRect(x + 9, 110 - (x % 30), 3, 3); } }
+      if (parede === "damasco") { g.fillStyle = c2; g.globalAlpha = 0.4; for (let y = 8; y < 128; y += 30) for (let x = (y % 60 ? 8 : 24); x < 128; x += 32) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14, y + 10, x, y + 22); g.quadraticCurveTo(x - 14, y + 10, x, y); g.fill(); } g.globalAlpha = 1; }
+      if (parede === "rocha") { for (let k = 0; k < 40; k++) { g.fillStyle = k % 2 ? "#3c2018" : "#1c0c08"; g.beginPath(); g.ellipse((k * 47) % 128, (k * 71) % 128, 9 + k % 11, 6 + k % 7, k, 0, TAU); g.fill(); } g.strokeStyle = c2; g.lineWidth = 2; for (const x of [22, 78, 110]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 8, 34); g.lineTo(x - 6, 70); g.lineTo(x + 4, 128); g.stroke(); } }
+      g.fillStyle = "#1c0a08"; g.fillRect(0, 112, 128, 16); g.fillStyle = "#c89830"; g.fillRect(0, 110, 128, 3); g.fillRect(0, 10, 128, 3); g.fillStyle = "#12060a"; g.fillRect(0, 0, 128, 10);
+      for (let x = 0; x < 128; x += 16) { g.fillStyle = (x / 16) % 2 ? "#a81c30" : "#e8d8bc"; g.beginPath(); g.moveTo(x, 13); g.lineTo(x + 16, 13); g.lineTo(x + 8, 23); g.fill(); }
+    };
+    const quadro = (g, emoji, titulo) => { g.fillStyle = "#c89830"; g.fillRect(30, 32, 68, 68); g.fillStyle = "#14060e"; g.fillRect(35, 37, 58, 58); g.textAlign = "center"; g.font = "30px system-ui"; g.fillText(emoji, 64, 72); g.fillStyle = "#ffe2a0"; g.font = "bold 9px Georgia"; const k = Math.min(1, 54 / g.measureText(titulo).width); g.save(); g.translate(64, 90); g.scale(k, 1); g.fillText(titulo, 0, 0); g.restore(); };
+    return (TEX[i] = {
+      "#": tela(128, 128, base),
+      P: [["🤡", "PROCURA-SE"], ["🎪", "HOJE E SEMPRE"], ["🥧", "TORTA É AMOR"], ["👁️", "O DONO VÊ"], [icon, nome.toUpperCase()]].map(([em, tit]) => tela(128, 128, g => { base(g); quadro(g, em, tit); })),
+      F: tela(128, 128, g => { base(g); g.strokeStyle = "rgba(0,0,0,.65)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(40, 112); g.lineTo(46, 90); g.lineTo(39, 72); g.lineTo(50, 50); g.stroke(); g.font = "11px Georgia"; g.fillStyle = "rgba(255,230,190,.55)"; g.fillText("hi", 78, 68); }),
+      D: tela(128, 128, g => { g.fillStyle = "#1c0a08"; g.fillRect(0, 0, 128, 128); for (let x = 6; x < 122; x += 20) { g.fillStyle = x % 40 === 6 ? "#a81c30" : "#861426"; g.fillRect(x, 8, 19, 120); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x + 13, 8, 6, 120); } g.fillStyle = "#c89830"; g.fillRect(0, 0, 128, 9); g.fillRect(0, 0, 6, 128); g.fillRect(122, 0, 6, 128); g.fillRect(62, 8, 4, 120); g.beginPath(); g.arc(52, 70, 5, 0, TAU); g.arc(76, 70, 5, 0, TAU); g.fill(); }),
+      L: tela(128, 128, g => { g.fillStyle = "#3c2c14"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#e8b83c"; g.lineWidth = 5; for (let x = 20; x <= 108; x += 14) { g.beginPath(); g.moveTo(x, 30); g.lineTo(x, 124); g.stroke(); } g.strokeRect(14, 28, 100, 98); g.fillStyle = "#12060a"; g.fillRect(18, 4, 92, 20); g.fillStyle = "#ff5060"; g.font = "bold 13px Georgia"; g.textAlign = "center"; g.fillText("ELEVADOR", 64, 19); }),
+      sala: ANDARES[i].salas.map(([n], s) => [0, 1, 2].map(k => tela(128, 128, g => { base(g); V.paredes(g, i, s, k, n, icon); }))),
+      nome, icon,
+    });
+  }
+
+  /* ---------- objetos das salas (desenhados com os pés na origem; 1 casa ≈ 95 px) ---------- */
+  const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); g.strokeStyle = "#0c0408"; g.lineWidth = 1.5; g.strokeRect(x, y, w, h); };
+  const C = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.5; g.stroke(); };
+  const Tri = (g, pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.strokeStyle = "#0c0408"; g.lineWidth = 1.5; g.stroke(); };
+  const chama = (g, x, y, k, t) => { Scenery.glow(g, x, y - 4, 22 * k, "rgba(255,170,60,.85)"); const s = Math.sin(t * 11 + x) * 2; Tri(g, [[x - 4 * k, y], [x + s, y - 13 * k], [x + 4 * k, y]], "#ffb030"); Tri(g, [[x - 2 * k, y], [x, y - 7 * k], [x + 2 * k, y]], "#fff0a0"); };
+  const e = (g, ch, x, y, s) => { g.font = s + "px system-ui"; g.textAlign = "center"; g.fillText(ch, x, y); };
+  const DECO = {
+    guiche: g => { R(g, -34, -50, 68, 50, "#6c1c2c"); R(g, -38, -78, 76, 12, "#e8d8bc"); R(g, -34, -66, 6, 16, "#c89830"); R(g, 28, -66, 6, 16, "#c89830"); e(g, "🎟️", 0, -24, 22); },
+    relogio: (g, t) => { R(g, -16, -96, 32, 96, "#4c2c18"); C(g, 0, -74, 13, "#f0e4c8"); g.strokeStyle = "#14060a"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -74); g.lineTo(Math.cos(t * 3) * 10, -74 + Math.sin(t * 3) * 10); g.moveTo(0, -74); g.lineTo(0, -82); g.stroke(); C(g, Math.sin(t * 2.5) * 7, -30, 5, "#e8b83c"); },
+    fila: g => { for (const x of [-28, 0, 28]) { R(g, x - 2, -34, 4, 34, "#c89830"); C(g, x, -36, 4, "#e8b83c"); } g.strokeStyle = "#a81c30"; g.lineWidth = 4; g.beginPath(); g.moveTo(-28, -30); g.quadraticCurveTo(-14, -20, 0, -30); g.quadraticCurveTo(14, -20, 28, -30); g.stroke(); },
+    sino: (g, t) => { R(g, -2, -90, 4, 90, "#3c2018"); g.save(); g.translate(0, -88); g.rotate(Math.sin(t * 1.7) * 0.25); Tri(g, [[-4, 4], [-14, 30], [14, 30], [4, 4]], "#e8b83c"); C(g, 0, 33, 4, "#8c6c20"); g.restore(); },
+    cama: g => { R(g, -40, -22, 80, 14, "#c8bca0"); R(g, -44, -48, 8, 48, "#4c2c18"); R(g, 36, -32, 8, 32, "#4c2c18"); R(g, -12, -28, 48, 14, "#a81c30"); R(g, -35, -30, 18, 9, "#f4ecdc"); },
+    vela: (g, t) => { R(g, -5, -34, 10, 34, "#f0e4c8"); chama(g, 0, -34, 1, t); },
+    urso: g => { C(g, 0, -18, 18, "#7c5030"); C(g, 0, -46, 13, "#8c5c38"); C(g, -11, -57, 6, "#8c5c38"); C(g, 11, -57, 6, "#8c5c38"); C(g, -5, -48, 2.5, "#080404"); C(g, 5, -48, 3.5, "#f8e860"); C(g, 0, -41, 4, "#e82838"); },
+    lampiao: (g, t) => { R(g, -2, -80, 4, 80, "#1c1420"); R(g, -11, -104, 22, 24, "#2c2434"); chama(g, 0, -84, 1.2, t); Tri(g, [[-14, -104], [0, -116], [14, -104]], "#2c2434"); },
+    gaiola: (g, t) => { R(g, -1, -110, 2, 30, "#887040"); g.save(); g.translate(Math.sin(t) * 3, 0); g.strokeStyle = "#c89830"; g.lineWidth = 2; for (let x = -18; x <= 18; x += 9) { g.beginPath(); g.moveTo(x, -42); g.lineTo(x, -74); g.stroke(); } g.beginPath(); g.arc(0, -74, 18, Math.PI, 0); g.stroke(); R(g, -20, -42, 40, 5, "#c89830"); g.restore(); },
+    bau: g => { R(g, -28, -30, 56, 30, "#5c3418"); Tri(g, [[-28, -30], [-22, -46], [22, -46], [28, -30]], "#7c4820"); R(g, -5, -34, 10, 12, "#e8b83c"); },
+    moedas: (g, t) => { for (let i = 0; i < 22; i++) { const x = ((i * 37) % 52) - 26, y = -((i * 13) % 20) * (1 - Math.abs(x) / 40) - 4; C(g, x, y, 5, i % 3 ? "#e8b83c" : "#ffd860"); } if (Math.sin(t * 3) > 0.9) Scenery.glow(g, 8, -18, 14, "rgba(255,255,200,.9)"); },
+    cofre: g => { R(g, -28, -56, 56, 56, "#546070"); C(g, 0, -30, 13, "#a8b4c4"); C(g, 0, -30, 4, "#2c343c"); R(g, 16, -36, 5, 14, "#c89830"); },
+    caldeirao: (g, t) => { for (let i = -1; i < 2; i++) chama(g, i * 14, 0, 1.1, t + i); g.fillStyle = "#14101c"; g.beginPath(); g.ellipse(0, -30, 34, 26, 0, 0, TAU); g.fill(); g.fillStyle = "#78d850"; g.beginPath(); g.ellipse(0, -50, 30, 8, 0, 0, TAU); g.fill(); for (let i = 0; i < 4; i++) { const k = (t * 0.7 + i / 4) % 1; C(g, Math.sin(i * 7) * 18, -52 - k * 30, 5 * (1 - k), "rgba(150,240,110,.8)"); } },
+    pipoqueira: (g, t) => { R(g, -26, -40, 52, 32, "#b8202c"); R(g, -24, -84, 48, 44, "rgba(200,230,255,.25)"); Tri(g, [[-30, -84], [0, -100], [30, -84]], "#e82838"); for (let i = 0; i < 14; i++) C(g, ((i * 29) % 40) - 20, -46 - ((i * 7) % 14) - (Math.sin(t * 9 + i * 3) > 0.92 ? 18 : 0), 5, "#fff0b8"); C(g, -18, -6, 7, "#2c1810"); C(g, 18, -6, 7, "#2c1810"); },
+    panelas: (g, t) => { R(g, -34, -78, 68, 5, "#4c3020"); for (let i = 0; i < 4; i++) { const x = -24 + i * 16, y = -58 + Math.sin(t * 2 + i) * 2; R(g, x - 1, -74, 2, y + 66, "#887868"); C(g, x, y + 6, 8, i % 2 ? "#b87333" : "#9098a8"); } R(g, -34, -30, 68, 30, "#3c2418"); },
+    bolo: (g, t) => { R(g, -30, -26, 60, 4, "#c89830"); R(g, -4, -22, 8, 22, "#887040"); R(g, -24, -44, 48, 18, "#e87898"); R(g, -17, -60, 34, 16, "#f8e8c8"); R(g, -10, -72, 20, 12, "#7c3c98"); chama(g, 0, -74, 0.6, t); e(g, "👁️", 8, -30, 12); },
+    mesa: g => { R(g, -40, -36, 80, 8, "#e8d8bc"); R(g, -34, -28, 6, 28, "#4c2c18"); R(g, 28, -28, 6, 28, "#4c2c18"); C(g, -18, -40, 7, "#d8d8e0"); C(g, 18, -40, 7, "#d8d8e0"); R(g, -3, -52, 6, 16, "#7c1c24"); },
+    candelabro: (g, t) => { R(g, -3, -74, 6, 74, "#c89830"); R(g, -22, -76, 44, 4, "#c89830"); for (const x of [-20, 0, 20]) { R(g, x - 3, -90, 6, 14, "#f0e4c8"); chama(g, x, -90, 0.7, t); } },
+    fornalha: (g, t) => { R(g, -40, -76, 80, 76, "#3c2420"); g.fillStyle = "#0c0404"; g.beginPath(); g.arc(0, -30, 26, Math.PI, 0); g.lineTo(26, -6); g.lineTo(-26, -6); g.fill(); for (let i = -1; i < 2; i++) chama(g, i * 14, -8, 1.8, t * 1.3 + i); R(g, -12, -112, 24, 36, "#2c1c18"); },
+    carvao: g => { for (let i = 0; i < 16; i++) C(g, ((i * 31) % 56) - 28, -6 - ((i * 11) % 22) * (1 - Math.abs(((i * 31) % 56) - 28) / 45), 8, "#18141c"); C(g, 2, -18, 2, "#ff8030"); },
+    chamine: (g, t) => { R(g, -18, -120, 36, 120, "#6c3020"); for (let y = -108; y < 0; y += 16) R(g, -18, y, 36, 2, "#2c100c"); for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; C(g, Math.sin(k * 6) * 10, -122 - k * 30, 4 + k * 10, `rgba(160,150,170,${0.5 - k * 0.45})`); } },
+    gelo: (g, t) => { Tri(g, [[-26, 0], [-20, -54], [-4, -70], [18, -50], [26, 0]], "rgba(150,210,255,.75)"); Tri(g, [[-12, -8], [-10, -44], [2, -56], [0, -8]], "rgba(240,250,255,.5)"); if (Math.sin(t * 2.3) > 0.85) Scenery.glow(g, -8, -50, 14, "rgba(255,255,255,.9)"); e(g, "😆", 4, -22, 16); },
+    boneco: g => { C(g, 0, -18, 20, "#eef4fc"); C(g, 0, -46, 14, "#eef4fc"); C(g, -5, -50, 2.5, "#14141c"); C(g, 5, -50, 2.5, "#14141c"); C(g, 0, -44, 5, "#e82838"); Tri(g, [[-12, -58], [0, -78], [12, -58]], "#7c3c98"); },
+    maquina: (g, t) => { R(g, -32, -34, 64, 6, "#5c3418"); R(g, -28, -28, 5, 28, "#2c1c14"); R(g, 23, -28, 5, 28, "#2c1c14"); R(g, -20, -62, 38, 12, "#1c1c24"); R(g, 8, -52, 10, 18, "#1c1c24"); R(g, -18, -50, 2, 8 + Math.abs(Math.sin(t * 14)) * 8, "#d8d8e0"); C(g, 24, -56, 9, "#c89830"); },
+    manequim: g => { R(g, -2, -30, 4, 30, "#4c2c18"); Tri(g, [[-16, -30], [-11, -72], [11, -72], [16, -30]], "#c8a878"); C(g, 0, -80, 8, "#c8a878"); g.strokeStyle = "#a81c30"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -72); g.lineTo(0, -30); g.stroke(); },
+    tina: (g, t) => { R(g, -30, -30, 60, 30, "#6c4424"); g.fillStyle = "#8850d8"; g.beginPath(); g.ellipse(0, -30, 30, 7, 0, 0, TAU); g.fill(); const k = (t * 0.6) % 1; e(g, "💧", Math.sin(t) * 8, -74 + k * 40, 13); R(g, -34, -78, 68, 3, "#4c2c18"); for (const x of [-22, 4]) R(g, x, -75, 18, 24, x < 0 ? "#6c3cb0" : "#3c5cb8"); },
+    carretel: g => { for (const [x, c, h] of [[-18, "#c8202c", 34], [6, "#2c58c8", 26], [24, "#e8b83c", 20]]) { R(g, x - 9, -h, 18, h, c); R(g, x - 12, -h - 4, 24, 5, "#c8a060"); R(g, x - 12, -4, 24, 4, "#c8a060"); } },
+    engrenagem: (g, t) => { for (const [x, y, r, v] of [[-12, -40, 24, 1], [20, -66, 16, -1.5], [22, -20, 13, -1.8]]) { g.save(); g.translate(x, y); g.rotate(t * v); for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); R(g, r - 3, -4, 8, 8, "#a87838"); } C(g, 0, 0, r, "#c89848"); C(g, 0, 0, r * 0.3, "#3c2810"); g.restore(); } },
+    bancada: g => { R(g, -40, -38, 80, 9, "#6c4424"); R(g, -34, -29, 6, 29, "#3c2414"); R(g, 28, -29, 6, 29, "#3c2414"); e(g, "🔧", -22, -40, 16); e(g, "🫀", 4, -40, 18); e(g, "🔩", 26, -40, 14); },
+    bota: g => { for (const x of [-18, 14]) { Tri(g, [[x - 10, 0], [x - 10, -46], [x + 4, -46], [x + 4, -16], [x + 18, -12], [x + 18, 0]], "#5c606c"); R(g, x - 10, -46, 14, 5, "#c89830"); C(g, x + 10, -9, 2, "#fff"); } },
+    maca: g => { R(g, -40, -34, 80, 9, "#e4e4ec"); R(g, -34, -25, 4, 20, "#8890a0"); R(g, 30, -25, 4, 20, "#8890a0"); C(g, -32, -5, 5, "#2c2c34"); C(g, 32, -5, 5, "#2c2c34"); g.fillStyle = "#c8d8d0"; g.beginPath(); g.ellipse(2, -38, 30, 9, 0, Math.PI, 0); g.fill(); e(g, "✚", -26, -50, 18); },
+    frascos: (g, t) => { R(g, -32, -40, 64, 5, "#4c2c18"); R(g, -32, -74, 64, 5, "#4c2c18"); R(g, -30, -74, 4, 74, "#3c2010"); R(g, 26, -74, 4, 74, "#3c2010"); for (let i = 0; i < 8; i++) { const x = -20 + (i % 4) * 13, y = i < 4 ? -74 : -40; R(g, x - 4, y - 16, 9, 16, ["#78d850", "#c850c8", "#50b8e8", "#e8b83c"][(i * 3) % 4]); R(g, x - 2, y - 20, 5, 4, "#c8bca0"); } if (Math.sin(t * 4) > 0.7) Scenery.glow(g, -20, -82, 14, "rgba(120,255,100,.8)"); },
+    esqueleto: (g, t) => { R(g, -1, -100, 2, 16, "#887040"); g.save(); g.translate(0, -84); g.rotate(Math.sin(t * 1.5) * 0.06); C(g, 0, 8, 10, "#ece4d0"); C(g, -4, 7, 3, "#14060a"); C(g, 4, 7, 3, "#14060a"); R(g, -1.5, 18, 3, 30, "#ece4d0"); for (let y = 22; y < 40; y += 6) R(g, -11, y, 22, 3, "#ece4d0"); R(g, -10, 48, 3, 34, "#ece4d0"); R(g, 7, 48, 3, 34, "#ece4d0"); R(g, -18, 22, 3, 28, "#ece4d0"); R(g, 15, 22, 3, 28, "#ece4d0"); g.restore(); },
+    teatrinho: (g, t) => { R(g, -32, -90, 64, 90, "#3c1450"); R(g, -22, -74, 44, 36, "#0c0410"); Tri(g, [[-22, -74], [-8, -74], [-22, -40]], "#a81c30"); Tri(g, [[22, -74], [8, -74], [22, -40]], "#a81c30"); e(g, "🎎", 0, -46 + Math.sin(t * 5) * 3, 18); Tri(g, [[-36, -90], [0, -108], [36, -90]], "#c89830"); },
+    marionete: (g, t) => { const s = Math.sin(t * 2.2) * 8, y = -50 + Math.sin(t * 3) * 4; g.strokeStyle = "rgba(220,220,240,.6)"; g.lineWidth = 0.8; for (const x of [-14, 0, 14]) { g.beginPath(); g.moveTo(x / 2, -125); g.lineTo(x + (x ? s * Math.sign(x) : 0), x ? y + 2 : y - 20); g.stroke(); } C(g, 0, y - 14, 9, "#f4ecdc"); C(g, 0, y - 12, 2.5, "#e82838"); Tri(g, [[-10, y - 5], [10, y - 5], [14, y + 18], [-14, y + 18]], "#2c58a8"); R(g, -18 - s / 2, y - 2, 8, 4, "#f4ecdc"); R(g, 10 + s / 2, y - 2, 8, 4, "#f4ecdc"); R(g, -7, y + 18, 4, 16 + s / 3, "#f4ecdc"); R(g, 3, y + 18, 4, 16 - s / 3, "#f4ecdc"); },
+    ampulheta: (g, t) => { R(g, -20, -78, 40, 6, "#c89830"); R(g, -20, -6, 40, 6, "#c89830"); Tri(g, [[-16, -72], [16, -72], [0, -39]], "rgba(190,230,255,.35)"); Tri(g, [[0, -39], [-16, -6], [16, -6]], "rgba(190,230,255,.35)"); const k = (t * 0.1) % 1; Tri(g, [[-13 * (1 - k), -62 + k * 20], [13 * (1 - k), -62 + k * 20], [0, -40]], "#60e890"); Tri(g, [[-15, -6], [0, -8 - k * 24], [15, -6]], "#60e890"); },
+    cortina: (g, t) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "#a81c30" : "#7c1024"; const x = -48 + i * 16, s = Math.sin(t + i) * 2; g.beginPath(); g.moveTo(x, -118); g.lineTo(x + 17, -118); g.lineTo(x + 17 + s, 0); g.lineTo(x + s, 0); g.fill(); } R(g, -52, -124, 104, 10, "#c89830"); },
+    microfone: g => { R(g, -2, -66, 4, 66, "#8890a0"); R(g, -14, -4, 28, 4, "#505866"); C(g, 0, -72, 9, "#d8dce8"); },
+    holofote: (g, t) => { R(g, -2, -50, 4, 50, "#2c2c34"); g.save(); g.translate(0, -56); g.rotate(Math.sin(t * 0.8) * 0.4 - 0.5); R(g, -14, -11, 28, 22, "#3c3c48"); g.fillStyle = "rgba(255,240,170,.14)"; g.beginPath(); g.moveTo(14, -10); g.lineTo(90, -46); g.lineTo(90, 30); g.lineTo(14, 10); g.fill(); Scenery.glow(g, 14, 0, 20, "rgba(255,240,170,.9)"); g.restore(); },
+    rosas: g => { Tri(g, [[-14, 0], [-20, -34], [20, -34], [14, 0]], "#3c5c88"); for (let i = 0; i < 9; i++) { const x = -18 + (i * 17) % 38, y = -40 - (i * 7) % 20; R(g, x * 0.5, y, 1.5, -y - 30, "#2c6830"); C(g, x, y, 6, "#d8203c"); C(g, x, y, 2, "#7c0c1c"); } },
+    espelho: (g, t) => { g.fillStyle = "#c89830"; g.beginPath(); g.ellipse(0, -56, 28, 52, 0, 0, TAU); g.fill(); g.fillStyle = "#6c8cb0"; g.beginPath(); g.ellipse(0, -56, 22, 45, 0, 0, TAU); g.fill(); g.fillStyle = "rgba(240,250,255,.3)"; g.beginPath(); g.ellipse(-8, -72, 5, 22, 0.4, 0, TAU); g.fill(); if (Math.sin(t * 0.7) > 0.96) { C(g, -6, -60, 3, "#ffe860"); C(g, 6, -60, 3, "#ffe860"); } R(g, -16, -6, 32, 6, "#8c6820"); },
+    cabide: g => { R(g, -34, -88, 68, 3, "#c89830"); R(g, -34, -88, 3, 88, "#887040"); R(g, 31, -88, 3, 88, "#887040"); for (const [x, c] of [[-22, "#a81c30"], [-4, "#2c58a8"], [14, "#3c8850"]]) { Tri(g, [[x, -84], [x + 16, -84], [x + 20, -28], [x - 4, -28]], c); C(g, x + 8, -68, 3, "#fff"); } },
+    penteadeira: (g, t) => { R(g, -34, -40, 68, 40, "#7c4870"); C(g, 0, -70, 24, "#c89830"); C(g, 0, -70, 19, "#8cb0d0"); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; C(g, Math.cos(a) * 24, -70 + Math.sin(a) * 24, 3, Math.sin(t * 5 + i) > 0 ? "#fff4b0" : "#887040"); } e(g, "💄", -18, -42, 14); },
+    trapezio: (g, t) => { g.save(); g.translate(0, -130); g.rotate(Math.sin(t * 1.6) * 0.35); g.strokeStyle = "#c8bca0"; g.lineWidth = 2; g.beginPath(); g.moveTo(-14, 0); g.lineTo(-18, 70); g.moveTo(14, 0); g.lineTo(18, 70); g.stroke(); R(g, -24, 68, 48, 6, "#a81c30"); g.restore(); },
+    rede: g => { R(g, -46, -46, 5, 46, "#6c4424"); R(g, 41, -46, 5, 46, "#6c4424"); g.strokeStyle = "#c8bca0"; g.lineWidth = 1; for (let i = 0; i <= 10; i++) { const x = -41 + i * 8.2; g.beginPath(); g.moveTo(x, -42 + Math.sin(i / 10 * Math.PI) * 14); g.lineTo(x + 8, -30 + Math.sin(i / 10 * Math.PI) * 14); g.moveTo(x + 8, -42 + Math.sin(i / 10 * Math.PI) * 14); g.lineTo(x, -30 + Math.sin(i / 10 * Math.PI) * 14); g.stroke(); } },
+    ossos: g => { for (let i = 0; i < 12; i++) { g.save(); g.translate(((i * 23) % 50) - 25, -5 - ((i * 9) % 24)); g.rotate(i * 1.3); R(g, -13, -2, 26, 4, "#ece4d0"); C(g, -13, 0, 4, "#ece4d0"); C(g, 13, 0, 4, "#ece4d0"); g.restore(); } C(g, 0, -34, 11, "#ece4d0"); C(g, -4, -35, 3, "#14060a"); C(g, 4, -35, 3, "#14060a"); },
+    corda: (g, t) => { g.strokeStyle = "#c8a060"; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -130); g.quadraticCurveTo(Math.sin(t * 1.3) * 22, -70, Math.sin(t * 1.3) * 10, -16); g.stroke(); C(g, Math.sin(t * 1.3) * 10, -14, 7, "#a88040"); },
+    orgao: (g, t) => { R(g, -44, -54, 88, 54, "#4c2418"); for (let i = 0; i < 9; i++) { const h = 30 + Math.abs(4 - i) * -4 + 26; R(g, -40 + i * 9, -54 - h, 7, h, "#c89830"); } R(g, -36, -40, 72, 9, "#f4ecdc"); for (let x = -30; x < 34; x += 8) R(g, x, -40, 4, 5 + (Math.sin(t * 7 + x) > 0.8 ? 2 : 0), "#14060a"); },
+    caixa: (g, t) => { R(g, -24, -30, 48, 30, "#7c2c8c"); R(g, -24, -36, 48, 7, "#c89830"); g.save(); g.translate(0, -50); g.scale(Math.cos(t * 2), 1); Tri(g, [[-11, 6], [0, -8], [11, 6]], "#f8a8c8"); C(g, 0, -13, 6, "#f4ecdc"); g.restore(); e(g, "♪", 20 + Math.sin(t * 2) * 4, -54 - (t * 16) % 20, 14); },
+    harpa: g => { Tri(g, [[-26, 0], [-22, -90], [-14, -90], [-16, 0]], "#c89830"); g.strokeStyle = "#c89830"; g.lineWidth = 7; g.beginPath(); g.moveTo(-18, -88); g.quadraticCurveTo(6, -66, 28, -82); g.lineTo(-16, -6); g.stroke(); g.strokeStyle = "#f4ecdc"; g.lineWidth = 0.8; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(-14 + i * 5.5, -8 - i * 9); g.lineTo(-14 + i * 5.5, -78); g.stroke(); } },
+    disco: (g, t) => { R(g, -28, -30, 56, 30, "#5c3418"); g.save(); g.translate(-4, -36); g.scale(1, 0.4); g.rotate(t * 3); C(g, 0, 0, 22, "#14101c"); C(g, 0, 0, 7, "#e82838"); R(g, 4, -1, 12, 2, "#887890"); g.restore(); Tri(g, [[10, -40], [40, -84], [12, -74]], "#e8b83c"); },
+    trono: (g, t) => { for (let i = -1; i < 2; i++) chama(g, i * 40, 0, 1.6, t + i * 2); R(g, -40, -40, 80, 40, "#3c0810"); R(g, -30, -112, 60, 74, "#a81c30"); Tri(g, [[-30, -112], [-20, -140], [-10, -112], [0, -148], [10, -112], [20, -140], [30, -112]], "#e8b83c"); C(g, 0, -92, 10, "#e8b83c"); C(g, 0, -92, 4, "#c01020"); R(g, -46, -58, 14, 20, "#e8b83c"); R(g, 32, -58, 14, 20, "#e8b83c"); },
+    pena: (g, t) => { const y = -42 + Math.sin(t * 1.4) * 6; Scenery.glow(g, 0, y, 30, "rgba(255,255,240,.6)"); g.save(); g.translate(0, y); g.rotate(0.5); g.fillStyle = "#fbfbf4"; g.beginPath(); g.ellipse(0, 0, 7, 24, 0, 0, TAU); g.fill(); g.strokeStyle = "#b8b0a0"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -22); g.lineTo(0, 30); g.stroke(); g.restore(); },
+    telefone: (g, t) => { R(g, -18, -44, 36, 5, "#6c4424"); R(g, -3, -40, 6, 40, "#4c2c18"); const s = Math.sin(t * 40) * (t % 6 < 1.2 ? 2 : 0); g.save(); g.translate(s, 0); R(g, -13, -60, 26, 16, "#d8202c"); C(g, 0, -52, 5, "#fff"); R(g, -16, -68, 32, 7, "#a81018"); g.restore(); },
+    tambor: g => { R(g, -28, -46, 56, 40, "#a81c30"); for (let x = -24; x < 28; x += 14) Tri(g, [[x, -46], [x + 7, -8], [x + 14, -46]], "#e8d8bc"); g.fillStyle = "#f4ecdc"; g.beginPath(); g.ellipse(0, -46, 28, 7, 0, 0, TAU); g.fill(); R(g, -28, -10, 56, 5, "#c89830"); },
+    canhao: g => { g.save(); g.translate(0, -30); g.rotate(-0.35); R(g, -30, -14, 66, 28, "#2c2834"); R(g, 30, -17, 10, 34, "#c89830"); g.restore(); C(g, -10, -16, 16, "#6c4424"); C(g, -10, -16, 5, "#c89830"); },
+    alvo: g => { R(g, -3, -40, 6, 40, "#6c4424"); for (const [r, c] of [[30, "#f4ecdc"], [22, "#a81c30"], [14, "#f4ecdc"], [6, "#a81c30"]]) C(g, 0, -62, r, c); e(g, "🔪", 24, -40, 14); },
+    estandarte: (g, t) => { R(g, -2, -124, 4, 124, "#c89830"); g.fillStyle = "#a81c30"; g.beginPath(); g.moveTo(2, -120); g.quadraticCurveTo(24, -112 + Math.sin(t * 2) * 5, 46, -118); g.lineTo(40, -72); g.quadraticCurveTo(22, -66 + Math.sin(t * 2 + 1) * 5, 2, -74); g.fill(); e(g, "🥧", 22, -86, 22); },
+    lapide: (g, t) => { g.fillStyle = "#7c8088"; g.beginPath(); g.moveTo(-22, 0); g.lineTo(-22, -40); g.arc(0, -40, 22, Math.PI, 0); g.lineTo(22, 0); g.fill(); g.strokeStyle = "#101418"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#28343c"; g.font = "bold 11px serif"; g.textAlign = "center"; g.fillText("RI·P", 0, -34); g.fillText("HA HA", 0, -20); C(g, 14, -6, 5, "#e85898"); C(g, -15, -4, 4, "#e8b83c"); },
+    arvore: (g, t) => { g.fillStyle = "#1c100c"; g.beginPath(); g.moveTo(-14, 0); g.quadraticCurveTo(-4, -50, -8, -100); g.lineTo(8, -100); g.quadraticCurveTo(4, -40, 16, 0); g.fill(); g.strokeStyle = "#1c100c"; g.lineWidth = 6; g.beginPath(); g.moveTo(-4, -64); g.lineTo(-36, -96); g.moveTo(2, -82); g.lineTo(34, -116); g.moveTo(0, -98); g.lineTo(-10, -132); g.stroke(); for (const [x, y] of [[-36, -96], [34, -116], [-10, -132]]) C(g, x, y + Math.sin(t * 2 + x) * 2, 6, "#e82838"); },
+    foice: g => { g.strokeStyle = "#6c4424"; g.lineWidth = 5; g.beginPath(); g.moveTo(-8, 0); g.lineTo(10, -96); g.stroke(); g.fillStyle = "#c8d0dc"; g.beginPath(); g.moveTo(12, -96); g.quadraticCurveTo(-20, -114, -42, -76); g.quadraticCurveTo(-18, -96, 9, -86); g.fill(); },
+    lago: (g, t) => { g.fillStyle = "#08040c"; g.beginPath(); g.ellipse(0, -8, 52, 16, 0, 0, TAU); g.fill(); g.strokeStyle = "rgba(140,120,220,.6)"; g.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; g.beginPath(); g.ellipse(0, -8, 50 * k, 15 * k, 0, 0, TAU); g.stroke(); } if (t % 4 < 1) { const k = t % 4; e(g, "🐟", -30 + k * 60, -14 - Math.sin(k * Math.PI) * 44, 20); } },
+    barco: (g, t) => { g.save(); g.translate(0, Math.sin(t * 1.5) * 3); g.rotate(Math.sin(t) * 0.05); Tri(g, [[-46, -28], [46, -28], [30, -4], [-30, -4]], "#6c4424"); R(g, -2, -90, 4, 62, "#3c2414"); Tri(g, [[2, -88], [34, -54], [2, -40]], "#e8d8bc"); g.restore(); },
+    cartas: (g, t) => { R(g, -28, -34, 56, 5, "#3c1450"); R(g, -3, -30, 6, 30, "#2c1018"); for (let i = 0; i < 4; i++) { g.save(); g.translate(-18 + i * 12, -44 + Math.sin(t * 2 + i) * 4); g.rotate((i - 1.5) * 0.2); R(g, -6, -9, 12, 18, "#f4ecdc"); e(g, ["♠", "♥", "♣", "♦"][i], 0, 4, 11); g.restore(); } },
+    ancora: g => { g.strokeStyle = "#7c848c"; g.lineWidth = 8; g.beginPath(); g.moveTo(0, -12); g.lineTo(0, -66); g.moveTo(-14, -54); g.lineTo(14, -54); g.stroke(); g.beginPath(); g.arc(0, -34, 26, 0.25, Math.PI - 0.25); g.stroke(); C(g, 0, -74, 8, "#3c424c"); },
+  };
+
+  /* ---------- gente ---------- */
+  function fazGente() {
+    gente = Object.keys(state.owned).map(Number).filter(id => J[id]).map(id => ({ id, andar: J[id].a, sala: J[id].s, x: 8.5, y: 8.5, rota: [], anim: "idle", at: rand(0, 9), espera: rand(0, 3), say: "", sayT: 0, flip: false, mood: "", colo: 0, oi: false }));
+  }
+  function povoa() { // posiciona quem trabalha neste andar
+    for (const c of gente) if (c.andar === andar) { for (let k = 0; k < 12; k++) { [c.x, c.y] = lugar(c.sala); if (Math.hypot(c.x - eu.x, c.y - eu.y) > 2.6) break; } c.rota = []; c.anim = "idle"; c.sayT = 0; }
+  }
+  const fala = (c, texto, extra = 0) => { c.say = texto; c.sayT = readTime(texto) * 0.8 + extra; };
+  const aqui = () => gente.filter(c => c.andar === andar);
+  const ocupado = c => c === falando || (cena && cena.quem.includes(c));
+  function vai(c, alvo) { c.rota = caminho(c, alvo); if (c.rota.length) { c.anim = "walk"; } }
+  function passoGente(c, dt) {
+    c.at += dt; c.sayT -= dt; c.colo -= dt;
+    if (ocupado(c)) { c.rota = []; if (c === falando && c.anim === "walk") c.anim = "idle"; return; }
+    if (segue === c) { const d = Math.hypot(eu.x - c.x, eu.y - c.y); if (d > 1.3) { if (!c.rota.length || (c.replan -= dt) <= 0) { c.replan = 0.5; vai(c, [eu.x, eu.y]); } } else { c.rota = []; c.anim = "idle"; } }
+    if (c.rota.length) {
+      const [tx, ty] = c.rota[0], dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), v = (segue === c ? 1.9 : 0.75) * dt;
+      if (segue !== c && Math.hypot(tx - eu.x, ty - eu.y) < 0.9 && Math.hypot(c.x - eu.x, c.y - eu.y) < 0.9) { c.rota = []; c.anim = "idle"; c.espera = rand(1, 2); return; } // não atropela você
+      if (d <= v) { c.x = tx; c.y = ty; c.rota.shift(); } else { c.x += dx / d * v; c.y += dy / d * v; }
+      const lat = -dx * Math.sin(eu.a) + dy * Math.cos(eu.a); if (Math.abs(lat) > 0.05) c.flip = lat < 0;
+      c.anim = "walk";
+      if (!c.rota.length) { c.anim = "idle"; c.espera = rand(1, 2.5); }
+      return;
+    }
+    if (segue === c) return;
+    if ((c.espera -= dt) > 0) return;
+    const r = Math.random();
+    if (r < 0.34) { c.anim = pick(["cast", "cheer", "attack"]); c.at = 0; c.espera = rand(2, 4); if (Math.random() < 0.5 && c.sayT <= 0) fala(c, Falas.fresh(J[c.id].falas)); c.mood = J[c.id].ic; c.colo = 2.5; } // trabalhando
+    else if (r < 0.62) { c.anim = "idle"; vai(c, lugar(c.sala)); c.espera = 2; } // circula no posto
+    else if (r < 0.82) { const outro = pick(aqui().filter(o => o !== c)); if (outro && !ocupado(outro) && segue !== outro) { vai(c, [outro.x + rand(-0.8, 0.8), outro.y + rand(-0.8, 0.8)]); if (!c.rota.length) vai(c, lugar(-1)); c.visita = outro.id; } else vai(c, lugar(-1)); c.espera = 2; } // vai ver um colega
+    else if (r < 0.92) { vai(c, lugar(-1)); c.espera = 3; }
+    else { c.anim = pick(["sit", "idle", "sleep"]); c.at = 0; c.espera = rand(3, 6); if (c.anim === "sleep") { c.mood = "💤"; c.colo = c.espera; } }
+  }
+
+  /* conversas entre eles: usa o baú de conversas do jogo */
+  let papos = 3;
+  function puxaPapo() {
+    const l = aqui().filter(c => !ocupado(c) && segue !== c);
+    for (const a of l.sort(() => Math.random() - 0.5)) {
+      const b = l.find(o => o !== a && Math.hypot(o.x - a.x, o.y - a.y) < 2.2 && ve(a.x, a.y, o.x, o.y));
+      if (!b) continue;
+      const cv = Falas.conversa([a.id, b.id], [a.id, b.id]); if (!cv) continue;
+      comecaCena([a, b], cv.lines); return true;
+    }
+    return false;
+  }
+  function comecaCena(quem, linhas) { cena = { quem, linhas: linhas.slice(), t: 0.2 }; for (const c of quem) { c.rota = []; c.anim = "idle"; c.sayT = 0; } }
+  function passaCena(dt) {
+    if (!cena) return;
+    if (cena.quem.some(c => c.andar !== andar || c === falando)) { cena = null; return; }
+    const [a, b] = cena.quem, lado = -(b.x - a.x) * Math.sin(eu.a) + (b.y - a.y) * Math.cos(eu.a);
+    a.flip = lado < 0; b.flip = lado > 0;
+    if ((cena.t -= dt) > 0) return;
+    const l = cena.linhas.shift();
+    if (!l) { for (const c of cena.quem) { c.espera = rand(0.5, 2); c.anim = "idle"; } cena = null; proxCena = rand(5, 11); return; }
+    const c = cena.quem.find(q => q.id === l[0]); if (!c) return;
+    for (const o of cena.quem) o.sayT = 0;
+    fala(c, l[1]); c.anim = pick(["cast", "idle", "cheer"]); c.at = 0; cena.t = readTime(l[1]) * 0.75;
+  }
+  /* reuniões: quando os sete (ou os quatro) estão todos com você */
+  function reuniao() {
+    const g = GRUPOS.filter(g => g.ids.every(tenho)); if (andar !== 4 || !g.length || Math.random() > 0.7) return;
+    const grupo = pick(g), [titulo, roteiro] = Falas.fresh(grupo.cenas, c => "reu" + c[0]);
+    const quem = grupo.ids.map(id => gente.find(c => c.id === id)); quem.forEach((c, i) => { c.andar = 4; c.x = 7.6 + (i % 3) * 0.9; c.y = 10.4 + Math.floor(i / 3) * 0.9; c.rota = []; });
+    const linhas = roteiro.split("|").map(s => { const k = s.indexOf(":"); return [Number(s.slice(0, k)), s.slice(k + 1)]; });
+    comecaCena(quem, linhas); cena.t = 4; diz(`${grupo.icon} ${grupo.name} estão reunidos no corredor sul: "${titulo}"`, 7);
+  }
+
+  /* ---------- andar ---------- */
+  function entra(i, comSom = true) {
+    andar = i; mapa = fazMapa(); portas = {}; cena = null; evento = null; falando = null;
+    coisas = []; ANDARES[i].salas.forEach(([, objs], s) => objs.forEach((tipo, k) => coisas.push({ tipo, sala: s, x: SALA[s][0] + POSTOS[k][0], y: SALA[s][1] + POSTOS[k][1] })));
+    SALA.forEach(([a, b], s) => { const [um, dois] = V.EXTRAS[i][s]; coisas.push({ tipo: um, sala: s, x: a + 2.5, y: b + (s < 2 ? 0.45 : 4.55) }, { tipo: dois, sala: s, x: a + (s % 2 ? 4.55 : 0.45), y: b + 2.5 }); });
+    V.CORREDOR[i].forEach((tipo, k) => { const [x, y] = V.VAGAS[k]; coisas.push({ tipo, sala: -1, x: x + (x === 7 ? 0.28 : x === 9 ? 0.72 : 0.5), y: y + (y === 7 && x !== 7 && x !== 9 ? 0.28 : y === 9 && x !== 7 && x !== 9 ? 0.72 : 0.5) }); });
+    // tochas nas paredes, lustres e bandeirinhas no teto
+    enfeites = [];
+    for (const y of [2.5, 4.5, 11.5, 13.9]) enfeites.push({ e: "tocha", x: 7.07, y }, { e: "tocha", x: 9.93, y });
+    for (const x of [4.5, 13.5]) enfeites.push({ e: "tocha", x, y: 7.07 }, { e: "tocha", x, y: 9.93 });
+    for (const [a, b] of SALA) enfeites.push({ e: "lustre", x: a + 2.5, y: b + 2.5 });
+    for (const [x, y] of [[8.5, 3.5], [8.5, 8.5], [8.5, 12.5], [5, 8.5], [12.5, 8.5]]) enfeites.push({ e: x === 8.5 && y === 8.5 ? "lustre" : "corrente", x, y });
+    paginas = LIVRO.map((p, n) => ({ n, a: p[2], s: p[3] })).filter(p => p.a === i && !S().pag.includes(p.n)).map(p => { let x, y; if (p.s === -2) { x = 1.5; y = 8.5; } else if (p.s === -1) { x = 8.5; y = 14.8; } else { x = SALA[p.s][0] + 2.5; y = SALA[p.s][1] + (p.s < 2 ? 1.35 : 3.65); } return { n: p.n, x, y }; });
+    eu = { x: 8.5, y: 2.2, a: Math.PI / 2, passo: 0 };
+    cheias = new Set(coisas.map(o => (o.x | 0) + (o.y | 0) * N));
+    povoa(); imps.povoa();
+    almas = Array.from({ length: 3 }, (_, k) => ({ tipo: i === 2 ? "spider" : i === 3 ? "bat" : i === 4 ? "skull" : "ghost", x: 8.5, y: 5 + k * 4, rota: [], fase: k * 2 }));
+    pet = state.pet && Pets.BY[state.pet] ? { x: 8.2, y: 2, rota: [], say: "", sayT: 0, anda: false } : null;
+    if (segue) { segue.andar = i; segue.x = 8.8; segue.y = 1.8; segue.rota = []; }
+    S().andar = i; visitas.add(i); save();
+    papos = 3; proxCena = 3; proxEvento = rand(9, 14);
+    diz(`${ANDARES[i].icon} ${i + 1}º andar — ${ANDARES[i].nome}`, 3.5); if (comSom) Sound.sfx("sino");
+    reuniao(); painel();
+  }
+  const diz = (txt, dur = 4) => { legenda = txt; legT = dur; };
+
+  /* ---------- sustos e palhaçadas ---------- */
+  function acontece() {
+    const livres = aqui().filter(c => !ocupado(c) && segue !== c), r = Math.floor(Math.random() * 8);
+    if (r === 0) { evento = { tipo: "pisca", t: 2.2 }; Sound.sfx("boo"); diz(pick(["As luzes piscam. Alguém prende o riso bem atrás de você.", "Escuro. Um guizo. Claro. Nada mudou. Quase nada.", "A luz volta e um retrato está virado para você."]), 4); }
+    else if (r === 1) { evento = { tipo: "torta", t: 1.6 }; Sound.sfx("slash"); diz("Torta perdida!", 2); }
+    else if (r === 2) { evento = { tipo: "olhos", t: 3, x: rand(0.15, 0.85), y: rand(0.35, 0.6) }; Sound.sfx("giggle"); }
+    else if (r === 3) { evento = { tipo: "balao", t: 6, x: rand(0.2, 0.8) }; diz("Um balão vermelho sobe. Ele parece saber o seu nome.", 4); Sound.sfx("guincho"); }
+    else if (r === 4) { evento = { tipo: "frango", t: 2 }; Sound.sfx("honk"); diz("Um frango de borracha cai do teto. Ninguém assume.", 3.5); }
+    else if (r === 5 && livres.length) { // um colega aparece pelas suas costas
+      const c = pick(livres); for (const d of [1.2, 0.9]) { const x = eu.x - Math.cos(eu.a) * d, y = eu.y - Math.sin(eu.a) * d; if (livre(x, y) && ve(eu.x, eu.y, x, y)) { c.x = x; c.y = y; c.rota = []; c.anim = "idle"; c.espera = 6; evento = { tipo: "costas", c, t: 7 }; diz("Tem alguém respirando atrás de você...", 4); return; } }
+      evento = null;
+    }
+    else if (r === 6) { evento = { tipo: "passos", t: 3 }; let n = 0; const f = () => { if (sceneName === "hell" && n++ < 5) { Sound.sfx("drum"); setTimeout(f, 420 - n * 30); } }; f(); diz("Passos pesados no andar de cima. Não há andar de cima daquele.", 4); }
+    else { evento = { tipo: "confete", t: 3 }; Sound.sfx("fanfarra"); diz(pick(["Hora do aplauso obrigatório!", "Alguém riu lá em cima. O Inferno comemora.", "Aniversário de morte de alguém. Parabéns!"]), 3); }
+    if (r === 7) for (const c of livres) { c.anim = "cheer"; c.at = 0; c.espera = 3; }
+  }
+
+  /* ---------- interações ---------- */
+  function conversaCom(c) {
+    falando = c; if (cena && cena.quem.includes(c)) cena = null; c.rota = []; c.anim = "idle"; c.sayT = 0;
+    if (!c.oi) { c.oi = true; const o = state.owned[c.id]; o.bond = (o.bond || 0) + 1; state.talked[c.id] = state.talked[c.id] || ""; quest("talk"); save(); }
+    const ola = c.id === 13 ? "(acena sem fazer barulho e mostra o crachá: PLATEIA?)" : voice(c.id, "v");
+    responde(c, ola, 0); Sound.sfx("honk");
+  }
+  function responde(c, texto, n) {
+    c.anim = pick(["cast", "cheer", "idle"]); c.at = 0; fala(c, texto.length > 90 ? "..." : texto, 1);
+    const j = J[c.id], nome = el("div", "ifala");
+    const cab = el("div", "icab"); cab.append(UI.portrait(c.id), el("div", "")); cab.lastChild.append(el("b", "", card(c.id).name), el("small", "", `${j.ic} ${j.cargo}`));
+    nome.append(cab, el("p", "", texto));
+    const prox = (t2) => responde(c, t2, n + 1);
+    const b = [
+      UI.button("O que você faz aqui?", () => prox(j.faz)),
+      UI.button("Um segredo daqui?", () => { prox(j.seg); S().ouviu[c.id] = 1; save(); }),
+      UI.button("Quem é você?", () => { const l = D.CLOWN_LORE[c.id] || {}; prox(`${l.text || j.faz}${l.quote ? ` — "${l.quote}"` : ""}`); }),
+      UI.button("Conta uma coisa", () => prox(Falas.solta(c.id))),
+      UI.button(segue === c ? "Pode voltar ao trabalho" : "Vem comigo!", () => { if (segue === c) { segue = null; c.andar = J[c.id].a; if (c.andar !== andar) { falando = null; painel(); return; } prox("Volto pro batente. Se sumir alguma coisa, não fui eu."); } else { segue = c; prox(c.id === 13 ? "(oferece o braço de um jeito muito formal)" : "Vou! Mas se o chefe perguntar, você me sequestrou."); } }, "purple"),
+      UI.button("Até mais 👋", () => { falando = null; c.espera = 0.5; fala(c, c.id === 13 ? "(acena)" : Falas.fresh(j.falas)); painel(); }, "green"),
+    ];
+    const g = el("div", "iopts"); g.append(...b); UI.panel(nome, g); resize();
+  }
+  function mexe(o) {
+    const [som, frases] = V.OBJ[o.tipo] || OBJ[o.tipo]; Sound.sfx(som); diz(Falas.fresh(frases.split("|")), 5); o.bate = 0.5;
+    if (o.tipo === "surpresa") { o.aberto = 2.5; FX.shake = 4; }
+    if (o.tipo === "roda") { if (o.vel > 0) return; o.vel = rand(11, 17); }
+    if (o.tipo === "gongo") { FX.shake = 7; imps.festa(); }
+    if (o.tipo === "botao") { proxEvento = rand(13, 24); acontece(); imps.festa(); }
+    if (o.tipo === "sino" && ++sinos === 3) { sinos = 0; if (segredo("sino", "🔔 Três badaladas! Todos vieram ver quem chamou.")) { } for (const c of aqui()) { vai(c, [eu.x + rand(-1.5, 1.5), eu.y + rand(-1.5, 1.5)]); c.espera = 5; } }
+    if (o.tipo === "telefone") segredo("fone", "📞 Você atendeu o telefone vermelho.");
+    if (o.tipo === "pena") segredo("pena", "🪶 Você achou a pena do anjo.");
+    if (o.tipo === "espelho" && Math.random() < 0.34) { evento = { tipo: "olhos", t: 2, x: 0.5, y: 0.42 }; segredo("espelho", "🪞 O espelho olhou de volta."); }
+    const dono = aqui().find(c => c.sala === o.sala && !ocupado(c) && Math.hypot(c.x - o.x, c.y - o.y) < 3);
+    if (dono && Math.random() < 0.5) { fala(dono, pick(["Ei! Isso é do serviço!", "Mexeu, é seu turno agora.", "Cuidado, esse aí morde.", "Pode mexer. Depois conta o que aconteceu.", "Se quebrar, paga em lágrimas."])); dono.anim = "hurt"; dono.at = 0; dono.espera = 2; }
+  }
+  function premioRoda() {
+    const hoje = new Date().toDateString();
+    if (S().roda !== hoje) { const p = pick([10, 15, 20, 25, 40]); S().roda = hoje; state.saque += p; save(); UI.hud(); Sound.sfx("fanfarra"); diz(`A roda parou: +${p} 🎟️! (prêmio uma vez por dia)`, 5); }
+    else diz(pick(["A roda parou em: um abraço de esqueleto.", "Prêmio: nada, embrulhado para presente.", "Você ganhou o direito de girar de novo. Parabéns.", "Saiu 'torta'. Alguém anotou seu endereço."]), 4);
+  }
+  function cutucaImp(d) {
+    const r = imps.cutuca(d); diz(r.msg, 4);
+    if (r.ouro) { const hoje = new Date().toDateString(), k = "d" + andar; S().ouro = S().ouro || {}; if (S().ouro[k] !== hoje) { S().ouro[k] = hoje; state.saque += 30; save(); UI.hud(); diz(r.msg + " +30 🎟️", 5); } }
+    if (r.torta) evento = { tipo: "torta", t: 1.6 };
+  }
+  function segredo(id, txt) {
+    if (S().seg.includes(id)) return false;
+    S().seg.push(id); state.saque += 40; save(); UI.hud(); UI.toast(`${txt} Segredo ${S().seg.length}/${SEGREDOS} · +40 🎟️`); Sound.sfx("levelup"); return true;
+  }
+  const SEGREDOS = 9; // cinco paredes falsas, sino, telefone, pena e espelho
+  function apanha(p) {
+    paginas = paginas.filter(q => q !== p); S().pag.push(p.n); const todas = S().pag.length === LIVRO.length; state.saque += todas ? 325 : 25; save(); UI.hud(); Sound.sfx("fanfarra");
+    UI.modal(el("h2", "", `📖 ${LIVRO[p.n][0]}`), el("p", "", LIVRO[p.n][1]), el("p", "premio", `Página ${S().pag.length}/${LIVRO.length} · +${todas ? 325 : 25} 🎟️`), ...(todas ? [el("p", "hint ok", "Livro completo! Você agora sabe mais que o Vice-Diabo.")] : []), UI.row(UI.button("Continuar", () => UI.close(), "big green")));
+  }
+  function livro() {
+    UI.modal(el("h2", "", "📖 Livro do Abismo"), el("p", "hint", `${S().pag.length}/${LIVRO.length} páginas · ${S().seg.length}/${SEGREDOS} segredos. As páginas brilham no chão.`), ...LIVRO.map(([tit, txt, a], n) => { const d = el("div", "ipag"); const achada = S().pag.includes(n); d.append(el("b", "", achada ? `${n + 1}. ${tit}` : `${n + 1}. ???`), el("p", "", achada ? txt : `Perdida em: ${ANDARES[a].nome}.`)); return d; }), UI.row(UI.button("Fechar", () => UI.close(), "big")));
+  }
+  function elevador() {
+    stick = null; Sound.sfx("sino");
+    UI.modal(el("h2", "", "🛗 Elevador"), ...ANDARES.map((a, i) => { const q = gente.filter(c => c.andar === i).length, b = UI.button(`${a.icon} ${i + 1}º · ${a.nome} — ${q} 🤡`, () => { UI.close(); entra(i); }, i === andar ? "wide on" : "wide"); return b; }).reverse(), UI.row(UI.button("Ficar aqui", () => UI.close(), "big")));
+  }
+  function quemEsta() {
+    UI.modal(el("h2", "", "🔎 Quem trabalha onde"), el("p", "hint", "Toque num palhaço para ir até ele. Quem você ainda não invocou não aparece aqui."), ...gente.slice().sort((a, b) => a.andar - b.andar).map(c => UI.button(`${J[c.id].ic} ${short(c.id)} · ${ANDARES[c.andar].nome}`, () => { UI.close(); if (c.andar !== andar) entra(c.andar); visitar(c); }, "wide")), UI.row(UI.button("Fechar", () => UI.close(), "big")));
+  }
+  function visitar(c) { // teleporta você para a frente de um palhaço
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = c.x + Math.cos(a) * 1.4, y = c.y + Math.sin(a) * 1.4; if (livre(x, y) && ve(x, y, c.x, c.y)) { eu.x = x; eu.y = y; eu.a = Math.atan2(c.y - y, c.x - x); c.rota = []; c.espera = 5; return; } }
+  }
+
+  /* ---------- visão ---------- */
+  function ve(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d * 5); for (let i = 1; i < n; i++) if (!aberta(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false; return true; }
+  function raio(dx, dy) {
+    let x = eu.x | 0, y = eu.y | 0; const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, ddx = Math.abs(1 / (dx || 1e-9)), ddy = Math.abs(1 / (dy || 1e-9));
+    let lx = (dx < 0 ? eu.x - x : x + 1 - eu.x) * ddx, ly = (dy < 0 ? eu.y - y : y + 1 - eu.y) * ddy;
+    for (let i = 0; i < 40; i++) {
+      let face; if (lx < ly) { x += sx; face = 0; } else { y += sy; face = 1; }
+      const vx = face ? x : x - sx, vy = face ? y - sy : y; // a casa de onde se olha
+      const d = face ? ly : lx; if (face) ly += ddy; else lx += ddx;
+      const c = (mapa[y] || [])[x] ?? "#"; if (c === ".") continue;
+      let u = face ? eu.x + d * dx : eu.y + d * dy; u -= Math.floor(u);
+      if ((face === 0 && dx > 0) || (face === 1 && dy < 0)) u = 1 - u; // sem espelhar os letreiros
+      u = 1 - u;
+      if (c === "D") { const o = portas[`${x},${y}`] || 0; if (o > 0) { const v = u < 0.5 ? u : 1 - u; if (v > 0.5 * (1 - o)) continue; u = u < 0.5 ? u + o / 2 : u - o / 2; } }
+      return { d, u, face, c, x, y, vx, vy };
+    }
+    return { d: 30, u: 0, face: 0, c: "#", x, y };
+  }
+  const proj = (x, y) => { const dx = x - eu.x, dy = y - eu.y, cs = Math.cos(eu.a), sn = Math.sin(eu.a); return { f: dx * cs + dy * sn, r: -dx * sn + dy * cs }; };
+  function poliChao(g, pts, cor) {
+    const q = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (a.f >= 0.08) q.push(a); if ((a.f >= 0.08) !== (b.f >= 0.08)) { const k = (0.08 - a.f) / (b.f - a.f); q.push({ f: 0.08, r: a.r + (b.r - a.r) * k }); } }
+    if (q.length < 3) return; g.beginPath(); q.forEach((p, i) => { const x = W / 2 + p.r * F / p.f, y = HZ + OLHO * F / p.f; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fillStyle = cor; g.fill();
+  }
+  function cenario(g) {
+    const A = ANDARES[andar], tx = textura(andar);
+    let q = g.createLinearGradient(0, 0, 0, HZ); q.addColorStop(0, A.teto[1]); q.addColorStop(1, A.teto[0]); g.fillStyle = q; g.fillRect(0, 0, W, HZ + 1);
+    g.fillStyle = A.chao[0]; g.fillRect(0, HZ, W, H - HZ);
+    for (let y = 0; y < N; y++) for (let x = (y % 2); x < N; x += 2) { const m = proj(x + 0.5, y + 0.5); if (m.f < -1 || m.f > 11 || Math.abs(m.r) > m.f * (W / 2 / F) + 1.5) continue; poliChao(g, [proj(x, y), proj(x + 1, y), proj(x + 1, y + 1), proj(x, y + 1)], A.chao[1]); }
+    const [tc, tb] = V.CORES_TAPETE[andar];
+    const ret = (x0, y0, x1, y1, cor) => { for (let y = y0; y < y1 - 0.01; y += 1) for (let x = x0; x < x1 - 0.01; x += 1) { const m = proj(x + 0.5, y + 0.5); if (m.f < -1 || m.f > 11 || Math.abs(m.r) > m.f * (W / 2 / F) + 1.5) continue; const xx = Math.min(x1, x + 1), yy = Math.min(y1, y + 1); poliChao(g, [proj(x, y), proj(xx, y), proj(xx, yy), proj(x, yy)], cor); } };
+    for (const [a, b] of [[8.05, 1], [8.9, 1]]) ret(a, b, a + 0.05, 16, tb); ret(8.1, 1, 8.9, 16, tc); ret(3, 8.1, 16, 8.9, tc); for (const y of [8.05, 8.9]) ret(3, y, 16, y + 0.05, tb);
+    for (const [a, b] of SALA) { ret(a + 1, b + 1, a + 4, b + 4, tb); ret(a + 1.12, b + 1.12, a + 3.88, b + 3.88, tc); }
+    const disco = (x, y, r, cor) => { if (proj(x, y).f < -r || proj(x, y).f > 11) return; poliChao(g, Array.from({ length: 16 }, (_, i) => proj(x + Math.cos(i / 16 * TAU) * r, y + Math.sin(i / 16 * TAU) * r)), cor); };
+    disco(8.5, 8.5, 1.35, tb); disco(8.5, 8.5, 1.22, tc); poliChao(g, Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? 0.45 : 1.1; return proj(8.5 + Math.cos(a) * r, 8.5 + Math.sin(a) * r); }), tb); disco(8.5, 8.5, 0.28, "#14040a");
+    for (const [a, b] of SALA) disco(a + 2.5, b + 2.5, 0.55, tb);
+    q = g.createLinearGradient(0, HZ, 0, H); q.addColorStop(0, "rgba(3,0,6,.9)"); q.addColorStop(0.5, "rgba(3,0,6,.2)"); q.addColorStop(1, "rgba(3,0,6,0)"); g.fillStyle = q; g.fillRect(0, HZ, W, H - HZ);
+    const passo = 2, cs = Math.cos(eu.a), sn = Math.sin(eu.a); zb.length = 0; g.imageSmoothingEnabled = true;
+    for (let x = 0; x < W; x += passo) {
+      const k = (x + passo / 2 - W / 2) / F, r = raio(cs - sn * k, sn + cs * k), d = Math.max(0.05, r.d), topo = HZ - (ALTO - OLHO) * F / d, h = ALTO * F / d;
+      zb.push(d);
+      const sl = r.c === "#" && (r.x + r.y) % 2 === 0 ? ondeEstou(r.vx + 0.5, r.vy + 0.5) : -1;
+      g.drawImage(sl >= 0 ? tx.sala[sl][(r.x * 5 + r.y * 3) % 3] : r.c === "P" ? tx.P[(r.x * 3 + r.y) % tx.P.length] : tx[r.c] || tx["#"], Math.min(126, r.u * 128 | 0), 0, 1, 128, x, topo, passo + 0.6, h);
+      const sombra = clamp((d - 1.2) / 8.5, 0, 0.9) + (r.face ? 0.16 : 0);
+      if (sombra > 0.02) { g.fillStyle = `rgba(4,0,10,${Math.min(0.93, sombra)})`; g.fillRect(x, topo - 0.5, passo + 0.6, h + 1); }
+    }
+    return passo;
+  }
+  /* desenha uma figura só nas colunas em que ela está na frente das paredes */
+  function figura(g, o, meia, alto, pinta) {
+    const p = proj(o.x, o.y); if (p.f < 0.25 || p.f > 11) return null;
+    const sx = W / 2 + p.r * F / p.f, k = F * PX / p.f, x0 = sx - meia * k, x1 = sx + meia * k; if (x1 < 0 || x0 > W) return null;
+    const runs = []; let ini = -1;
+    for (let i = Math.max(0, Math.floor(x0 / 2)); i <= Math.min(zb.length - 1, Math.ceil(x1 / 2)); i++) { const vis = zb[i] > p.f - 0.15; if (vis && ini < 0) ini = i; if (!vis && ini >= 0) { runs.push([ini, i]); ini = -1; } }
+    if (ini >= 0) runs.push([ini, Math.min(zb.length, Math.ceil(x1 / 2) + 1)]);
+    if (!runs.length) return null;
+    const pe = HZ + OLHO * F / p.f;
+    return { f: p.f, sx, x0, x1, y0: pe - alto * k, y1: pe, o, pinta: () => { g.save(); g.beginPath(); for (const [a, b] of runs) g.rect(a * 2, -50, (b - a) * 2, H + 100); g.clip(); g.globalAlpha = clamp((11 - p.f) / 5, 0, 1) * clamp((p.f - 0.25) / 0.6, 0.15, 1); g.translate(sx, pe); g.scale(k, k); pinta(g); g.restore(); } };
+  }
+
+  /* ---------- quadro ---------- */
+  function draw(g, w, h, tempo) {
+    W = w; H = h; F = Math.max(w * 0.68, Math.min(h * 0.72, w * 0.9)); HZ = h * 0.5 + Math.abs(Math.sin(eu.passo)) * 4;
+    g.save(); if (FX.shake) g.translate(rand(-1, 1) * FX.shake, rand(-1, 1) * FX.shake);
+    cenario(g);
+    const L = []; toques = [];
+    for (const o of coisas) { const c = figura(g, o, 36, 95, q => { if (o.bate > 0) q.translate(Math.sin(o.bate * 50) * 3, 0); q.scale(0.78, 0.78); q.fillStyle = "rgba(0,0,0,.45)"; q.beginPath(); q.ellipse(0, 0, 40, 9, 0, 0, TAU); q.fill(); (V.DECO[o.tipo] || DECO[o.tipo])(q, tempo + o.x * 3, o); }); if (c) { c.tipo = "coisa"; c.x0 = c.sx - (c.x1 - c.x0) * 0.35; c.x1 = c.sx + (c.sx - c.x0); L.push(c); } }
+    for (const o of enfeites) { const c = figura(g, o, o.e === "tocha" ? 16 : 44, 125, q => {
+        if (o.e === "tocha") { q.fillStyle = "#3c2818"; q.fillRect(-3, -66, 6, 18); q.fillStyle = "#c89830"; q.fillRect(-7, -68, 14, 5); const s = Math.sin(tempo * 12 + o.x * 5 + o.y) * 2; Scenery.glow(q, 0, -74, 30, "rgba(255,150,50,.75)"); q.fillStyle = "#ffa028"; q.beginPath(); q.moveTo(-6, -68); q.quadraticCurveTo(-8, -76, s, -88); q.quadraticCurveTo(8, -76, 6, -68); q.fill(); q.fillStyle = "#fff0a0"; q.beginPath(); q.arc(0, -71, 3, 0, TAU); q.fill(); }
+        else if (o.e === "lustre") { const b = Math.sin(tempo * 1.1 + o.x) * 3; q.strokeStyle = "#8c6c38"; q.lineWidth = 2; q.beginPath(); q.moveTo(0, -126); q.lineTo(b, -106); q.stroke(); q.strokeStyle = "#c89830"; q.lineWidth = 3; q.beginPath(); q.arc(b, -114, 24, 0.25, Math.PI - 0.25); q.stroke(); for (const x of [-23, -8, 8, 23]) { q.fillStyle = "#f0e4c8"; q.fillRect(b + x - 2, -106, 4, 8); Scenery.glow(q, b + x, -108, 11, "rgba(255,190,80,.9)"); q.fillStyle = "#fff0a0"; q.fillRect(b + x - 1, -111, 2, 5); } }
+        else { q.strokeStyle = "#6c5c48"; q.lineWidth = 1.5; q.beginPath(); q.moveTo(-44, -122); q.quadraticCurveTo(0, -96, 44, -122); q.stroke(); for (let i = 0; i < 7; i++) { const x = -36 + i * 12, y = -120 + Math.sin((i + 0.5) / 7 * Math.PI) * 11, s = Math.sin(tempo * 2 + i) * 1.5; q.fillStyle = ["#e82838", "#f8c838", "#40b8f0", "#8c3cc8"][i % 4]; q.beginPath(); q.moveTo(x - 5, y); q.lineTo(x + 5, y); q.lineTo(x + s, y + 12); q.fill(); } }
+      }); if (c) { c.tipo = "enfeite"; L.push(c); } }
+    for (const d of imps.lista) { const c = figura(g, d, 22, d.modo === "torre" ? 120 : 60, q => { Art.shadow(q, 0, 0, 10); q.scale(0.8, 0.8); const perto = proj(d.x, d.y).f < 1.7; if (d.modo === "torre") { const s = Math.sin(tempo * 3); for (let k = 0; k < 3; k++) { q.save(); q.translate(s * k * 3.5, -k * 34); V.pinta(q, { jeito: "levado", modo: "torre", cor: (d.cor + k) % 6, chapeu: k === 2 ? 1 : 0, fase: d.fase + k * 2, anda: false, pulo: 0, tombo: 0, acena: 0, choro: 0, sayT: 0 }, tempo, perto); q.restore(); } } else V.pinta(q, d, tempo, perto); }); if (c) { c.tipo = "imp"; L.push(c); } }
+    for (const p of imps.tortas) { const c = figura(g, p, 14, 60, q => { e(q, "🥧", 0, -26 - Math.sin(p.t * Math.PI) * 30, 20); }); if (c) { c.tipo = "enfeite"; L.push(c); } }
+    for (const a of almas) { const c = figura(g, a, 34, 90, q => { q.globalAlpha *= 0.75; Mobs.monster(q, a.tipo, tempo + a.fase, 0, a.tipo === "spider" ? 0 : -22 + Math.sin(tempo * 2 + a.fase) * 5, 0.75, false); }); if (c) { c.tipo = "alma"; L.push(c); } }
+    for (const p of paginas) { const c = figura(g, p, 30, 60, q => { const y = -30 + Math.sin(tempo * 3) * 4; Scenery.glow(q, 0, y, 38, "rgba(255,220,110,.9)"); e(q, "📜", 0, y + 9, 26); }); if (c) { c.tipo = "pagina"; L.push(c); } }
+    for (const q of aqui()) { const c = figura(g, q, 44, 86, z => { Art.shadow(z, 0, 0, 16); Art.blit(z, q.id, q.anim, q.anim === "walk" || q.anim === "idle" ? tempo + q.id : q.at, 0, 0, 1, q.flip); if (q.colo > 0 && q.sayT <= 0) e(z, q.mood, 0, -92 + Math.sin(tempo * 4) * 2, 17); }); if (c) { c.tipo = "palhaco"; c.x0 = c.sx - (c.sx - c.x0) * 0.6; c.x1 = c.sx + (c.x1 - c.sx) * 0.6; L.push(c); } }
+    if (pet) { const c = figura(g, pet, 36, 50, z => { Art.shadow(z, 0, 0, 14); Pets.draw(z, state.pet, 0, 0, 0.75, false, pet.anda ? "walk" : "sit", tempo, 0); }); if (c) { c.tipo = "pet"; L.push(c); } }
+    L.sort((a, b) => b.f - a.f).forEach(c => { c.pinta(); toques.push(c); });
+    // luz de lanterna: escurece as bordas
+    const v = g.createRadialGradient(W / 2, H * 0.52, H * 0.25, W / 2, H * 0.52, Math.max(W, H) * 0.75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(3,0,8,.72)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    // brasas / neve no ar
+    for (let i = 0; i < 22; i++) { const k = (tempo * (0.04 + (i % 5) * 0.012) + i * 0.137) % 1, x = ((i * 97.3 - eu.a * F * 0.5) % W + W) % W, frio = andar === 1 && ondeEstou() === 3; g.fillStyle = frio ? "rgba(220,240,255,.8)" : andar === 4 ? "rgba(255,140,40,.85)" : "rgba(255,210,140,.35)"; g.fillRect(x + Math.sin(tempo + i) * 8, frio ? k * H : H - k * H, 2, 2); }
+    // nomes e balões
+    for (const c of toques) {
+      if (c.tipo === "palhaco" && c.f < 2.6) { const n = short(c.o.id); g.font = "700 12px system-ui"; g.textAlign = "center"; const wn = g.measureText(n).width + 14, y = Math.max(44, c.y0 - 2); if (c.o.sayT <= 0) { g.fillStyle = "rgba(14,4,20,.82)"; g.fillRect(c.sx - wn / 2, y - 12, wn, 17); g.fillStyle = "#ffe2a0"; g.fillText(n, c.sx, y); } }
+      if (mapaGrande) break;
+      if (c.tipo === "palhaco" && c.o.sayT > 0 && c.f < 6 && c.o !== falando) bubble(g, c.o.say, clamp(c.sx, 20, W - 20), Math.max(76, c.y0), W, "#f2e6cc", 42);
+      if (c.tipo === "imp" && c.o.sayT > 0 && c.f < 5 && !toques.some(o => o.tipo === "palhaco" && o.o.sayT > 0 && o.f < 6)) bubble(g, c.o.say, clamp(c.sx, 20, W - 20), Math.max(76, c.y0), W, "#ffd8e8", 42, true);
+      if (c.tipo === "imp" && c.f < 1.8 && c.o.sayT <= 0 && c.o.nome && c.o.modo !== "torre") { g.font = "700 11px system-ui"; g.textAlign = "center"; const wn = g.measureText(c.o.nome).width + 10, y = Math.max(44, c.y0 - 2); g.fillStyle = "rgba(60,8,40,.8)"; g.fillRect(c.sx - wn / 2, y - 11, wn, 15); g.fillStyle = "#ffd8e8"; g.fillText(c.o.nome, c.sx, y); }
+      if (c.tipo === "pet" && pet.sayT > 0) bubble(g, pet.say, clamp(c.sx, 20, W - 20), Math.max(76, c.y0), W, "#f2e6cc", 42);
+    }
+    // acontecimentos
+    if (evento) {
+      const ev = evento;
+      if (ev.tipo === "pisca") { if (Math.sin(ev.t * 17) > -0.2) { g.fillStyle = "rgba(0,0,0,.93)"; g.fillRect(0, 0, W, H); g.fillStyle = "#ffe860"; for (const d of [-18, 18]) { g.beginPath(); g.ellipse(W * 0.5 + d, H * 0.45, 7, 4, d * 0.012, 0, TAU); g.fill(); } } }
+      if (ev.tipo === "torta") { const k = 1 - ev.t / 1.6; if (k < 0.45) e(g, "🥧", W * (-0.1 + k * 1.35), H * 0.42 - Math.sin(k * 5) * 40, 40 + k * 130); else { const a = clamp(ev.t, 0, 1); g.globalAlpha = a; g.fillStyle = "#fff2d0"; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(W * 0.5 + Math.cos(i * 2.4) * i * 9, H * 0.45 + Math.sin(i * 2.4) * i * 7 + (1 - a) * i * 6, 30 - i, 0, TAU); g.fill(); } g.globalAlpha = 1; } }
+      if (ev.tipo === "olhos") { const a = Math.min(1, ev.t, (3 - ev.t) * 2 + 0.2); g.globalAlpha = Math.max(0, a); for (const d of [-14, 14]) { Scenery.glow(g, W * ev.x + d, H * ev.y, 18, "rgba(255,40,40,.9)"); g.fillStyle = "#ffd0d0"; g.fillRect(W * ev.x + d - 3, H * ev.y - 2, 6, Math.sin(ev.t * 2.3) > 0.9 ? 1 : 4); } g.globalAlpha = 1; }
+      if (ev.tipo === "balao") { const y = H * 1.1 - (6 - ev.t) / 6 * H * 1.3; e(g, "🎈", W * ev.x + Math.sin(ev.t * 2) * 20, y, 56); }
+      if (ev.tipo === "frango") { const k = 1 - ev.t / 2, y = k < 0.5 ? H * (k * k * 3.2) : H * 0.8 - Math.abs(Math.sin((k - 0.5) * 12)) * 60 * (1 - k); e(g, "🐔", W * 0.62, y, 46); }
+      if (ev.tipo === "confete") for (let i = 0; i < 60; i++) { const y = ((3 - ev.t) * 150 + i * 53) % H; g.fillStyle = ["#e82870", "#f8c838", "#40b8f0", "#60d890"][i % 4]; g.fillRect((i * 67) % W + Math.sin(ev.t * 5 + i) * 6, y, 4, 7); }
+    }
+    // mapa
+    const m = mapaGrande ? Math.min(W - 20, H - 70) / N : 4.4, mx = mapaGrande ? (W - m * N) / 2 : W - m * N - 8, my = mapaGrande ? 44 : 40;
+    g.globalAlpha = mapaGrande ? 0.96 : 0.72; g.fillStyle = "#10040c"; g.fillRect(mx - 3, my - 3, m * N + 6, m * N + 6);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = mapa[y][x]; if (c === "." || c === "D" || c === "L") { g.fillStyle = c === "D" ? "#a81c30" : c === "L" ? "#40d8f0" : "#6c5448"; g.fillRect(mx + x * m, my + y * m, m + 0.4, m + 0.4); } }
+    for (const c of aqui()) { g.fillStyle = "#70f0a0"; g.fillRect(mx + c.x * m - 2, my + c.y * m - 2, 4, 4); }
+    for (const p of paginas) if (casa(p.x, p.y) === "." && !(p.x < 2)) { g.fillStyle = "#ffd840"; g.fillRect(mx + p.x * m - 2, my + p.y * m - 2, 4, 4); }
+    g.save(); g.translate(mx + eu.x * m, my + eu.y * m); g.rotate(eu.a); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(mapaGrande ? 9 : 5, 0); g.lineTo(-4, -4); g.lineTo(-4, 4); g.fill(); g.restore();
+    if (mapaGrande) { g.font = "700 12px system-ui"; g.textAlign = "center"; g.fillStyle = "#ffe2a0"; ANDARES[andar].salas.forEach(([n], s) => { const q = SALA[s]; const cx = mx + (q[0] + 2.5) * m, cy = my + (q[1] + 2.5) * m; g.lineWidth = 3; g.strokeStyle = "#10040c"; g.strokeText(n, cx, cy); g.fillText(n, cx, cy); }); }
+    g.globalAlpha = 1;
+    // topo e legendas
+    const s = ondeEstou(); g.fillStyle = "rgba(12,3,18,.8)"; g.fillRect(6, 6, W - 12, 28); g.font = "700 13px system-ui"; g.textAlign = "left"; g.fillStyle = "#ffe2a0"; g.fillText(`${ANDARES[andar].icon} ${s >= 0 ? ANDARES[andar].salas[s][0] : ANDARES[andar].nome + " · corredor"}`, 14, 25); g.textAlign = "right"; g.fillStyle = "#fff"; g.fillText(`📜 ${S().pag.length}/${LIVRO.length}`, W - 14, 25);
+    if (s >= 0 && !aqui().some(c => c.sala === s) && !falando) { const falta = Object.keys(J).filter(id => J[id].a === andar && J[id].s === s && !tenho(+id)); if (falta.length) legendaFixa(g, `Vaga aberta: ${J[falta[0]].cargo}. Quem trabalha aqui ainda não chegou.`, H - 46); }
+    if (legT > 0) legendaFixa(g, legenda, H - 16);
+    if (stick && stick.moved) { g.strokeStyle = "rgba(255,226,160,.5)"; g.lineWidth = 2; g.beginPath(); g.arc(stick.x0, stick.y0, 42, 0, TAU); g.stroke(); const dx = stick.x - stick.x0, dy = stick.y - stick.y0, d = Math.hypot(dx, dy) || 1, k = Math.min(42, d) / d; g.fillStyle = "rgba(255,226,160,.55)"; g.beginPath(); g.arc(stick.x0 + dx * k, stick.y0 + dy * k, 14, 0, TAU); g.fill(); }
+    FX.draw(g); g.restore();
+  }
+  function legendaFixa(g, txt, baixo) {
+    g.font = "italic 13px Georgia, serif"; g.textAlign = "center";
+    const linhas = []; let l = ""; for (const p of txt.split(" ")) { if (l && g.measureText(l + " " + p).width > W - 32) { linhas.push(l); l = p; } else l = l ? l + " " + p : p; } linhas.push(l);
+    const y = baixo - linhas.length * 17; g.fillStyle = "rgba(10,2,16,.84)"; g.fillRect(8, y - 2, W - 16, linhas.length * 17 + 8); g.fillStyle = "#ffe9b8"; linhas.forEach((s, i) => g.fillText(s, W / 2, y + 14 + i * 17));
+  }
+
+  /* ---------- atualização ---------- */
+  function update(dt) {
+    t += dt; legT -= dt; FX.update(dt);
+    // andar e virar
+    if (stick && stick.moved) {
+      const dx = clamp((stick.x - stick.x0) / 60, -1, 1), dy = clamp((stick.y - stick.y0) / 60, -1, 1);
+      if (Math.abs(dx) > 0.12) eu.a = ANG(eu.a + dx * 2.4 * dt);
+      if (Math.abs(dy) > 0.15) { const v = -dy * (dy > 0 ? 1.4 : 2.4) * dt, nx = eu.x + Math.cos(eu.a) * v, ny = eu.y + Math.sin(eu.a) * v; let andou = false; if (livre(nx, eu.y)) { eu.x = nx; andou = true; } if (livre(eu.x, ny)) { eu.y = ny; andou = true; } if (andou) eu.passo += dt * 9; }
+    }
+    // parede falsa
+    if (casa(PAREDE_FALSA[0] + 0.5, PAREDE_FALSA[1] + 0.5) === "F" && Math.hypot(eu.x - 3.1, eu.y - 8.5) < 0.35 && Math.cos(eu.a) < -0.8 && stick && stick.moved && stick.y < stick.y0 - 30) abreParede();
+    // portas
+    const corpos = [eu, ...aqui()];
+    for (const [, , dx, dy] of SALA) { const k = `${dx},${dy}`, perto = corpos.some(c => Math.hypot(c.x - dx - 0.5, c.y - dy - 0.5) < 1.35); const o = portas[k] || 0, n = clamp(o + (perto ? 2.2 : -1.6) * dt, 0, 1); if (o === 0 && n > 0 && Math.hypot(eu.x - dx - 0.5, eu.y - dy - 0.5) < 1.5) Sound.sfx("cortina"); portas[k] = n; }
+    for (const o of coisas) { if (o.bate > 0) o.bate -= dt; if (o.aberto > 0) o.aberto -= dt; if (o.vel > 0.05) { const antes = o.giro || 0; o.giro = antes + o.vel * dt; if (Math.floor(antes / (TAU / 8)) !== Math.floor(o.giro / (TAU / 8))) Sound.sfx("click"); o.vel *= Math.pow(0.35, dt); if (o.vel <= 0.5) { o.vel = 0; premioRoda(); } } }
+    imps.atualiza(dt);
+    for (const c of aqui()) passoGente(c, dt);
+    for (const c of gente) if (c.andar !== andar) c.sayT = 0;
+    for (const a of almas) { if (!a.rota.length) a.rota = caminho(a, lugar(-1)); else { const [tx, ty] = a.rota[0], d = Math.hypot(tx - a.x, ty - a.y), v = 0.6 * dt; if (d <= v) { a.x = tx; a.y = ty; a.rota.shift(); } else { a.x += (tx - a.x) / d * v; a.y += (ty - a.y) / d * v; } } }
+    if (pet) { pet.sayT -= dt; const d = Math.hypot(eu.x - pet.x, eu.y - pet.y); pet.anda = d > 1.15; if (pet.anda) { if (ve(pet.x, pet.y, eu.x, eu.y)) { pet.x += (eu.x - pet.x) / d * 1.8 * dt; pet.y += (eu.y - pet.y) / d * 1.8 * dt; pet.rota = []; } else { if (!pet.rota.length) pet.rota = caminho(pet, [eu.x, eu.y]); if (pet.rota.length) { const [tx, ty] = pet.rota[0], q = Math.hypot(tx - pet.x, ty - pet.y), v = 2 * dt; if (q <= v) pet.rota.shift(); else { pet.x += (tx - pet.x) / q * v; pet.y += (ty - pet.y) / q * v; } } } } }
+    if (falando && Math.hypot(falando.x - eu.x, falando.y - eu.y) > 3.5) { falando.espera = 1; falando = null; painel(); }
+    passaCena(dt); if (!cena && !falando && (proxCena -= dt) <= 0) { if (!puxaPapo()) proxCena = 3; }
+    if (evento) { evento.t -= dt; if (evento.tipo === "costas") { const p = proj(evento.c.x, evento.c.y); if (p.f > 0.3 && Math.abs(p.r) < p.f * 0.5) { fala(evento.c, pick(["BU! ...Desculpa, é o protocolo.", "BU! Te peguei. Anota aí no meu turno.", "Oi. Eu estava aqui o tempo TODO.", "Não grita. Se gritar eu tenho que gritar também."])); evento.c.anim = "attack"; evento.c.at = 0; evento.c.espera = 3; FX.shake = 8; Sound.sfx("scream"); evento = null; } } if (evento && evento.t <= 0) evento = null; }
+    else if (!falando && (proxEvento -= dt) <= 0) { proxEvento = rand(13, 24); acontece(); }
+    FX.shake = Math.max(0, FX.shake - dt * 30);
+  }
+  function abreParede() {
+    mapa[PAREDE_FALSA[1]][PAREDE_FALSA[0]] = "."; Sound.sfx("boom"); FX.shake = 10; segredo("p" + andar, "🧱 Parede falsa! Alguém riu de você por dentro."); diz("A parede cede com uma risadinha.", 4);
+  }
+
+  function toque(p) {
+    if (p.y < 36 && p.x > W - 80) { livro(); return; }
+    const m = 4.4; if (mapaGrande) { mapaGrande = false; return; } if (p.x > W - m * N - 16 && p.y > 34 && p.y < 44 + m * N) { mapaGrande = true; Sound.sfx("pop"); return; }
+    // o que está na frente ganha, mas diabrete de raspão não rouba o toque de página, palhaço ou objeto
+    const sob = toques.slice().reverse().filter(c => c.tipo !== "alma" && c.tipo !== "enfeite" && p.x > c.x0 && p.x < c.x1 && p.y > c.y0 - 8 && p.y < c.y1 + 8 && zb[clamp(Math.round(p.x / 2), 0, zb.length - 1)] > c.f - 0.15);
+    const raspao = c => c && c.tipo === "imp" && Math.abs(p.x - c.sx) > (c.x1 - c.x0) * 0.24;
+    const c = sob.find(c => c.tipo === "pagina" && c.f <= 3) || (raspao(sob[0]) && sob.find(c => c.tipo !== "imp")) || sob[0]
+      || toques.slice().reverse().find(c => c.tipo === "alma" && p.x > c.x0 && p.x < c.x1 && p.y > c.y0 && p.y < c.y1);
+    if (c) {
+      if (c.tipo === "palhaco") { if (c.f < 3.6) conversaCom(c.o); else { fala(c.o, pick(["Chega mais! Daqui eu não ouço.", "Psiu! Aqui!", "Vem cá, não mordo em horário de serviço."])); c.o.anim = "cheer"; c.o.at = 0; c.o.espera = 2; } return; }
+      if (c.tipo === "pet") { pet.say = pick(Pets.BY[state.pet].lines); pet.sayT = readTime(pet.say); Sound.sfx(Pets.BY[state.pet].sound); FX.text(p.x, p.y, "💛", "#ffd860", 22); return; }
+      if (c.tipo === "imp") { if (c.f > 3.6) { imps.grita(c.o, "Aquiii!"); return; } cutucaImp(c.o); return; }
+      if (c.tipo === "alma") { diz(pick(["A alma atravessa o seu dedo e pede desculpa.", "— Você viu a minha fila? — a alma pergunta.", "Ela conta o final de uma piada sem o começo."]), 4); Sound.sfx("guincho"); return; }
+      if (c.f > 3) { diz("Está longe. Chegue mais perto.", 2); return; }
+      if (c.tipo === "pagina") { apanha(c.o); return; }
+      mexe(c.o); return;
+    }
+    const k = (p.x - W / 2) / F, r = raio(Math.cos(eu.a) - Math.sin(eu.a) * k, Math.sin(eu.a) + Math.cos(eu.a) * k);
+    if (r.d > 3) return;
+    if (r.c === "L") elevador();
+    else if (r.c === "F") abreParede();
+    else if (r.c === "P") { diz(Falas.fresh(["PROCURA-SE: um riso perdido. Visto pela última vez antes da maturidade.", "Cartaz: 'Hoje! Amanhã! Para sempre! Meia-entrada para arrependidos.'", "Regulamento: proibido morrer de novo nos corredores.", "Foto do funcionário do mês. É um espelho.", "'O DONO não vê este cartaz.' — O cartaz tem um olho desenhado.", "Mapa do Inferno: um X e a palavra 'aqui'. Em todos os lugares."]), 5); Sound.sfx("pop"); }
+    else if (r.c === "D") diz("A cortina se abre quando você chega perto.", 2);
+  }
+
+  /* ---------- painel ---------- */
+  function painel() {
+    if (falando) return;
+    const n = aqui().length;
+    UI.panel(
+      UI.row(UI.button("🛗 Andares", elevador, "big"), UI.button("📖 Livro", livro, "big purple")),
+      UI.row(UI.button("🔎 Quem está onde", quemEsta, "wide"), UI.button("↩ Jogos", () => go("games"), "wide")),
+      el("p", "hint", n ? `Arraste para andar. Toque em palhaços e objetos. ${n} trabalhando neste andar.` : "Arraste para andar. Ninguém do seu elenco trabalha neste andar ainda."));
+    resize();
+  }
+
+  return {
+    music: "inferno", pauseOnModal: true,
+    enter() {
+      segue = null; falando = null; stick = null; mapaGrande = false; sinos = 0;
+      fazGente(); entra(clamp(S().andar | 0, 0, ANDARES.length - 1), false);
+      if (!S().visto) { S().visto = 1; save(); UI.modal(el("h2", "", "🔥 Inferno de Lona"), el("p", "", "Este é o circo por baixo do circo. Cada palhaço que você invocou tem um emprego aqui."), el("p", "", "Arraste para andar e virar. Toque em quem quiser conversar, mexa em tudo, procure as páginas do Livro do Abismo. O elevador leva aos cinco andares."), UI.row(UI.button("Descer", () => { UI.close(); Sound.sfx("sino"); }, "big green"))); }
+    },
+    exit() { stick = null; falando = null; cena = null; evento = null; segue = null; },
+    down(p) { stick = { x0: p.x, y0: p.y, x: p.x, y: p.y, moved: false, t: performance.now(), id: p.id }; },
+    move(p) { if (!stick || p.id !== stick.id) return; stick.x = p.x; stick.y = p.y; if (Math.hypot(p.x - stick.x0, p.y - stick.y0) > 10) stick.moved = true; },
+    up(p) { if (!stick || p.id !== stick.id) return; const s = stick; stick = null; if (!s.moved && performance.now() - s.t < 500) toque(p); },
+    update, draw,
+    debug: () => ({ imps, eu, get gente() { return gente; }, get andar() { return andar; }, get mapa() { return mapa; }, get coisas() { return coisas; }, get paginas() { return paginas; }, get toques() { return toques; }, get cena() { return cena; }, entra, visitar, conversaCom, acontece, caminho, livre, abreParede, set evento(v) { evento = v; }, set proxEvento(v) { proxEvento = v; } })
+  };
+})();
+
 /* ===== VIGÍLIA: tela acesa e escurecida para deixar o circo trabalhando a noite toda ===== */
 const Vigilia = (() => {
   let on = false, lock = null, timer = 0, info = null, desde = 0, caixa = null, relogio = null, linhas = null, aviso = null;
@@ -13502,6 +14418,7 @@ const Guia = (() => {
     ["camp", "🎪", "A Caravana do Abismo (campanha)", ["10 capítulos, cada um com fases, diálogos e um chefe. Toque num inimigo para focar o ataque nele.", "Apare golpes anunciados com a Reverência e guarde o Riso para atordoar. Usar palhaços diferentes em seguida faz sequência.", "O confete 🎊 compra melhorias no Camarim. Vencer um capítulo entrega roupa, móvel ou pet exclusivo.", "A conversa de cada capítulo traz um palhaço convidado para a luta do chefe: com ❤️ o chefe começa abalado; com 🪙 ele chega furioso, mas paga 50% mais 💧."]],
     ["battle", "⚔️", "Batalha", ["Seu time de 3 enfrenta ondas cada vez mais fortes. Toque nos botões para usar as habilidades quando carregarem.", "Dois do mesmo tipo dão sinergia. Ondas pares e chefes oferecem relíquias, que valem até a primeira derrota.", "Entre as outras ondas você escolhe um truque de bastidor. O ! enchendo avisa o golpe do inimigo; quando o chefe preparar o pisão, toque nele para cancelar."]],
     ["rpg", "🗺️", "RPG: uma noite no abismo", ["Só o palhaço escolhido entra na noite. Arraste o dedo para andar; as armas atacam sozinhas. Pegue experiência, escolha armas e itens a cada nível e abra baús.", "Sobreviva 10 minutos até amanhecer. Poderes permanentes são comprados com 💧. Há piloto automático.", "Três lugares, cada um com seu chefe (abrem com 3 e 5 minutos de recorde). Duas armas evoluídas certas viram uma fusão no próximo baú."]],
+    ["hell", "🔥", "Inferno de Lona", ["O circo por baixo do circo, visto pelos seus olhos. Só aparecem os palhaços que você já invocou, cada um no seu emprego.", "Arraste para andar e virar. Toque num palhaço para conversar (ou chamar para te acompanhar), em objetos para mexer, no mapa para ampliar e no elevador para trocar de andar.", "Há 15 páginas do Livro do Abismo e 9 segredos escondidos. Paredes com rachadura podem não ser paredes."]],
     ["atr", "👁️", "Atrações em 1ª Pessoa", ["Cinco passeios vistos pelos seus olhos: trem-fantasma, montanha desgovernada, vigia da noite, salão dos espelhos e passeio no circo.", "Para andar, arraste o dedo: para cima anda, para os lados vira. Um toque rápido joga torta, escolhe ou conversa.", "Cada atração guarda seu recorde e paga ingressos no fim."]],
     ["inv", "😈", "Invasão", ["O bando invade uma vila e age sozinho: você toca num palhaço para acompanhar ou dar ordens.", "No 👁️ POV você pode 🎮 assumir o controle de um palhaço: arraste para andar e toque para jogar torta nos guardas.", "😱 Assustar! e 🤫 Esconder! valem mais quando o jogo pede na hora. 👁️ POV mostra a noite pelos olhos do palhaço: arraste para olhar em volta e toque num rosto para trocar.", "Espalhe o terror e cumpra o contrato da noite para ganhar mais 🎟️. As noites sem fim encadeiam uma vila na outra."]],
     ["march", "🥁", "Marcha", ["O circo desfila contra o exército em ondas sem fim. As habilidades têm tempo de recarga.", "Moedas de marcha 🪙 compram melhorias; chefes derrubam equipamento. Generais podem soltar pets raros.", "Da onda 15 em diante você pode recomeçar com medalhas, que deixam o bando mais forte para sempre.", "Escolha a formação (Desfile, Muralha ou Avanço) e quem vai na frente. A cada 10 ondas, derrubar o Marechal paga 🎟️, em dobro na primeira vez."]],
